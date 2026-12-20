@@ -1,0 +1,79 @@
+.dragon-scene { display: block; width: 100%; height: 100%; }
+.dragon-scene g, .dragon-scene path, .dragon-scene ellipse, .dragon-scene circle, .dragon-scene rect { transform-box: fill-box; }
+
+/* breathing and idle life */
+.dz-body { transform-origin: 50% 100%; animation: dz-breathe 4.2s ease-in-out infinite; }
+.dz-head { transform-origin: 50% 90%; animation: dz-head 6s ease-in-out infinite; }
+.dz-lids { transform-origin: 50% 0%; transform: scaleY(0); animation: dz-blink 5.2s infinite; }
+.dz-frill { animation: dz-frill 5s ease-in-out infinite; }
+.dz-frill.left { transform-origin: 100% 50%; }
+.dz-frill.right { transform-origin: 0% 50%; animation-delay: 0.4s; }
+.dz-wing.left { transform-origin: 100% 100%; animation: dz-wing-l 7s ease-in-out infinite; }
+.dz-wing.right { transform-origin: 0% 100%; animation: dz-wing-r 7s ease-in-out infinite; }
+.dz-pupils { transition: transform 0.35s ease; }
+.dz-brows path { transition: transform 0.3s ease; }
+.dz-brows .b-left { transform-origin: 100% 100%; }
+.dz-brows .b-right { transform-origin: 0% 100%; }
+.dz-gem { transform-origin: 50% 50%; animation: dz-glint 4s ease-in-out infinite; }
+.dz-smoke circle { opacity: 0; }
+.dz-sparkles path { opacity: 0; transform-origin: 50% 50%; }
+
+/* the jaw follows --mouth (0..1) set from the speech */
+.dz-jaw { transform-origin: 50% 0%; transform: translateY(calc(var(--mouth, 0) * 15px)) scaleY(calc(1 + var(--mouth, 0) * 0.08)); transition: transform 0.07s linear; }
+.dz-mouth { transform-origin: 50% 0%; transform: scaleY(calc(0.05 + var(--mouth, 0) * 0.95)); transition: transform 0.07s linear; }
+.dz-smile { opacity: calc(1 - var(--mouth, 0) * 1.6); transition: opacity 0.07s linear; }
+
+/* the clipboard is out of frame until thinking */
+.dz-clipboard { transform: translateY(90px) rotate(-8deg); transform-origin: 50% 100%; transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+.mood-talking .dz-head { animation: dz-talk-head 2.6s ease-in-out infinite; }
+.mood-talking .dz-brows .b-left { transform: rotate(-3deg) translateY(-1px); }
+.mood-talking .dz-brows .b-right { transform: rotate(3deg) translateY(-1px); }
+
+.mood-asking .dz-brows .b-left { transform: rotate(-8deg) translateY(-6px); }
+.mood-asking .dz-brows .b-right { transform: rotate(8deg) translateY(-6px); }
+.mood-asking .dz-head { animation: dz-tilt 2.4s ease-in-out infinite; }
+
+.mood-listening .dz-head { animation: dz-nod 3.2s ease-in-out infinite; }
+.mood-listening .dz-body { transform: scale(1.015); }
+.mood-listening .dz-pupils { transform: translate(0, 1px); }
+
+.mood-thinking .dz-pupils { transform: translate(-5px, -6px); }
+.mood-thinking .dz-brows .b-left { transform: translateY(-4px) rotate(-6deg); }
+.mood-thinking .dz-brows .b-right { transform: translateY(1px) rotate(4deg); }
+.mood-thinking .dz-head { animation: dz-ponder 3s ease-in-out infinite; }
+.mood-thinking .dz-clipboard { transform: translateY(0) rotate(-4deg); }
+
+.mood-happy .dz-body { animation: dz-hop 0.9s ease-out; }
+.mood-happy .dz-wing.left { animation: dz-flap-l 0.35s ease-in-out 3; }
+.mood-happy .dz-wing.right { animation: dz-flap-r 0.35s ease-in-out 3; }
+.mood-happy .dz-brows .b-left { transform: rotate(-6deg) translateY(-5px); }
+.mood-happy .dz-brows .b-right { transform: rotate(6deg) translateY(-5px); }
+.mood-happy .dz-sparkles path { animation: dz-sparkle 1.2s ease-out; }
+.mood-happy .dz-sparkles path:nth-child(2) { animation-delay: 0.15s; }
+.mood-happy .dz-sparkles path:nth-child(3) { animation-delay: 0.3s; }
+.mood-happy .dz-smoke circle, .mood-idle .dz-smoke circle { animation: dz-puff 7s ease-out infinite; }
+.dz-smoke circle:nth-child(3), .dz-smoke circle:nth-child(4) { animation-delay: 0.2s !important; }
+
+@keyframes dz-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.006); } }
+@keyframes dz-head { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.2deg); } }
+@keyframes dz-talk-head { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-1.5deg) translateY(-1px); } 60% { transform: rotate(1.5deg) translateY(1px); } }
+@keyframes dz-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-2deg); } }
+@keyframes dz-nod { 0%, 70%, 100% { transform: rotate(0) translateY(0); } 78% { transform: rotate(0) translateY(4px); } 86% { transform: rotate(0) translateY(0); } 92% { transform: translateY(3px); } }
+@keyframes dz-ponder { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(5deg); } }
+@keyframes dz-blink { 0%, 93%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
+@keyframes dz-frill { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+@keyframes dz-wing-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes dz-wing-r { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+@keyframes dz-flap-l { 50% { transform: rotate(-18deg); } }
+@keyframes dz-flap-r { 50% { transform: rotate(18deg); } }
+@keyframes dz-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-10px); } 70% { transform: translateY(2px); } }
+@keyframes dz-glint { 0%, 85%, 100% { transform: scale(1); } 90% { transform: scale(1.3) rotate(10deg); } }
+@keyframes dz-puff { 0%, 82% { opacity: 0; transform: translateY(0) scale(0.4); } 88% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(-26px) scale(1.6); } }
+@keyframes dz-sparkle { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(0.6) rotate(40deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dragon-scene * { animation: none !important; }
+}
+:root.calm .dragon-scene .dz-body, :root.calm .dragon-scene .dz-head, :root.calm .dragon-scene .dz-wing, :root.calm .dragon-scene .dz-frill,
+:root.calm .dragon-scene .dz-smoke circle, :root.calm .dragon-scene .dz-gem { animation: none !important; }

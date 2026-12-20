@@ -1,0 +1,72 @@
+.tour-overlay {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px;
+  background: rgba(5, 3, 12, 0.78); backdrop-filter: blur(3px); animation: tour-fade 0.3s ease-out;
+}
+@keyframes tour-fade { from { opacity: 0; } to { opacity: 1; } }
+.tour-card {
+  width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: hidden;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--gold-dim);
+  border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  display: flex; flex-direction: column; animation: tour-rise 0.35s ease-out;
+}
+.tour-scroll { overflow-y: auto; min-height: 0; padding: 22px 24px 8px; display: flex; flex-direction: column; gap: 14px; }
+@keyframes tour-rise { from { transform: translateY(14px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+.tour-top { display: flex; align-items: center; justify-content: space-between; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots span { width: 26px; height: 6px; border-radius: 999px; background: var(--panel-3); }
+.tour-dots span.done { background: var(--gold-dim); }
+.tour-dots span.now { background: var(--gold); }
+.tour-body { display: flex; flex-direction: column; gap: 12px; }
+.tour-body h2 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tour-body p { margin: 0; }
+.tour-actions { display: flex; align-items: center; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.center { text-align: center; justify-content: center; }
+.pill-rec { font-family: var(--body); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--good); border: 1px solid rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); border-radius: 999px; padding: 2px 9px; }
+.tour-callout { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gold-dim); background: rgba(245, 192, 74, 0.07); }
+.tour-callout .btn { margin-left: 8px; }
+.tour-eyes { font-size: 1.4rem; animation: tour-peek 1.6s ease-in-out infinite; }
+@keyframes tour-peek { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px) translateY(2px); } }
+.tour-tip { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(34, 211, 238, 0.06); color: var(--muted); font-size: 0.9rem; }
+.tour-success { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); color: #bbf7d0; text-align: center; }
+.tour-trophy { font-size: 2.6rem; }
+.tour-recap { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* Bookmark keys */
+.tour-card .keys { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.2rem; color: var(--muted); padding: 8px 0; }
+.tour-card .keys kbd {
+  min-width: 64px; padding: 12px 16px; border-radius: 10px; text-align: center; font: 700 1.25rem var(--body); color: var(--text);
+  background: linear-gradient(180deg, #3a2f66, #241c44); border: 1px solid #5a4b96; border-bottom-width: 4px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); animation: key-nudge 1.8s ease-in-out infinite;
+}
+.tour-card .keys kbd:last-of-type { animation-delay: 0.15s; }
+@keyframes key-nudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(3px); border-bottom-width: 1px; } }
+.tour-card .keys.pressed kbd { animation: none; border-color: var(--gold); color: var(--gold); }
+.address { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.address code { background: var(--well); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--accent-2); }
+
+/* Desktop shortcut preview */
+.shortcut-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px auto; padding: 12px 18px; border-radius: 12px; border: 1px dashed var(--border); }
+.shortcut-preview img { width: 54px; height: 54px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+.shortcut-preview span { font-size: 0.85rem; color: var(--text); text-shadow: 0 1px 2px #000; }
+
+/* Pretend taskbar corner */
+.mock-screen {
+  position: relative; height: 160px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+  background: radial-gradient(400px 160px at 70% 0%, rgba(139, 92, 246, 0.25), transparent 70%), linear-gradient(160deg, #2c4a7a, #1b2438 60%, #11151f);
+}
+.mock-taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: rgba(28, 28, 34, 0.92); border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.mock-apps { display: flex; gap: 8px; }
+.mock-apps i { width: 30px; height: 30px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); }
+.mock-tray { display: flex; align-items: center; gap: 12px; color: #e5e7eb; font-size: 0.8rem; }
+.mock-chevron { position: relative; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; font-weight: 800; }
+.mock-icon { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; }
+.mock-icon img { width: 22px; height: 22px; }
+.mock-icon.dim { color: rgba(255, 255, 255, 0.35); font-size: 0.7rem; }
+.mock-sys { letter-spacing: 4px; }
+.mock-clock { text-align: right; line-height: 1.2; font-size: 0.72rem; }
+.hot { background: rgba(245, 192, 74, 0.18); box-shadow: 0 0 0 2px var(--gold); animation: hot-pulse 1.4s ease-in-out infinite; }
+@keyframes hot-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 0 rgba(245, 192, 74, 0.55); } 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 9px rgba(245, 192, 74, 0); } }
+.mock-arrow { position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); color: var(--gold); font-size: 2rem; line-height: 1; text-shadow: 0 2px 6px #000; animation: mock-bob 1s ease-in-out infinite; }
+@keyframes mock-bob { 0%, 100% { margin-bottom: 0; } 50% { margin-bottom: 10px; } }
+.mock-flyout { position: absolute; bottom: calc(100% + 18px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(36, 36, 44, 0.96); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+.mock-step { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2a1a00; font-size: 0.72rem; font-weight: 800; }

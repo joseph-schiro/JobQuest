@@ -1,0 +1,144 @@
+/* ======================================================================================
+   Table styles: full looks (type, shape, texture), free for everyone. Pick one in Character or
+   Settings. Each sets the style tokens from index.css plus a few component touches.
+   ====================================================================================== */
+
+/* ---------- Tabletop: green felt, walnut panels, cream playing cards, chunky buttons ---------- */
+:root[data-theme='tabletop'] {
+  --bg: #1c4a37; --bg-glow: #2f6b50; --panel: #2a1a10; --panel-2: #33211a; --panel-3: #4a3020; --inset: #241509; --well: #1d1108;
+  --border: #6b4a2e; --text: #fff4dc; --muted: #e2c9a3; --faint: #b8996f; --gold: #ffcf4a; --gold-dim: #b8861a;
+  --accent: #e8463c; --accent-2: #ffcf4a; --good: #5fd38b; --warn: #ffb347; --bad: #ff6b5e;
+  --r-common: #b9b2a6; --r-uncommon: #4fc27a; --r-rare: #4aa3ff; --r-epic: #b97cff; --r-legendary: #ffb800;
+  --display: 'Lilita One', 'Bungee', system-ui, sans-serif; --body: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --radius: 16px; --border-w: 3px; --lift: 5px; --edge: #10261c;
+  --panel-bg: linear-gradient(180deg, #3a2518, #2a1a10); --panel-shadow: 0 6px 0 #10261c, inset 0 0 0 2px #1d1108;
+  --btn-bg: #fff4dc; --btn-text: #3b2417; --btn-border: #3b2417; --btn-edge: #3b2417; --btn-radius: 12px;
+  --primary-bg: #ffcf4a; --primary-text: #3b2417; --primary-border: #3b2417; --primary-edge: #8a5a12;
+  --heading-spacing: 0.01em;
+  --hero-bg: linear-gradient(180deg, #2c1a0f, #22140b); --cta-bg: linear-gradient(135deg, #3b2417, #2a1a10);
+  --overlay: rgba(8, 20, 14, 0.7); --hud-bg: color-mix(in srgb, #2a1a10 92%, transparent); --sidebar-bg: #2e1d12;
+  --page-bg: radial-gradient(80% 70% at 50% 35%, #2f6b50, #163a2b 85%), #163a2b;
+  --avatar-core: radial-gradient(circle at 35% 30%, #5a3a26, #2a1a10); --crest-fill: #2a1a10; --hbtn-bg: #2a1a10;
+  --info-text: #fff4dc; --info-bg: rgba(255, 207, 74, 0.08); --info-border: rgba(255, 207, 74, 0.35); --path-color: #7fe3c8;
+  --deep: #1d1108; --cta-quiet-bg: linear-gradient(135deg, #33211a, #2a1a10); --feature-bg: linear-gradient(135deg, #3b2417, #22140b);
+  --banner-bg: #2a1a10;
+  color-scheme: dark;
+}
+:root[data-theme='tabletop'] .btn.ghost { color: var(--text); border-color: #6b4a2e; }
+:root[data-theme='tabletop'] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: 0.1;
+  background-image: repeating-linear-gradient(45deg, #000 0 1px, transparent 1px 6px); }
+:root[data-theme='tabletop'] .brand { font-family: 'Bungee', var(--display); text-shadow: 3px 3px 0 #1d1108; }
+:root[data-theme='tabletop'] .nav-btn { font-family: var(--display); font-size: 1.02rem; color: #f1d9b5; }
+:root[data-theme='tabletop'] .nav-btn.active { background: #ffcf4a; color: #3b2417; border-color: #3b2417; box-shadow: 0 4px 0 #8a5a12; }
+:root[data-theme='tabletop'] .nav-btn:hover:not(.active) { background: #4a3020; }
+:root[data-theme='tabletop'] h1 { font-family: 'Bungee', var(--display); text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); }
+:root[data-theme='tabletop'] .chip { background: #4a3020; border: 2px solid #6b4a2e; }
+:root[data-theme='tabletop'] .badge { background: #e8463c; }
+/* Job cards are cream playing cards with a thick rarity frame */
+:root[data-theme='tabletop'] .loot,
+:root[data-theme='tabletop'] .hcard-front {
+  --text: #3b2417; --muted: #6d4f35; --faint: #9a7b58; --panel: #fff4dc; --panel-2: #fff8ea; --panel-3: #f0e2c4; --inset: #f0e2c4; --well: #f6ead1;
+  --border: #c9ad85; --gold: #a8700b; --good: #2e8b57; --warn: #b86a00; --bad: #c0392b; --info-text: #3b2417; --path-color: #1d7f6a;
+  --accent-2: #1d6fb8; --deep: #e6d3ae; --info-bg: rgba(29, 111, 184, 0.07); --info-border: rgba(29, 111, 184, 0.3);
+  --r-common: #8a8274; --r-uncommon: #2e8b57; --r-rare: #1d6fb8; --r-epic: #8b46d6; --r-legendary: #c98a00;
+  color: var(--text);
+}
+:root[data-theme='tabletop'] .loot { background: #fff4dc; border: 4px solid var(--rc); border-radius: 14px; box-shadow: 0 6px 0 #10261c; }
+:root[data-theme='tabletop'] .loot:hover { transform: translateY(-3px) rotate(-0.6deg); }
+:root[data-theme='tabletop'] .hcard-front { --card-face: #fff4dc; border: 6px solid var(--rc); box-shadow: 0 10px 0 #10261c, 0 0 40px color-mix(in srgb, var(--rc) 45%, transparent); }
+:root[data-theme='tabletop'] .hcard-back { background: repeating-linear-gradient(45deg, #b0302a 0 10px, #9a2723 10px 20px); border: 6px solid #fff4dc; box-shadow: 0 10px 0 #10261c; }
+:root[data-theme='tabletop'] .hcard-title, :root[data-theme='tabletop'] .loot-title { font-family: 'Bungee', var(--display); letter-spacing: 0; }
+:root[data-theme='tabletop'] .hbtn { border-width: 3px; box-shadow: 0 5px 0 #10261c; }
+
+/* ---------- Cozy Storybook: warm parchment, soft ink, rounded and gentle ---------- */
+:root[data-theme='cozy'] {
+  --bg: #f6efe1; --bg-glow: #fff8ea; --panel: #fffaf0; --panel-2: #fffdf7; --panel-3: #f3e8d3; --inset: #f6efe1; --well: #fffdf8;
+  --border: #e3d2b2; --text: #4a3b2c; --muted: #7d6a55; --faint: #a08c72; --gold: #a8721a; --gold-dim: #d8b06a;
+  --accent: #8a5cb5; --accent-2: #2f8f83; --good: #4f8a3f; --warn: #b8741a; --bad: #b5472f;
+  --r-common: #8b8478; --r-uncommon: #4f8a3f; --r-rare: #2f6fb3; --r-epic: #8a5cb5; --r-legendary: #b8800f;
+  --display: 'Fraunces Variable', Georgia, serif; --body: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --radius: 22px; --border-w: 2px; --lift: 4px; --edge: #e3d2b2;
+  --panel-bg: #fffaf0; --panel-shadow: 0 5px 0 #e9dcc2;
+  --btn-bg: #fffdf8; --btn-text: #6d5841; --btn-border: #e3d2b2; --btn-edge: #e3d2b2; --btn-radius: 14px;
+  --primary-bg: #7fae66; --primary-text: #ffffff; --primary-border: #6e9e5c; --primary-edge: #5d8a4c;
+  --heading-spacing: 0;
+  --hero-bg: radial-gradient(500px 180px at 0% 0%, #fff3d6, transparent 70%), #fffaf0; --cta-bg: linear-gradient(135deg, #fff3d6, #fffaf0);
+  --overlay: rgba(74, 59, 44, 0.35); --hud-bg: color-mix(in srgb, #fffaf0 90%, transparent); --sidebar-bg: #efe4cf;
+  --page-bg: radial-gradient(circle at 15% 10%, #fff8ea, transparent 40%), radial-gradient(circle at 90% 90%, #efe2c8, transparent 45%), #f6efe1;
+  --avatar-core: radial-gradient(circle at 35% 30%, #f3d7b0, #e3bd8a); --crest-fill: #fffaf0; --hbtn-bg: #fffdf8;
+  --info-text: #2d6b62; --info-bg: rgba(47, 143, 131, 0.08); --info-border: rgba(47, 143, 131, 0.3); --path-color: #2f8f83;
+  --card-face: linear-gradient(180deg, color-mix(in srgb, var(--rc) 10%, #fffdf7), #fffaf0 55%);
+  --deep: #eadcc2; --cta-quiet-bg: #fffaf0; --feature-bg: radial-gradient(600px 200px at 0% 0%, #fff0cc, transparent 70%), #fffaf0;
+  --banner-bg: #fffaf0;
+  color-scheme: light;
+}
+:root[data-theme='cozy'] .nav-btn { color: #6d5841; font-weight: 700; }
+:root[data-theme='cozy'] .nav-btn.active { background: #fffaf0; border-color: #e3d2b2; box-shadow: 0 3px 0 #e3d2b2; color: #5a3418; }
+:root[data-theme='cozy'] .nav-btn:hover:not(.active) { background: #f6ecd9; }
+:root[data-theme='cozy'] .sidebar { border-right-style: dashed; }
+:root[data-theme='cozy'] h1, :root[data-theme='cozy'] h2, :root[data-theme='cozy'] .brand { color: #5a3418; font-weight: 800; }
+:root[data-theme='cozy'] .chip { background: #f6efe1; border: 2px solid #e3d2b2; }
+:root[data-theme='cozy'] .hcard-back { background: radial-gradient(circle at 50% 40%, #fff3d6, #f3e3c2 70%); border: 3px solid #d8c6a4; box-shadow: 0 8px 0 #e3d2b2; }
+:root[data-theme='cozy'] .hcard-front, :root[data-theme='cozy'] .loot { box-shadow: 0 6px 0 #e9dcc2; }
+:root[data-theme='cozy'] .hbtn { box-shadow: 0 4px 0 #e3d2b2; }
+:root[data-theme='cozy'] .toast { box-shadow: 0 8px 0 #e9dcc2; }
+
+/* ---------- Bright & Bouncy: white, saturated, chunky 3D buttons ---------- */
+:root[data-theme='bouncy'] {
+  --bg: #ffffff; --bg-glow: #f4f0ff; --panel: #ffffff; --panel-2: #ffffff; --panel-3: #f4f4f4; --inset: #f7f7f7; --well: #ffffff;
+  --border: #e5e5e5; --text: #3c3c3c; --muted: #6f6f6f; --faint: #9a9a9a; --gold: #c96a00; --gold-dim: #ffc800;
+  --accent: #7c4dff; --accent-2: #1683c0; --good: #3f9302; --warn: #d57400; --bad: #e02626;
+  --r-common: #8f8f8f; --r-uncommon: #46a302; --r-rare: #1899d6; --r-epic: #a560e8; --r-legendary: #e07b00;
+  --display: 'Baloo 2 Variable', 'Nunito Variable', system-ui, sans-serif; --body: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --radius: 18px; --border-w: 2px; --lift: 4px; --edge: #e5e5e5;
+  --panel-bg: #ffffff; --panel-shadow: 0 4px 0 #e5e5e5;
+  --btn-bg: #ffffff; --btn-text: #4b4b4b; --btn-border: #e5e5e5; --btn-edge: #e5e5e5; --btn-radius: 14px;
+  --primary-bg: #58cc02; --primary-text: #ffffff; --primary-border: #58cc02; --primary-edge: #46a302;
+  --heading-spacing: 0;
+  --hero-bg: #7c4dff; --cta-bg: linear-gradient(135deg, #f4efff, #ffffff);
+  --overlay: rgba(40, 30, 70, 0.35); --hud-bg: color-mix(in srgb, #ffffff 92%, transparent); --sidebar-bg: #ffffff;
+  --page-bg: #ffffff;
+  --avatar-core: radial-gradient(circle at 35% 30%, #a78bff, #7c4dff); --crest-fill: #ffffff; --hbtn-bg: #ffffff;
+  --info-text: #156b96; --info-bg: #ddf4ff; --info-border: #84d8ff; --path-color: #0f8fb0;
+  --card-face: #ffffff;
+  --deep: #ececec; --cta-quiet-bg: #ffffff; --feature-bg: linear-gradient(135deg, #f4efff, #ffffff); --banner-bg: #ffffff;
+  color-scheme: light;
+}
+:root[data-theme='bouncy'] .brand { color: #7c4dff; }
+:root[data-theme='bouncy'] .nav-btn { color: #777; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 800; font-size: 0.9rem; border-width: 2px; }
+:root[data-theme='bouncy'] .nav-btn.active { color: #1683c0; background: #ddf4ff; border-color: #84d8ff; }
+:root[data-theme='bouncy'] .nav-btn:hover:not(.active) { background: #f4f4f4; }
+:root[data-theme='bouncy'] .btn { font-weight: 800; }
+:root[data-theme='bouncy'] .hub-hero { --text: #ffffff; --muted: #ece6ff; --faint: #ddd3ff; --gold: #ffe066; --inset: rgba(255, 255, 255, 0.14); --border: rgba(255, 255, 255, 0.3); color: #fff; }
+:root[data-theme='bouncy'] .chip { border-width: 2px; font-weight: 700; }
+:root[data-theme='bouncy'] .hcard-front { box-shadow: 0 6px 0 color-mix(in srgb, var(--rc) 70%, #ffffff); }
+:root[data-theme='bouncy'] .hcard-back { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 30%, #fff), color-mix(in srgb, var(--rc) 65%, #fff)); border: 3px solid var(--rc); box-shadow: 0 6px 0 var(--rc); }
+:root[data-theme='bouncy'] .loot { box-shadow: 0 4px 0 #e5e5e5; border-width: 2px; }
+:root[data-theme='bouncy'] .hbtn { box-shadow: 0 4px 0 #e5e5e5; }
+
+/* ---------- Arcane Glass: deep night, glass panels, thin gold ---------- */
+:root[data-theme='arcane'] {
+  --bg: #07070d; --bg-glow: #1a1238; --panel: #0f0d19; --panel-2: #14111f; --panel-3: #1d1a2b;
+  --inset: rgba(255, 255, 255, 0.04); --well: rgba(0, 0, 0, 0.35); --border: rgba(255, 255, 255, 0.1); --text: #ebe8f5; --muted: #9a95b4; --faint: #6c6888;
+  --gold: #f2c766; --gold-dim: #9c7c34; --accent: #7a5cff; --accent-2: #8be9fd; --good: #6ee7a8; --warn: #fbbf24; --bad: #fb7185;
+  --display: 'Inter Variable', 'Inter', system-ui, sans-serif; --body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --radius: 18px; --border-w: 1px; --lift: 0px;
+  --panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)); --panel-shadow: 0 20px 60px -30px rgba(0, 0, 0, 0.8);
+  --btn-bg: rgba(255, 255, 255, 0.05); --btn-border: rgba(255, 255, 255, 0.12); --btn-radius: 11px;
+  --primary-bg: #f2c766; --primary-text: #15110a; --primary-border: #f2c766;
+  --heading-spacing: -0.02em;
+  --hero-bg: linear-gradient(135deg, rgba(122, 92, 255, 0.18), rgba(255, 255, 255, 0.02)); --cta-bg: linear-gradient(135deg, rgba(242, 199, 102, 0.12), rgba(122, 92, 255, 0.08));
+  --overlay: rgba(0, 0, 0, 0.7); --hud-bg: rgba(10, 9, 18, 0.72); --sidebar-bg: rgba(255, 255, 255, 0.015);
+  --page-bg: radial-gradient(60% 50% at 80% 0%, rgba(120, 90, 255, 0.22), transparent), radial-gradient(40% 40% at 0% 100%, rgba(242, 190, 90, 0.1), transparent), #07070d;
+  --avatar-core: radial-gradient(circle at 35% 30%, #2a2350, #0d0b1a); --crest-fill: #0d0b1a; --hbtn-bg: #0f0d19;
+  --deep: #17142a; --cta-quiet-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(122, 92, 255, 0.06));
+  --feature-bg: linear-gradient(135deg, rgba(122, 92, 255, 0.18), rgba(255, 255, 255, 0.02)); --banner-bg: #14111f;
+  color-scheme: dark;
+}
+:root[data-theme='arcane'] .panel { backdrop-filter: blur(14px); }
+:root[data-theme='arcane'] .brand { font-family: 'Cinzel', serif; }
+:root[data-theme='arcane'] h1 { font-weight: 700; }
+:root[data-theme='arcane'] .nav-btn { font-weight: 500; }
+:root[data-theme='arcane'] .nav-btn.active { background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+:root[data-theme='arcane'] .drawer { background: #0d0b17; }
+:root[data-theme='arcane'] .toast { background: #14111f; }

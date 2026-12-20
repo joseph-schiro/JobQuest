@@ -1,0 +1,4 @@
+.modal-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(5, 3, 12, 0.75); animation: fx-fade 0.2s ease-out; }
+.modal { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 18px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--gold-dim); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: levelup-in 0.3s ease-out; }
+.addjob textarea { resize: vertical; min-height: 160px; font-size: 0.9rem; }
+@media (max-width: 760px) { .modal-overlay { padding: 0; place-items: end stretch; } .modal { width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; } }

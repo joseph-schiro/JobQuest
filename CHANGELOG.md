@@ -1,0 +1,184 @@
+# Changelog
+
+## 0.8.0: Calm and in control
+
+### You decide how hard the AI works
+- **A power meter for the local AI** (bottom of the sidebar, or More on a phone): pick **Low**
+  (takes breaks and leaves most of your computer free; slower), **Balanced** (a steady pace with
+  short breaks) or **Full** (as fast as it can go; best when you're away). It shows what the AI is
+  doing right now, how long it's resting, and how much memory the model is holding.
+- **Automatic switches**, each one optional: full power while you're away from the computer (no
+  mouse or keyboard for 10 minutes), low power on battery, and background work pauses while a game,
+  full-screen video or presentation is open.
+- Low power uses fewer processor threads, rests between background jobs (three times as long as each
+  job took), and lets go of the model's memory sooner. Things you're waiting on, like a cover
+  letter or the interview call, never wait for a rest.
+- Also in Settings → Your AI and in the tray menu (AI power). New and existing users get a short,
+  friendly note about what local AI asks of a computer, once.
+
+### A calmer, simpler look
+- **New default look, Calm**: soft neutral colors, white cards, one quiet accent, a single clean
+  typeface, and no glows, tilts or bouncing. **Auto** follows your computer's light or dark setting;
+  Calm Day and Calm Night are there too. The playful looks (Tabletop, Cozy, Bouncy, Arcane and the
+  palettes) are under Settings → Look and sound → More looks. If you were on Tabletop, you've been
+  moved to Auto; switch back any time.
+- **Plain words and fewer places**: Home, New jobs, Matches and Applications, with Auto-apply,
+  Friends, Profile and Settings under More. Simple line icons instead of emoji.
+- **One clear next step on Home**, a short "Today" list, and everything else (this week, job search
+  status, bigger goals, achievements, how JobQuest works) folded under More.
+- **New jobs**: a plain, readable card with two clear buttons, Pass and Keep. Details beside the card
+  are one click away instead of always on.
+- **Matches and Applications**: simpler cards (fit, title, company, one line of facts, why it fits),
+  a search box and two quiet filters. Your numbers are folded away.
+- **Job details**: fit and trustworthiness in plain words, a quiet four-step tracker (Saved, Applied,
+  Interviewing, Offer), and one Overview tab with the essentials first and the full scoring under
+  "Show all the details".
+- **Profile**: the essentials up front, your full profile one click away. The top bar of numbers on
+  every page is gone; your level lives in a small chip in the sidebar.
+
+## 0.7.0: The interview call
+
+### Take the interview as a video call
+- **The boss calls you.** On a job's 🐉 Prep tab, press *Start the call*: the phone rings, you answer,
+  and a dragon hiring manager in a tiny office lair asks the questions out loud, with lip-synced
+  speech, live captions (the word being spoken lights up) and a transcript you can open any time.
+- **Talk or type.** Answer with your microphone like a real call (your words appear as you speak, and
+  it sends when you pause; a longer pause is allowed mid-sentence) or type. Typing is always there.
+  Speech is turned into text by your browser's own speech service (Microsoft in Edge, Google in
+  Chrome); the call screen says so.
+- It listens: the dragon reacts to what you actually said, sometimes asks one follow-up, and ends with
+  "what questions do you have for me?" (answered from the job posting only). Grading happens in the
+  background, so the conversation never stops for it.
+- **After the call**: your score per question, coaching, the boss's HP, XP (+60, twice a day), a
+  transcript to download, and *Call again*. Optional camera self-view (never recorded), voice and
+  speed settings, and coaching notes in the transcript.
+- On a phone, the current question stays on screen while you answer. Hanging up early still counts
+  the answers you gave.
+- Background AI work pauses during a call and the model is loaded while the phone rings, so the
+  dragon answers in seconds instead of half a minute. New achievements: *Face to Face* and *Speak Up*.
+
+### The Forge keeps your resume
+- **Upload your resume as a Word file and the Forge edits that file.** Only summary, bullet and skills
+  lines are reworded. Your name, contact details, headings, job titles, companies, dates, fonts,
+  colors, bullets and layout stay exactly as you made them.
+- **PDF or text resumes** are tailored the same way, line by line: every heading, job, date and
+  section stays yours, in your order, and the Word download lays your own lines out cleanly.
+- **See every change** highlighted against the original wording, and switch any change off. The
+  download follows your choices.
+- **Stricter honesty.** Rewrites are checked line by line: no new numbers, tools or skills, no duties
+  copied from the posting, no dropped figures or skills, about the same length so the page doesn't
+  reflow. Then the AI double-checks each change for claims added or left out. Anything that fails is
+  held back and shown with the reason.
+- Fixed: a rebuilt resume could come out without your name. It now always has your name and contact
+  details, and follows your own section order and headings.
+- Fixed: PDF resumes came in with typographic ligatures ("staﬀ", "oﬃce"), which keyword matching
+  can't read. They're now plain letters. If your resume is a PDF, upload it again to apply this to
+  your character sheet and fit scores.
+
+## 0.6.0: Table styles
+
+- **Pick your look** (Character or Settings → Display): four new table styles, free for everyone.
+  **Tabletop** (the new default: green felt, walnut panels, jobs as chunky cream playing cards),
+  **Cozy Storybook** (warm parchment, gentle and light), **Bright & Bouncy** (white, saturated,
+  springy 3D buttons) and **Arcane Glass** (sleek night glass with thin gold). The original Midnight
+  look and its level-up palettes are still there.
+- **Wide and ultrawide screens**: pages are centered and grow with the monitor instead of hugging the
+  left edge. The Hunt gets a bigger card between two rails (how this run is going, and field notes
+  for the current card: must-haves, why it fits, gaps, red flags). The Hub puts quests, bounties and
+  the scout report in a right-hand rail.
+- Fonts are bundled with the app (works offline, no requests to Google Fonts).
+- Fixed: the Hunt card's one-line verdict could get squashed on phones.
+
+## 0.5.0: Choose your path
+
+- **Choose your path** (Character → Your path): tell the wizard where you want to go ("data
+  analytics", "something with more programming") and he maps the road: jobs you can land now that
+  lead there (stepping stones), the entry roles in the new field with an honest readiness score, what
+  carries over, what to pick up, and a quest line (+30 XP a step). Pick how hard the Hunt leans in:
+  stay the course, blend, or pivot. Searches, the quick filter and fit scoring follow it, and finds
+  that move you along get a 🧭 "On your path" badge.
+- **Mumblewick the Mostly Wise**, the wizard who does all the AI work: an animated sprite (idle,
+  casting, thinking, happy, oops) in the sidebar showing what he's busy with, and in briefs, the
+  Forge, boss battles, follow-ups, resume analysis and path planning. Click him for a quip. Chatter
+  level in Settings → Display (chatty, some, quiet); Calm mode keeps him still.
+- **Fixed: years of experience.** The AI was never told today's date, so a local model counted
+  "Present" as whenever its training data ended and undercounted experience. JobQuest now measures
+  the work timeline from the resume's dates in code, tells every date-sensitive prompt today's date,
+  and shows years in your field alongside the total. Re-roll your analysis (Character page) to fix
+  an existing sheet.
+- The Squire closes any of its own browser windows left behind by a crash before it starts.
+
+## 0.4.0: The Squire
+
+### More places to find jobs
+- **The big boards** (opt-in, Settings): Indeed, LinkedIn, Dice and ClearanceJobs, searched every few
+  hours with your roles and locations. Light and polite: a few searches, pauses between requests, no
+  sign-in, and an automatic 6-24 hour break whenever a site pushes back. Each board shows when it
+  last ran, what it found, or why it's taking a break.
+- **We Work Remotely** (remote jobs feed) and **Workable, Recruitee and SmartRecruiters** company
+  boards for your watchlist.
+- "Check a job" now reads LinkedIn, Dice and ClearanceJobs links directly once the big boards are on.
+
+### The Squire
+- Fills in job applications in its own browser window from your saved details, your resume file and
+  your answer book; drafts "why us" answers for you to read; marks what needs you.
+- Review mode (you press Submit) or auto mode (submits only when every answer is solid, within a daily
+  limit). Autopilot can queue every new find above a fit score.
+- Optional tailored resume (the Forge) and cover letter for each application.
+- Learns the answers you type, keeps a screenshot of each confirmation, marks the job Applied.
+- Never solves CAPTCHAs, never signs in to job boards, never invents facts.
+
+## 0.3.0: The Adventure Update
+
+The job hunt becomes a game you can actually enjoy, on any screen size, with friends if you like.
+
+### Find jobs
+- **The Hunt**: undecided finds arrive as face-down cards that flip to reveal their rarity. Swipe
+  (or ← →) to claim or pass, ↑ to inspect, Z to undo. Combos, sound effects, a first-visit demo, and an
+  end-of-trail summary that suggests preference tweaks based on why you pass.
+- **Job briefs**: every posting boiled down to boxes (pay, where, schedule, level, must-haves checked
+  against your skills, nice-to-haves, duties, tools, perks, deal-breakers). Instant rules-based
+  version, upgraded by the AI; the full posting is cleanly formatted one tab away.
+- **Check a job**: paste any posting or recruiter message (or a careers-page link) for the same fit,
+  legitimacy and brief checks. Never fetches LinkedIn, Indeed and similar sites.
+- Loot cards show pay, work mode, level and top requirements at a glance; new *Pay listed* filter.
+
+### Apply and interview
+- **The Forge**: a resume tailored to one job, built only from your real resume, with figure and
+  skill truth checks, exported to Word.
+- **Interview boss battles**: likely questions for that exact job, practice answers, AI grading with
+  kind, specific feedback. Good answers damage the boss.
+- **Send a raven**: follow-up email drafts after 7 quiet days.
+- Quest progress stepper on every job (Claimed → Applied → Interview → Offer), and a journey map on
+  the Quest Log.
+
+### Play
+- HUD on every page: avatar, level ring, XP bar, streak, quest progress, sound switch.
+- Level-up celebrations, quest and achievement banners, floating XP, particle effects.
+- **Energy check-in** sizes each day's quests; big asks only on "ready to go" days.
+- **Weekly bounties**, a **daily treasure chest** with a job-search tip, a weekly chronicle.
+- New achievements (Monster Hunter, Boss Slayer, Master Smith, Ravenmaster, Fellowship, Guild
+  Treasure, Know Thyself).
+- **Unlockable themes** (Emerald Grove, Crimson Keep, Frost Peak, Golden Age) and a chosen avatar.
+- **Calm mode** for low-energy days.
+
+### Together (optional)
+- **The Tavern** and the new **Realm** server (`realm/`): accounts, friends, parties with shared weekly
+  goals, guilds with roles and weekly chest quests, chat, cheers, leaderboards, profile cards,
+  report and block. Party goals and guild chests pay XP in your own game; cheers and friend requests
+  arrive as notifications. Only game stats and milestones are shared; job details only if you opt in.
+- Deploy a realm with `run-realm.bat` (local/LAN) or `realm/docker-compose.yml` (HTTPS via Caddy).
+
+### Everywhere
+- Mobile-friendly layout: bottom tab bar, full-screen job sheet, swipeable cards, stacked Quest Log.
+- Web app manifest (add to home screen), groundwork for a hosted website.
+- Visible keyboard focus, reduced-motion support.
+- Dev/test copies use their own keychain namespace and never run the JobBot migration.
+
+## 0.2.0
+- First-launch welcome tour with an on-screen arrow pointing at the tray icon, bookmark prompt, and
+  optional desktop shortcut.
+
+## 0.1.0
+- First release as JobQuest (formerly JobBot): tray app, resume character sheet, scanning, fit and
+  legitimacy checks, cover letters, AI setup wizard, installer.

@@ -1,0 +1,131 @@
+"""Job source plug-in interface and shared helpers."""
+
+from __future__ import annotations
+
+import html
+import re
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+
+
+@dataclass
+class SearchQuery:
+    terms: list[str]  # job-title style search phrases, best first
+    keywords: list[str]
+    remote_ok: bool
+    onsite_ok: bool
+    locations: list[str]
+    country: str
+    watchlist: dict[str, list[str]] = field(default_factory=dict)
+
+
+@dataclass
+class JobPosting:
+    source: str
+    external_id: str
+    url: str
+    title: str
+    company: str
+    description: str = ""
+    apply_url: str | None = None
+    company_url: str | None = None
+    location: str | None = None
+    remote: bool | None = None
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_text: str | None = None
+    employment_type: str | None = None
+    tags: list[str] = field(default_factory=list)
+    posted_at: datetime | None = None
+
+
+class SourceError(Exception):
+    pass
+
+
+class JobSource(ABC):
+    key: str
+    label: str
+    description: str
+    homepage: str
+    min_interval_minutes: int = 60  # be polite: don't hit an API more often than this
+    needs_keys: tuple[str, ...] = ()  # secret/setting names required before it can run
+    attribution: str | None = None  # some free APIs ask to be credited
+    unofficial: bool = False  # reads a site's public pages (no API); runs only after the user opts in
+
+    @abstractmethod
+    async def fetch(self, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]: ...
+
+    def configured(self, cfg: dict, secrets: dict[str, bool]) -> bool:
+        return all(secrets.get(k) or cfg.get(k) for k in self.needs_keys)
+
+
+# ---------- helpers ----------
+
+_TAG_RE = re.compile(r"<[^>]+>")
+_BLOCK_RE = re.compile(r"</?(p|div|br|li|ul|ol|h[1-6]|tr)[^>]*>", re.IGNORECASE)
+
+
+def html_to_text(raw: str | None) -> str:
+    if not raw:
+        return ""
+    text = _BLOCK_RE.sub("\n", raw)
+    text = _TAG_RE.sub("", text)
+    text = html.unescape(html.unescape(text))
+    text = re.sub(r"[ \t\xa0]+", " ", text)
+    return re.sub(r"\n\s*\n+", "\n\n", text).strip()
+
+
+def parse_date(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    try:
+        if isinstance(value, (int, float)):
+            ts = value / 1000 if value > 1e12 else value
+            return datetime.fromtimestamp(ts, tz=timezone.utc)
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
+_MONEY_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([kK])?")
+
+
+def parse_salary_text(text: str | None) -> tuple[float | None, float | None]:
+    """Best-effort '$75k - $95k' / '$120,000' / '40/hr' → annual (min, max)."""
+    if not text:
+        return None, None
+    hourly = bool(re.search(r"/\s*h(ou)?r|hourly|per hour", text, re.IGNORECASE))
+    values = []
+    for number, k in _MONEY_RE.findall(text):
+        n = float(number.replace(",", ""))
+        if k:
+            n *= 1000
+        if hourly and n < 500:
+            n *= 2080
+        if n >= 10_000:
+            values.append(n)
+    if not values:
+        return None, None
+    return min(values), max(values)
+
+
+def looks_remote(*texts: str | None) -> bool | None:
+    joined = " ".join(t for t in texts if t).lower()
+    if not joined:
+        return None
+    if re.search(r"\b(remote|work from home|wfh|anywhere)\b", joined):
+        return True
+    if re.search(r"\b(on-?site|in office|in-office)\b", joined):
+        return False
+    return None
+
+
+def matches_any(text: str, terms: list[str]) -> bool:
+    lowered = text.lower()
+    return any(t.lower() in lowered for t in terms if t)

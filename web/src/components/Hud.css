@@ -1,0 +1,28 @@
+.hud {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; min-height: 62px;
+  margin: -22px 0 0; padding: 10px 18px; border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--hud-bg); backdrop-filter: blur(10px); border: var(--border-w) solid var(--border); border-top: 0;
+}
+.hud-avatar { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
+.avatar { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--ring) var(--pct), var(--panel-3) 0); box-shadow: 0 0 14px color-mix(in srgb, var(--ring) 35%, transparent); }
+.avatar-inner { width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; display: grid; place-items: center; background: var(--avatar-core); line-height: 1; }
+.avatar-lvl { position: absolute; bottom: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; font: 800 0.7rem var(--body); color: #1a1000; background: var(--ring); border: 2px solid var(--bg); }
+.hud-xp { flex: 1; min-width: 0; max-width: 360px; }
+.hud-xp-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; white-space: nowrap; }
+.hud-xp-top strong { overflow: hidden; text-overflow: ellipsis; color: var(--gold); font-family: var(--display); }
+.hud-bar { height: 8px; margin-top: 4px; }
+.hud-stat { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--inset); font-weight: 800; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.hud-stat.lit { color: #fdba74; border-color: rgba(249, 115, 22, 0.45); }
+.hud-stat.lit .flame { animation: flame 1.2s ease-in-out infinite; display: inline-block; }
+@keyframes flame { 50% { transform: scale(1.15) rotate(-4deg); } }
+.hud-stat.done { color: var(--good); border-color: rgba(74, 222, 128, 0.45); }
+.hud-sound { cursor: pointer; font: inherit; }
+.hud-sound:hover { border-color: var(--accent); }
+.hud :first-child { margin-left: 0; }
+.hud > .hud-xp + .hud-stat { margin-left: auto; }
+
+@media (max-width: 760px) {
+  .hud { margin: -16px -14px 14px; padding: 8px 14px; gap: 8px; min-height: 56px; }
+  .hud-stat { padding: 4px 8px; font-size: 0.8rem; }
+  .hud-xp-top .faint { display: none; }
+}

@@ -1,0 +1,157 @@
+/* ======================================================================================
+   Calm: the default look. Quiet neutrals, white cards with hairline borders and soft shadows, one
+   teal accent, a single clean typeface, and no glows, tilts or bobbing. "Auto" picks Day or Night
+   to match the computer.
+   ====================================================================================== */
+
+:root[data-theme='calm'] {
+  --bg: #f4f5f7; --bg-glow: #f4f5f7; --panel: #ffffff; --panel-2: #ffffff; --panel-3: #f0f2f5; --inset: #f4f5f7; --well: #ffffff;
+  --border: #e2e5ea; --text: #1d2530; --muted: #5a6575; --faint: #8a93a1; --gold: #a8711b; --gold-dim: #e8d5ae;
+  --accent: #2c7a6c; --accent-2: #2c7a6c; --good: #2e8b57; --warn: #b2741d; --bad: #c24f39;
+  --r-common: #9aa3ae; --r-uncommon: #3f9a6b; --r-rare: #3c72bf; --r-epic: #8858bf; --r-legendary: #bd8618;
+  --display: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; --body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 14px; --border-w: 1px; --lift: 0px; --edge: transparent;
+  --panel-bg: #ffffff; --panel-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 6px rgba(16, 24, 40, 0.04);
+  --btn-bg: #ffffff; --btn-text: #1d2530; --btn-border: #d7dce3; --btn-edge: transparent; --btn-radius: 10px;
+  --primary-bg: #2c7a6c; --primary-text: #ffffff; --primary-border: #2c7a6c; --primary-edge: transparent;
+  --heading-case: none; --heading-spacing: -0.01em;
+  --hero-bg: #ffffff; --overlay: rgba(22, 30, 40, 0.28); --hud-bg: #ffffff; --sidebar-bg: #fafbfc;
+  --page-bg: #f4f5f7; --avatar-core: #e8f2ef; --cta-bg: #ffffff; --crest-fill: #eef1f4; --hbtn-bg: #ffffff;
+  --info-text: #285c53; --info-bg: #eef6f4; --info-border: #cfe4df; --path-color: #2c7a6c;
+  --deep: #e8ebef; --cta-quiet-bg: #ffffff; --feature-bg: #ffffff; --banner-bg: #ffffff; --card-face: #ffffff;
+  --soft: color-mix(in srgb, var(--accent) 9%, transparent); /* tinted backgrounds: selected items, notes */
+  --ring: color-mix(in srgb, var(--accent) 35%, transparent);
+  color-scheme: light;
+}
+
+:root[data-theme='calm-night'] {
+  --bg: #13161b; --bg-glow: #13161b; --panel: #1a1e24; --panel-2: #1d2229; --panel-3: #242a32; --inset: #171a20; --well: #161a1f;
+  --border: #2a3038; --text: #e3e6eb; --muted: #a2abb8; --faint: #717b88; --gold: #d4a04a; --gold-dim: #5a4826;
+  --accent: #5db3a1; --accent-2: #5db3a1; --good: #5ab886; --warn: #d4a04a; --bad: #e07b65;
+  --r-common: #8a939e; --r-uncommon: #5ab886; --r-rare: #6c9ee0; --r-epic: #a987dd; --r-legendary: #d4a04a;
+  --display: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; --body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 14px; --border-w: 1px; --lift: 0px; --edge: transparent;
+  --panel-bg: #1a1e24; --panel-shadow: none;
+  --btn-bg: #1f242b; --btn-text: #e3e6eb; --btn-border: #343b45; --btn-edge: transparent; --btn-radius: 10px;
+  --primary-bg: #4c9f8e; --primary-text: #0c1714; --primary-border: #4c9f8e; --primary-edge: transparent;
+  --heading-case: none; --heading-spacing: -0.01em;
+  --hero-bg: #1a1e24; --overlay: rgba(4, 6, 9, 0.55); --hud-bg: #1a1e24; --sidebar-bg: #161a1f;
+  --page-bg: #13161b; --avatar-core: #1f2b29; --cta-bg: #1a1e24; --crest-fill: #20252c; --hbtn-bg: #1d2229;
+  --info-text: #9fd6ca; --info-bg: rgba(93, 179, 161, 0.08); --info-border: rgba(93, 179, 161, 0.25); --path-color: #5db3a1;
+  --deep: #242a32; --cta-quiet-bg: #1a1e24; --feature-bg: #1a1e24; --banner-bg: #1a1e24; --card-face: #1d2229;
+  --soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ring: color-mix(in srgb, var(--accent) 40%, transparent);
+  color-scheme: dark;
+}
+
+/* ---------- shared touches for both calm looks ---------- */
+:is(:root[data-theme='calm'], :root[data-theme='calm-night']) {
+  & body { font-size: 15px; letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
+  & h1, & h2, & h3 { font-family: var(--body); text-shadow: none; }
+  & h1 { font-size: 1.55rem; font-weight: 700; }
+  & h2 { font-size: 1.2rem; font-weight: 650; }
+  & h3 { font-size: 1rem; font-weight: 650; }
+  & .brand { color: var(--text); font-family: var(--body); font-size: 1.12rem; font-weight: 750; text-shadow: none; }
+  & .panel { box-shadow: var(--panel-shadow); }
+  & .btn { font-weight: 600; }
+  & .btn:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--btn-border)); }
+  & .btn.primary:hover { filter: brightness(1.06); }
+  & .btn.ghost { color: var(--muted); border-color: transparent; }
+  & .btn.ghost:hover { color: var(--text); background: var(--panel-3); border-color: transparent; }
+  & .badge { background: var(--soft); color: var(--accent); font-weight: 650; }
+  & .chip { background: var(--panel-3); border-color: transparent; }
+  & .chip.toggle.on { background: var(--soft); border-color: var(--ring); }
+  & input[type='text'], & input[type='number'], & input[type='password'], & input[type='url'], & select, & textarea { border-color: var(--btn-border); }
+  & input:focus, & select:focus, & textarea:focus { outline: 3px solid var(--ring); border-color: var(--accent); }
+  & input[type='range'], & input[type='checkbox'], & input[type='radio'] { accent-color: var(--accent); }
+  & .bar { height: 8px; border: 0; background: var(--deep); }
+  & .bar > div { background: var(--accent); }
+  & .bar.gold > div { background: var(--gold); }
+  & .spinner { border-color: var(--deep); border-top-color: var(--accent); }
+  & .toast { background: var(--panel); border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(16, 24, 40, 0.12); }
+  & .toast .t-title { font-family: var(--body); font-weight: 700; color: var(--text); }
+  & .drawer { box-shadow: -12px 0 40px rgba(16, 24, 40, 0.12); border-left-color: var(--border); }
+  & .info-box { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); }
+  & .error-box { background: color-mix(in srgb, var(--bad) 8%, transparent); border-color: color-mix(in srgb, var(--bad) 35%, transparent); color: var(--bad); }
+  & .rarity-tag { font-family: var(--body); font-weight: 650; font-size: 0.72rem; letter-spacing: 0.04em; }
+  & .gold { color: var(--gold); }
+
+  /* job cards: flat white cards, a thin rarity edge, no glow or lift */
+  & .loot { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid color-mix(in srgb, var(--rc) 70%, var(--border)); box-shadow: var(--panel-shadow); }
+  & .loot:hover { transform: none; box-shadow: 0 4px 16px rgba(16, 24, 40, 0.08); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+  & .loot.rarity-Legendary, & .loot.rarity-Epic { box-shadow: var(--panel-shadow); }
+  & .loot-company { color: var(--muted); }
+  & .loot-title { font-weight: 650; }
+  & .loot-reqs li::before { color: var(--faint); }
+  & .pill { background: var(--panel-3); border-color: transparent; font-weight: 600; color: var(--muted); }
+  & .pill.gold { color: var(--text); background: var(--panel-3); border-color: transparent; }
+  & .score { background: transparent; }
+  & .board-col { background: var(--panel-3); border-color: transparent; }
+  & .board-col.drop { background: var(--soft); border-color: var(--ring); }
+
+  /* the swipe deck: a plain card, no glow, no wobble */
+  & .hcard-front, & .hcard-back { box-shadow: 0 6px 24px rgba(16, 24, 40, 0.1); border: 1px solid var(--border); animation: none; }
+  & .hcard.rarity-Legendary .hcard-front { box-shadow: 0 6px 24px rgba(16, 24, 40, 0.1); animation: none; }
+  & .hcard-back { background: var(--panel); }
+  & .crest, & .hunt-empty-art, & .hunt-done-art, & .hcard-hint { animation: none; filter: none; }
+  & .hcard-hint { color: var(--muted); font-family: var(--body); letter-spacing: 0.02em; }
+  & .hbtn { box-shadow: var(--panel-shadow); border-width: 1px; }
+  & .hbtn:hover { box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1); }
+  & .combo.hot { text-shadow: none; color: var(--accent); }
+
+  /* job briefs: quiet tiles and boxes, no emoji labels */
+  & .tile-label > span[aria-hidden], & .bbox header > span[aria-hidden] { display: none; }
+  & .brief-summary { border-left-color: var(--accent); background: var(--panel-3); }
+  & .tile { background: var(--panel-3); border-color: transparent; }
+  & .tile-label { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 0.8rem; color: var(--faint); }
+  & .tile-value { font-weight: 650; }
+  & .tile.gold { background: var(--panel-3); border-color: transparent; }
+  & .tile.gold .tile-value { color: var(--text); }
+  & .bbox { background: transparent; border-color: var(--border); }
+  & .bbox header { text-transform: none; letter-spacing: 0; font-weight: 650; font-size: 0.88rem; color: var(--text); }
+  & .bbox.warn, & .bbox.danger { background: color-mix(in srgb, var(--warn) 6%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, var(--border)); }
+  & .req-score { color: var(--good); border-color: transparent; background: color-mix(in srgb, var(--good) 12%, transparent); }
+  & .checklist .mark { border: 1.5px solid var(--btn-border); background: transparent; }
+  & .checklist .have .mark { background: var(--good); border-color: var(--good); color: var(--primary-text); }
+  & .checklist .gap .mark { border-color: var(--warn); color: var(--warn); background: transparent; }
+  & .brief-list li::before { content: '•'; color: var(--faint); font-size: 0.9rem; top: -0.05em; }
+  & .tool { background: var(--panel-3); border-color: transparent; font-weight: 550; }
+  & .tool.have { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); border-color: transparent; }
+  & .posting h4 { font-family: var(--body); }
+
+  /* profile header: quiet, no gold frame */
+  & .sheet-head { border-color: var(--border); background: var(--panel); box-shadow: var(--panel-shadow); }
+  & .sigil { background: var(--soft); width: 64px; height: 72px; }
+  & .sigil span { background: var(--panel); color: var(--accent); font-family: var(--body); width: 58px; height: 66px; font-size: 1.8rem; }
+  & .sheet-name { font-family: var(--body); font-weight: 700; font-size: 1.5rem; }
+  & .sheet-class { font-family: var(--body); color: var(--accent); font-size: 1.02rem; }
+  & .sheet-class-desc { font-style: normal; }
+
+  /* selected things use the accent, not gold */
+  & .theme-card.on, & .path-focus button.on, & .sq-mode.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  & .tabs button.on, & .sq-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  & .emblems button.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  & .cheer.on { color: var(--accent); border-color: var(--accent); background: var(--soft); }
+  & .theme-lock.on { color: var(--accent); }
+
+  /* auto-apply */
+  & .sq-hero { background: var(--panel); }
+  & .sq-title { font-family: var(--body); color: var(--text); font-weight: 700; }
+  & .sq-stat > span[aria-hidden] { display: none; }
+  & .sq-tabs { border-bottom: 0; display: inline-flex; align-self: flex-start; max-width: 100%; }
+  & .sq-tabs button.on { border-bottom-color: transparent; color: var(--text); }
+
+  /* tool intros (the Forge, letters): no glow, no swinging hammer */
+  & .forge-intro { background: var(--panel); border-color: var(--border); }
+  & .forge-anvil { animation: none; font-size: 2.4rem; }
+
+  /* phones */
+  & .tabbar { background: color-mix(in srgb, var(--panel) 94%, transparent); border-top-color: var(--border); }
+  & .tabbar button.on { color: var(--accent); }
+  & .tabbar button.on .tab-icon { transform: none; filter: none; }
+}
+
+/* soft dark: drawers and toasts cast a deeper shadow */
+:root[data-theme='calm-night'] .drawer { box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45); }
+:root[data-theme='calm-night'] .toast { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
+:root[data-theme='calm-night'] .loot:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }

@@ -1,0 +1,6 @@
+# Just what the realm server needs (a subset of the desktop app's requirements).
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+SQLAlchemy==2.1.10
+pydantic==2.14.4
+# For Postgres instead of SQLite, add: psycopg[binary]

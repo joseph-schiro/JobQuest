@@ -1,0 +1,12 @@
+.chest-card { --rc: var(--gold); display: flex; gap: 16px; align-items: center; border-color: color-mix(in srgb, var(--rc) 50%, var(--border)); background: radial-gradient(360px 120px at 0% 50%, color-mix(in srgb, var(--rc) 18%, transparent), transparent 70%), linear-gradient(135deg, #261c4a, #171030); }
+.chest-btn { flex: none; width: 76px; height: 76px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--rc) 60%, var(--border)); background: radial-gradient(circle, var(--panel-3), var(--deep)e); cursor: pointer; display: grid; place-items: center; }
+.chest-btn:disabled { cursor: default; opacity: 1; }
+.chest-card.open .chest-btn { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 55%, transparent); }
+.chest-art { font-size: 2.6rem; display: inline-block; }
+.chest-card.closed .chest-art { animation: chest-wiggle 2.6s ease-in-out infinite; }
+.chest-card.shaking .chest-art { animation: chest-shake 0.15s linear infinite; }
+.chest-card.open .chest-art { animation: fx-pop 0.5s ease both; }
+@keyframes chest-wiggle { 0%, 82%, 100% { transform: none; } 86% { transform: rotate(-10deg) scale(1.08); } 90% { transform: rotate(9deg) scale(1.08); } 94% { transform: rotate(-5deg); } }
+@keyframes chest-shake { 0% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-3px, 1px) rotate(-6deg); } 50% { transform: translate(3px, -1px) rotate(6deg); } 75% { transform: translate(-2px, 0) rotate(-3deg); } }
+.chest-text { flex: 1; min-width: 0; }
+.chest-tip { margin: 6px 0 8px; font-size: 0.92rem; }

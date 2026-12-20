@@ -1,0 +1,63 @@
+"""'Send a raven': a short, friendly follow-up email for an application that's gone quiet."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from pydantic import BaseModel, Field
+
+from .. import prompts
+from ..db import session_scope
+from ..llm import LLMProvider
+from ..models import Job, Profile
+from ..schemas import Text
+from .profile import contact_info
+
+
+class FollowUp(BaseModel):
+    subject: Text = Field(default="", description="Short email subject line")
+    body: Text = Field(default="", description="The email body: 70-120 words, warm and brief, signed with the candidate's name")
+
+
+def _days_since(when: datetime | None) -> int | None:
+    if when is None:
+        return None
+    when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    return max(0, (datetime.now(timezone.utc) - when).days)
+
+
+def template(job: Job, name: str, days: int | None) -> dict:
+    stage = "interview" if job.user_status == "interviewing" else "application"
+    when = f"about {days} days ago" if days else "recently"
+    thanks = "Thank you again for taking the time to speak with me." if stage == "interview" else ""
+    body = (
+        f"Hello,\n\nI {'interviewed' if stage == 'interview' else 'applied'} for the {job.title} role at {job.company} {when}, and I wanted to "
+        f"follow up to say I'm still very interested. {thanks} I'd be glad to share anything else that would help with your decision.\n\n"
+        f"Thank you for your time,\n{name or '[Your name]'}"
+    ).replace("  ", " ")
+    return {"subject": f"Following up on my {stage}: {job.title}", "body": body}
+
+
+async def draft(provider: LLMProvider | None, job_id: int) -> dict:
+    with session_scope() as s:
+        job = s.get(Job, job_id)
+        profile = s.get(Profile, 1)
+        if job is None:
+            raise ValueError("Job not found")
+        s.expunge(job)
+        contact = contact_info(profile) if profile else {"name": ""}
+    days = _days_since(job.status_updated_at)
+    if provider is None:
+        return template(job, contact.get("name", ""), days) | {"days": days, "ai": False}
+    stage = "had an interview" if job.user_status == "interviewing" else "applied"
+    result = await provider.complete_json(
+        prompts.system("followup"),
+        prompts.render("followup", title=job.title, company=job.company, stage=stage, days=days if days is not None else "some",
+                       candidate=contact.get("name") or "the candidate", notes=(job.notes or "none")[:1500]),  # fmt: skip
+        FollowUp,
+        max_tokens=800,
+    )
+    data = result.model_dump()
+    if not data["body"].strip():
+        data = template(job, contact.get("name", ""), days)
+    return data | {"days": days, "ai": True}

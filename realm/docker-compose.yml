@@ -1,0 +1,24 @@
+# Realm + automatic HTTPS (Caddy gets a Let's Encrypt certificate for your domain).
+#   1. Point a DNS record (e.g. realm.example.com) at your server.
+#   2. Set REALM_DOMAIN below, then from the repository root:  docker compose -f realm/docker-compose.yml up -d
+#   3. In JobQuest: Tavern → Realm address → https://realm.example.com
+services:
+  realm:
+    build: { context: .., dockerfile: realm/Dockerfile }
+    restart: unless-stopped
+    environment:
+      REALM_TRUST_PROXY: "1"
+      # REALM_DATABASE_URL: postgresql+psycopg://user:pass@db/realm   # for larger realms
+      # REALM_ALLOWED_ORIGINS: https://jobquest.example.com           # a future JobQuest website
+    volumes: [realm-data:/data]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      REALM_DOMAIN: realm.example.com
+    command: caddy reverse-proxy --from ${REALM_DOMAIN:-realm.example.com} --to realm:8800
+    volumes: [caddy-data:/data]
+volumes:
+  realm-data:
+  caddy-data:

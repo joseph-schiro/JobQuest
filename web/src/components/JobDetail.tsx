@@ -1,0 +1,497 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, fitWord, timeAgo, type JobBrief as Brief, type JobDetail as Detail, type SquireApp, type SquireTarget, type UserStatus } from '../api'
+import { useServerEvents } from '../events'
+import { sfx } from '../game/sfx'
+import { BossBattle } from './BossBattle'
+import { CoverLetterPanel } from './CoverLetterPanel'
+import { Forge } from './Forge'
+import { Icon } from './Icon'
+import { Raven } from './Raven'
+import { useToast } from './Toasts'
+import { legitClass, sourceLabel } from './JobCard'
+import { JobBrief, PostingText } from './JobBrief'
+import './Jobs.css'
+import './JobDetail.css'
+
+type Tab = 'overview' | 'resume' | 'letter' | 'interview' | 'posting' | 'notes'
+
+const CHAIN: { status: Exclude<UserStatus, null | 'hidden' | 'closed'>; label: string }[] = [
+  { status: 'saved', label: 'Saved' },
+  { status: 'applied', label: 'Applied' },
+  { status: 'interviewing', label: 'Interviewing' },
+  { status: 'offer', label: 'Offer' },
+]
+
+function trustWord(score: number | null) {
+  if (score == null) return 'Not checked yet'
+  return score >= 80 ? 'Looks trustworthy' : score >= 50 ? 'Mostly trustworthy' : 'Check this one carefully'
+}
+
+export function JobDetail({
+  jobId,
+  aiReady,
+  skills,
+  onClose,
+  onChanged,
+}: {
+  jobId: number
+  aiReady: boolean
+  skills: string[]
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const [job, setJob] = useState<Detail | null>(null)
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('overview')
+  const [reading, setReading] = useState(false)
+  const [briefError, setBriefError] = useState<string | null>(null)
+  const [askApplied, setAskApplied] = useState(false)
+  const asked = useRef(false)
+
+  // Fetch only when the job changes. (Depending on onClose, a new function every parent render,
+  // used to refetch on every app update and wipe whatever was being typed in the journal.)
+  useEffect(() => {
+    api.job(jobId).then((j) => {
+      setJob(j)
+      setNotes(j.notes ?? '')
+    }).catch((e) => setError(e.message))
+  }, [jobId])
+
+  // Jobs still in the pipeline (e.g. just added by hand): poll until the checks finish.
+  const checking = job != null && job.stage.startsWith('queued')
+  useEffect(() => {
+    if (!checking) return
+    const t = setInterval(() => {
+      api.job(jobId).then((j) => setJob((cur) => (cur ? { ...j, brief: cur.brief.source === 'ai' && j.brief.source !== 'ai' ? cur.brief : j.brief } : j)))
+    }, 4000)
+    return () => clearInterval(t)
+  }, [checking, jobId])
+
+  // Upgrade the quick rules-based brief to an AI one while the user reads (once per opening).
+  useEffect(() => {
+    if (!job || asked.current || !aiReady || job.brief.source === 'ai') return
+    asked.current = true
+    setReading(true)
+    api
+      .makeBrief(job.id)
+      .then(({ brief }) => setJob((j) => (j ? { ...j, brief: brief as Brief } : j)))
+      .then(() => api.job(jobId).then((j) => setJob((cur) => (cur ? { ...cur, brief_checks: j.brief_checks } : j))))
+      .catch((e: Error) => setBriefError(e.message))
+      .finally(() => setReading(false))
+  }, [job, aiReady, jobId])
+
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Escape while typing (e.g. editing a cover letter) shouldn't throw the drawer away.
+      const typing = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement
+      if (e.key === 'Escape' && !typing) onCloseRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    const scrollY = window.scrollY
+    document.body.classList.add('no-scroll')
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.classList.remove('no-scroll')
+      window.scrollTo(0, scrollY)
+    }
+  }, [])
+
+  const onLettersChanged = () => {
+    api.job(jobId).then((j) => setJob((current) => (current ? { ...current, letter_count: j.letter_count } : j)))
+    onChanged()
+  }
+
+  const setStatus = async (status: UserStatus) => {
+    const res = await api.setStatus(jobId, status)
+    setJob((j) => (j ? { ...j, user_status: status } : j))
+    if (status && status !== 'hidden' && status !== 'closed') {
+      if (status === 'applied' || status === 'offer' || status === 'interviewing') sfx.apply()
+      else if (res.reward?.xp_gained) sfx.claim()
+    }
+    if (status === 'applied') setAskApplied(false)
+    if (status === 'interviewing') setTab('interview')
+    onChanged()
+    if (status === 'hidden') onClose()
+  }
+
+  const quietDays = job?.status_updated_at ? Math.floor((Date.now() - new Date(job.status_updated_at + (/[Z+]/.test(job.status_updated_at.slice(-6)) ? '' : 'Z')).getTime()) / 86400000) : null
+  const waiting = job?.user_status === 'applied' || job?.user_status === 'interviewing'
+  const refreshJob = () =>
+    api.job(jobId).then((j) => {
+      setJob((cur) => (cur ? { ...j, brief: cur.brief } : j))
+      setNotes(j.notes ?? '')
+    })
+  const m = job?.match_detail
+  const l = job?.legit_detail
+  const stepIndex = job ? CHAIN.findIndex((c) => c.status === job.user_status) : -1
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <aside className="drawer jd" onClick={(e) => e.stopPropagation()} aria-label="Job details">
+        <div className="jd-top">
+          <button className="icon-btn jd-close" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={18} />
+          </button>
+          <span className="spacer" />
+          {job && <ShareToParty title={job.title} company={job.company} url={job.apply_url || job.url} />}
+          {job && (
+            <a className="btn sm primary" href={job.apply_url || job.url} target="_blank" rel="noreferrer" onClick={() => (!job.user_status || job.user_status === 'saved' ? setAskApplied(true) : undefined)}>
+              Apply <Icon name="right" size={15} />
+            </a>
+          )}
+        </div>
+        {error && <div className="error-box">{error}</div>}
+        {!job ? (
+          !error && <div className="spinner" />
+        ) : (
+          <div className="col" style={{ gap: 16 }}>
+            <header className="jd-hero">
+              <h2 className="jd-title">{job.title}</h2>
+              <div className="jd-company">{job.company}</div>
+              <div className="jd-chips">
+                {job.match_score != null && (
+                  <span className={`fit-chip ${job.match_score >= 85 ? 'great' : job.match_score >= 70 ? 'good' : 'meh'}`}>
+                    {fitWord(job.match_score)} · {job.match_score}%
+                  </span>
+                )}
+                <span className={`trust-chip ${legitClass(job.legit_score)}`}>{trustWord(job.legit_score)}</span>
+                <span className="faint small">
+                  via {sourceLabel(job.source)}
+                  {job.posted_at && ` · posted ${timeAgo(job.posted_at)}`}
+                </span>
+              </div>
+            </header>
+
+            <div className="jd-progress" role="group" aria-label="Where this application stands">
+              <div className="jd-steps">
+                {CHAIN.map((c, i) => (
+                  <button
+                    key={c.status}
+                    className={`jd-step ${i <= stepIndex ? 'on' : ''} ${i === stepIndex ? 'current' : ''}`}
+                    onClick={() => setStatus(job.user_status === c.status ? (i > 0 ? CHAIN[i - 1].status : null) : c.status)}
+                    title={job.user_status === c.status ? 'Click to step back' : `Mark as ${c.label.toLowerCase()}`}
+                  >
+                    <span className="jd-step-dot">{i <= stepIndex && <Icon name="check" size={12} />}</span>
+                    <span>{c.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="jd-step-extra">
+                <button className={`linkish ${job.user_status === 'closed' ? 'on' : ''}`} onClick={() => setStatus(job.user_status === 'closed' ? null : 'closed')}>
+                  {job.user_status === 'closed' ? 'Reopen' : 'Mark closed'}
+                </button>
+                <button className="linkish" onClick={() => setStatus('hidden')}>
+                  Not for me
+                </button>
+              </div>
+            </div>
+
+            {askApplied && (
+              <div className="jd-note">
+                <span>Did you send an application?</span>
+                <span className="spacer" />
+                <button className="btn sm primary" onClick={() => setStatus('applied')}>
+                  Yes, I applied
+                </button>
+                <button className="btn sm ghost" onClick={() => setAskApplied(false)}>
+                  Not yet
+                </button>
+              </div>
+            )}
+
+            {checking && (
+              <div className="jd-note">
+                <span className="spinner" />
+                <div>
+                  <strong>{job.stage === 'queued_match' ? 'Checking how well it fits…' : 'Checking that it’s trustworthy…'}</strong>
+                  <div className="faint small">Results appear here in a minute or two.</div>
+                </div>
+              </div>
+            )}
+
+            <SquireBar jobId={job.id} applied={['applied', 'interviewing', 'offer'].includes(job.user_status ?? '')} />
+
+            {waiting && quietDays != null && quietDays >= 7 && <Raven job={job} quietDays={quietDays} onSent={() => (refreshJob(), onChanged())} />}
+
+            <div className="jd-tabbar">
+            <div className="seg jd-tabs" role="tablist">
+              {(
+                [
+                  ['overview', 'Overview'],
+                  ['resume', 'Resume'],
+                  ['letter', 'Cover letter'],
+                  ['interview', 'Interview'],
+                  ['posting', 'Posting'],
+                  ['notes', 'Notes'],
+                ] as [Tab, string][]
+              ).map(([key, label]) => (
+                <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+                  {label}
+                  {key === 'letter' && job.letter_count > 0 && <span className="tab-count">{job.letter_count}</span>}
+                  {key === 'notes' && job.notes && <span className="dot" />}
+                </button>
+              ))}
+            </div>
+            </div>
+
+            {tab === 'overview' && (
+              <>
+                {(m?.verdict || (m?.why_fits?.length ?? 0) > 0 || (m?.gaps?.length ?? 0) > 0) && (
+                  <section className="jd-fit">
+                    {m?.verdict && <p className="jd-verdict">{m.verdict}</p>}
+                    <div className="grid-2 jd-fit-lists">
+                      <List title="Why it fits" items={m?.why_fits?.slice(0, 3)} />
+                      <List title="Gaps to think about" items={m?.gaps?.slice(0, 3)} />
+                    </div>
+                  </section>
+                )}
+                <JobBrief brief={job.brief} checks={job.brief_checks} skills={skills} reading={reading} flags={(l?.signals ?? []).filter((s) => s.status === 'bad').map((s) => `${s.label}: ${s.detail}`)} />
+                {briefError && <div className="faint small">The AI summary isn’t available right now ({briefError}). Showing the quick version.</div>}
+
+                <details className="more">
+                  <summary>
+                    Show all the details <Icon name="chevron" size={16} />
+                  </summary>
+                  <div className="col" style={{ gap: 14, paddingTop: 8 }}>
+                    <div className="grid-2">
+                      <section className="panel">
+                        <div className="row">
+                          <h3 style={{ margin: 0 }}>Fit</h3>
+                          <span className="spacer" />
+                          <span className="big-score fit">{job.match_score ?? '–'}%</span>
+                        </div>
+                        {m?.rule_only && <div className="info-box small">Scored by keyword rules only (no AI set up).</div>}
+                        {m?.toward_goal != null && (
+                          <p className="jd-path small">
+                            <b>Toward your path: {m.toward_goal}%</b> {m.goal_note}
+                          </p>
+                        )}
+                        <List title="Why it fits" items={m?.why_fits} />
+                        <List title="Gaps" items={m?.gaps} />
+                        <List title="Blockers" items={m?.blockers} />
+                      </section>
+                      <section className="panel">
+                        <div className="row">
+                          <h3 style={{ margin: 0 }}>Trustworthiness</h3>
+                          <span className="spacer" />
+                          <span className={`big-score ${legitClass(job.legit_score)}`}>{job.legit_score ?? '–'}%</span>
+                        </div>
+                        {l && (
+                          <>
+                            <div className="small" style={{ marginTop: 6 }}>
+                              <strong className={legitClass(job.legit_score)}>{l.label}</strong>
+                              <span className="faint">
+                                {' '}
+                                · evidence {l.rule_score}
+                                {l.ai_score != null ? ` · AI review ${l.ai_score}` : ''}
+                                {l.researched_online ? ' · researched online' : ''}
+                              </span>
+                            </div>
+                            <ul className="signals">
+                              {l.signals.map((sig, i) => (
+                                <li key={i} className={`sig-${sig.status}`} title={sig.detail}>
+                                  <span className="sig-pts">{sig.points > 0 ? `+${sig.points}` : sig.points || '±0'}</span>
+                                  <span>
+                                    {sig.label}
+                                    <span className="faint small"> · {sig.detail}</span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
+                      </section>
+                    </div>
+                    {l?.review && (
+                      <section className="panel">
+                        <h3>What the background check found</h3>
+                        {l.review.verdict && (
+                          <p>
+                            <strong>{l.review.verdict}</strong>
+                          </p>
+                        )}
+                        {l.review.company_summary && <p className="muted">{l.review.company_summary}</p>}
+                        <div className="grid-2">
+                          <List title="Good signs" items={l.review.positives} />
+                          <List title="Concerns" items={l.review.concerns} />
+                        </div>
+                        <List title="Research notes" items={l.review.research_notes} />
+                      </section>
+                    )}
+                    {l?.review_error && <div className="info-box small">The AI background check isn’t available: {l.review_error}</div>}
+                    {l && <div className="faint small">{l.disclaimer}</div>}
+                  </div>
+                </details>
+              </>
+            )}
+
+            {tab === 'interview' && <BossBattle job={job} aiReady={aiReady} />}
+
+            {tab === 'resume' && <Forge job={job} aiReady={aiReady} />}
+
+            {tab === 'letter' && <CoverLetterPanel job={job} aiReady={aiReady} onChanged={onLettersChanged} onMarkApplied={() => setStatus('applied')} />}
+
+            {tab === 'posting' && (
+              <section className="panel">
+                <PostingText text={job.description} />
+                <a className="btn sm" href={job.url} target="_blank" rel="noreferrer" style={{ marginTop: 8 }}>
+                  View the original on {sourceLabel(job.source)} <Icon name="right" size={15} />
+                </a>
+              </section>
+            )}
+
+            {tab === 'notes' && (
+              <section className="panel">
+                <h3>Your notes</h3>
+                <textarea rows={6} value={notes} placeholder="Recruiter name, follow-up date, how it went…" onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (job.notes ?? '') && api.setNotes(job.id, notes).then(onChanged)} />
+                <div className="row" style={{ marginTop: 6 }}>
+                  <span className="faint small">Saved when you click away. Stays on this computer.</span>
+                  <span className="spacer" />
+                  {waiting && <Raven job={job} quietDays={quietDays} compact onSent={() => (refreshJob(), onChanged())} />}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+export function Gauge({ label, value, cls, size = 64 }: { label: string; value: number | null; cls: string; size?: number }) {
+  const pct = Math.max(0, Math.min(100, value ?? 0))
+  return (
+    <div className={`gauge ${cls}`} style={{ width: size, height: size, ['--pct' as string]: `${pct}%` }} title={`${label}: ${value ?? '–'}%`}>
+      <div className="gauge-inner">
+        <span className="gauge-val">{value ?? '–'}</span>
+        <span className="gauge-label">{label}</span>
+      </div>
+    </div>
+  )
+}
+
+function List({ title, items }: { title: string; items?: string[] }) {
+  if (!items?.length) return null
+  return (
+    <div className="jd-list">
+      <h4>{title}</h4>
+      <ul>
+        {items.map((it, i) => (
+          <li key={i}>{it}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Post this job to your Tavern party's chat (only when you click, and only if you're in a party). */
+function ShareToParty({ title, company, url }: { title: string; company: string; url: string }) {
+  const [state, setState] = useState<'hidden' | 'ready' | 'sent'>('hidden')
+  const toast = useToast()
+  useEffect(() => {
+    api
+      .realmStatus()
+      .then((st) => (st.connected ? api.realm<{ party: { name: string } | null }>('GET', 'parties/mine') : null))
+      .then((r) => r?.party && setState('ready'))
+      .catch(() => undefined)
+  }, [])
+  if (state === 'hidden') return null
+  return (
+    <button
+      className="btn sm ghost"
+      disabled={state === 'sent'}
+      title="Post this job to your party's chat"
+      onClick={async () => {
+        const link = url.startsWith('manual:') ? '' : ` ${url}`
+        await api.realm('POST', 'parties/mine/chat', { text: `📌 Found this: ${title} at ${company}${link}`.slice(0, 500) })
+        setState('sent')
+        toast('Shared with your party', `${title} at ${company}`)
+      }}
+    >
+      {state === 'sent' ? 'Shared' : 'Share with party'}
+    </button>
+  )
+}
+
+
+const SQUIRE_LINE: Record<string, string> = {
+  queued: 'Auto-apply will start on this shortly.',
+  working: 'Auto-apply is filling in the application…',
+  waiting_you: 'Filled in. Check it in the auto-apply browser window and press Submit.',
+  needs_you: 'Auto-apply needs you in its browser window.',
+  submitted: 'Auto-apply sent this application.',
+}
+
+/** "Send the Squire": queue this job for the application helper, and show how it's going. */
+function SquireBar({ jobId, applied }: { jobId: number; applied: boolean }) {
+  const [target, setTarget] = useState<SquireTarget | null>(null)
+  const [app, setApp] = useState<SquireApp | null>(null)
+  const [busy, setBusy] = useState(false)
+  const toast = useToast()
+  const refresh = () =>
+    api
+      .squire()
+      .then((o) => setApp(o.applications.find((a) => a.job_id === jobId) ?? null))
+      .catch(() => undefined)
+  useEffect(() => {
+    api.squireTarget(jobId).then(setTarget).catch(() => undefined)
+    refresh()
+  }, [jobId])
+  useServerEvents((e) => {
+    if (e.type === 'squire') refresh()
+  })
+  if (!target) return null
+  const live = app && SQUIRE_LINE[app.status]
+  if (live) {
+    return (
+      <div className={`jd-squire ${app.status}`}>
+        <span>{live}</span>
+        {app.message && ['working', 'needs_you'].includes(app.status) && <span className="faint small">{app.message}</span>}
+        <span className="spacer" />
+        <a className="btn sm ghost" href="#squire">
+          Open auto-apply
+        </a>
+      </div>
+    )
+  }
+  if (applied) return null
+  if (target.support === 'none') {
+    return (
+      <div className="jd-squire none">
+        <span>{target.note}</span>
+      </div>
+    )
+  }
+  const send = async () => {
+    setBusy(true)
+    try {
+      const a = await api.squireApply(jobId)
+      setApp(a)
+      sfx.claim(2)
+      if (a.status === 'failed') toast('Auto-apply can’t apply here', a.message ?? '')
+    } catch (e) {
+      toast('Auto-apply', (e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="jd-squire ready">
+      <span>
+        <b>Auto-apply can fill this in for you.</b>{' '}
+        <span className="muted small">
+          {target.support === 'full' ? 'It fills in the whole form from your details and resume; you check it and press Submit.' : 'It fills each page of this site while you click through.'}
+        </span>
+      </span>
+      <span className="spacer" />
+      <button className="btn sm" disabled={busy} onClick={send}>
+        <Icon name="wand" size={15} /> {busy ? 'Starting…' : 'Fill it in'}
+      </button>
+    </div>
+  )
+}

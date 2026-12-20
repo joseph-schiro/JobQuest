@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+web/node_modules/
+jobquest/static/
+scratch_server.log
+*.log
+installer/assets/
+realm-data/
+
+# Personal files shared for debugging (resumes, screenshots): never commit
+screenshots/

@@ -1,0 +1,69 @@
+/* The AI power meter: three bars like a phone's signal, filled by level */
+.power-bars { display: inline-flex; align-items: flex-end; gap: 2px; flex: none; }
+.power-bars > span { width: 4px; border-radius: 2px; background: var(--deep, #2b2250); }
+.power-bars > span:nth-child(1) { height: 7px; }
+.power-bars > span:nth-child(2) { height: 10px; }
+.power-bars > span:nth-child(3) { height: 13px; }
+.power-bars > span.on { background: var(--accent); }
+.power-bars.sm > span { width: 3px; }
+.power-bars.sm > span:nth-child(1) { height: 5px; }
+.power-bars.sm > span:nth-child(2) { height: 8px; }
+.power-bars.sm > span:nth-child(3) { height: 11px; }
+
+/* the sidebar corner */
+.ai-dock { position: relative; }
+.ai-dock-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left;
+  background: none; border: 1px solid transparent; border-radius: 12px; color: inherit; font: inherit; cursor: pointer;
+}
+.ai-dock-btn:not(.static):hover, .ai-dock-btn.open { background: var(--panel-3); }
+.ai-dock-btn.static { cursor: default; }
+.ai-dock-btn .wiz { flex: none; }
+.ai-dock-text { display: flex; flex-direction: column; min-width: 0; }
+.ai-dock-top { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: 0.86rem; color: var(--text); }
+.ai-dock-text small { color: var(--faint); font-size: 0.76rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+.power-pop {
+  position: absolute; left: 0; bottom: calc(100% + 8px); width: 340px; z-index: 60; padding: 14px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 40px rgba(16, 24, 40, 0.18);
+  animation: toast-in 0.15s ease-out; max-height: calc(100vh - 120px); overflow-y: auto;
+}
+.power-pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.power-pop-head strong { flex: 1; }
+.icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.icon-btn:hover { background: var(--panel-3); color: var(--text); }
+
+/* the choices */
+.power-controls { display: flex; flex-direction: column; gap: 12px; }
+.power-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.power-controls.stack .power-options { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.power-option {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; transition: border-color 0.15s, background 0.15s;
+}
+.power-option:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.power-option.on { border-color: var(--accent); background: var(--soft, rgba(139, 92, 246, 0.12)); }
+.power-option-head { display: flex; align-items: center; gap: 8px; }
+.power-option-head strong { font-size: 0.95rem; }
+.power-check { margin-left: auto; color: var(--accent); }
+.power-option small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.power-switches { display: flex; flex-direction: column; gap: 10px; }
+.power-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.power-switch input { margin-top: 3px; flex: none; }
+.power-switch span { display: flex; flex-direction: column; }
+.power-switch strong { font-weight: 600; font-size: 0.9rem; }
+.power-switch small { color: var(--muted); font-size: 0.8rem; }
+.power-live { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel-3); color: var(--muted); }
+.power-live .icon { flex: none; margin-top: 2px; }
+
+/* the first-time explainer */
+.power-intro { display: flex; flex-direction: column; gap: 14px; }
+.power-intro-head { display: flex; gap: 14px; align-items: flex-start; }
+.power-intro-head h3 { margin: 2px 0 4px; }
+.power-intro-head p { margin: 0; max-width: 70ch; }
+.power-intro-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--soft, rgba(139, 92, 246, 0.12)); color: var(--accent); }
+
+@media (max-width: 760px) {
+  .power-options { grid-template-columns: minmax(0, 1fr); }
+  .power-pop { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; }
+}

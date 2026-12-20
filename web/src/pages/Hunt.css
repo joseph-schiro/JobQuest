@@ -1,0 +1,74 @@
+/* New jobs: one plain card, two clear buttons, details on request */
+.hunt-page { width: 100%; max-width: 1120px; margin: 0 auto; }
+.hunt-layout { display: flex; justify-content: center; align-items: flex-start; gap: 24px; }
+.hunt { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 540px; user-select: none; flex: 0 1 540px; min-width: 0; }
+.notes-toggle { display: none; }
+@media (min-width: 1100px) { .notes-toggle { display: inline-flex; } }
+
+.hunt-stage { position: relative; width: 100%; height: min(560px, calc(100vh - 300px)); min-height: 400px; touch-action: none; }
+.hcard { position: absolute; inset: 0; border-radius: 18px; will-change: transform; }
+.hcard.behind { pointer-events: none; transition: transform 0.25s ease; }
+.hcard.top { cursor: grab; touch-action: none; z-index: 2; }
+.hcard.top:active { cursor: grabbing; }
+.hcard-back { height: 100%; border-radius: 18px; background: var(--panel-2); border: 1px solid var(--border); }
+
+.hcard-front {
+  height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; overflow-y: auto;
+  background: var(--card-face); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 6px 24px rgba(16, 24, 40, 0.1);
+}
+.hcard-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.hcard-title { font-weight: 700; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hcard-company { color: var(--muted); font-weight: 550; margin-top: 3px; }
+.hcard-facts { color: var(--text); font-size: 0.92rem; padding: 10px 0; border-block: 1px solid var(--border); }
+.hcard-summary { margin: 0; color: var(--muted); font-size: 0.93rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.hcard-verdict { flex-shrink: 0; margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--info-text); padding: 10px 12px; border-radius: 10px; background: var(--info-bg); }
+.hcard-verdict span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hcard-reqs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.hcard-reqs li { display: flex; gap: 9px; align-items: flex-start; font-size: 0.9rem; }
+.hcard-reqs .mark { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 5px; display: grid; place-items: center; border: 1.5px solid var(--btn-border); color: var(--primary-text); }
+.hcard-reqs li.have .mark { background: var(--good); border-color: var(--good); }
+
+.stamp { position: absolute; top: 24px; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.95rem; pointer-events: none; background: var(--panel); border: 2px solid; }
+.stamp.keep { right: 22px; color: var(--good); border-color: var(--good); }
+.stamp.pass { left: 22px; color: var(--bad); border-color: var(--bad); }
+
+.hunt-actions { display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; }
+.hunt-btn { min-width: 120px; padding: 11px 18px; font-size: 0.98rem; border-radius: 12px; }
+.hunt-btn.details { min-width: 0; }
+.hunt-btn.pass:hover { border-color: color-mix(in srgb, var(--bad) 50%, var(--btn-border)); color: var(--bad); }
+.pass-why { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 48px; animation: toast-in 0.2s ease-out; }
+.pass-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.pass-chips .chip { font-size: 0.85rem; padding: 5px 12px; }
+.hunt-meta { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.hunt-meta kbd { font: 600 0.72rem var(--body); padding: 1px 6px; margin: 0 2px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); }
+.touch-only { display: none; }
+@media (hover: none) { .hunt-meta .key-hints { display: none; } .touch-only { display: inline; } }
+.hunt-demo-tip { position: relative; z-index: 3; margin-top: -4px; padding: 7px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--panel-shadow); font-weight: 600; font-size: 0.9rem; animation: toast-in 0.25s ease-out; }
+
+.hunt-empty, .hunt-done { width: 100%; max-width: 620px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 24px; }
+.hunt-empty h2, .hunt-done h2 { margin: 0; }
+.hunt-empty p, .hunt-done p { max-width: 52ch; margin: 0 0 8px; }
+
+/* the details panel (wide screens, on request) */
+.hunt-notes { flex: 0 0 360px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 160px); overflow-y: auto; position: sticky; top: 20px; }
+.hunt-notes h4 { margin: 6px 0 0; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); font-family: var(--body); font-weight: 650; }
+.notes-verdict { margin: 0; line-height: 1.5; }
+.notes-path { margin: 0; color: var(--path-color); }
+.notes-checks, .notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; line-height: 1.45; }
+.notes-checks li { display: flex; gap: 8px; }
+.notes-checks .mark { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 5px; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; border: 1.5px solid var(--btn-border); color: var(--faint); }
+.notes-checks li.have .mark { background: var(--good); border-color: var(--good); color: var(--primary-text); }
+.notes-checks li.gap .mark { border-color: var(--warn); color: var(--warn); }
+.notes-list li { padding-left: 14px; position: relative; color: var(--muted); }
+.notes-list li::before { content: '•'; position: absolute; left: 2px; color: var(--faint); }
+.notes-list.bad li::before { content: '!'; color: var(--bad); font-weight: 700; }
+
+@media (max-width: 1100px) { .hunt-notes { display: none; } }
+@media (max-width: 760px) {
+  .hunt { gap: 10px; }
+  .hunt-stage { height: calc(100dvh - 320px); min-height: 360px; }
+  .hcard-front { padding: 16px 16px; gap: 12px; }
+  .hcard-title { font-size: 1.15rem; }
+  .hunt-btn { min-width: 0; flex: 1; padding: 11px 10px; }
+  .hunt-btn.details { flex: 0 0 auto; }
+}

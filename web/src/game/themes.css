@@ -1,0 +1,32 @@
+/* Unlockable palettes. Rarity colors and gold stay the same everywhere so loot always reads the same. */
+:root[data-theme='emerald'] {
+  --bg: #08140f; --bg-glow: #0f2e22; --panel: #0f1f19; --panel-2: #14291f; --panel-3: #1c3a2c; --border: #2a5a44;
+  --inset: #0b1913; --well: #08130e; --muted: #9cc8b4; --faint: #5f8f7a; --accent: #34d399; --accent-2: #a3e635;
+}
+:root[data-theme='crimson'] {
+  --bg: #160a0e; --bg-glow: #3a0f1c; --panel: #1e0f15; --panel-2: #2a141c; --panel-3: #3a1b26; --border: #5c2a3a;
+  --inset: #1a0c12; --well: #13080c; --muted: #d1a2b0; --faint: #93647a; --accent: #f43f5e; --accent-2: #fb923c;
+}
+:root[data-theme='frost'] {
+  --bg: #0a1018; --bg-glow: #12304a; --panel: #0f1a26; --panel-2: #142233; --panel-3: #1c3047; --border: #2b4a6b;
+  --inset: #0c1520; --well: #09111a; --muted: #a2bfd8; --faint: #63809b; --accent: #38bdf8; --accent-2: #a5f3fc;
+}
+:root[data-theme='golden'] {
+  --bg: #141008; --bg-glow: #3a2c0c; --panel: #1c170c; --panel-2: #261f10; --panel-3: #352b16; --border: #5e4a1f;
+  --inset: #18130a; --well: #120e07; --muted: #d6c391; --faint: #96845a; --accent: #f59e0b; --accent-2: #fde047;
+}
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+.theme-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--inset); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
+.theme-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); }
+.theme-card.on { border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 192, 74, 0.25); }
+.theme-card:disabled { cursor: not-allowed; opacity: 0.55; }
+.theme-swatch { display: flex; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); }
+.theme-swatch span { flex: 1; }
+.theme-card small { color: var(--muted); font-size: 0.78rem; }
+.theme-lock { position: absolute; top: 8px; right: 10px; font-size: 0.75rem; font-weight: 800; color: var(--muted); }
+
+.theme-preview { position: relative; display: block; height: 58px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(127, 127, 127, 0.3); }
+.theme-preview-card { position: absolute; left: 12px; top: 9px; width: 54px; height: 40px; border-radius: 7px; display: grid; place-items: center;
+  font-size: 1.15rem; font-weight: 800; color: #3b2417; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
+.theme-preview-btn { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 16px; border-radius: 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
+.theme-lock.on { color: var(--good); }

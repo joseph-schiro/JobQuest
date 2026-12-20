@@ -1,0 +1,52 @@
+import { fitWord, formatPay, formatSalary, SENIORITY_LABEL, timeAgo, WORK_MODE, type JobCard as Job } from '../api'
+import './Jobs.css'
+
+const SOURCE_LABEL: Record<string, string> = {
+  remotive: 'Remotive', remoteok: 'Remote OK', himalayas: 'Himalayas', jobicy: 'Jobicy', arbeitnow: 'Arbeitnow',
+  greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', usajobs: 'USAJOBS', adzuna: 'Adzuna', jooble: 'Jooble',
+  indeed: 'Indeed', linkedin: 'LinkedIn', dice: 'Dice', clearancejobs: 'ClearanceJobs', weworkremotely: 'We Work Remotely',
+  workable: 'Workable', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters',
+  manual: 'Added by you',
+}
+
+export const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s
+
+export function legitClass(score: number | null): string {
+  if (score == null) return 'legit-unknown'
+  return score >= 80 ? 'legit-good' : score >= 50 ? 'legit-warn' : 'legit-bad'
+}
+
+/** A job at a glance: how well it fits, what it is, and one line of facts. Everything else is one click away. */
+export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void; compact?: boolean }) {
+  const g = job.glance
+  const pay = formatPay(g?.pay) ?? formatSalary(job)
+  const mode = WORK_MODE[g?.work_mode ?? (job.remote ? 'remote' : 'unclear')] ?? WORK_MODE.unclear
+  const place = job.location && g?.work_mode !== 'remote' ? job.location.split(',')[0] : ''
+  const facts = [pay ?? 'Pay not listed', place ? `${mode.label} · ${place}` : mode.label, g?.seniority ? SENIORITY_LABEL[g.seniority] : ''].filter(Boolean)
+  const fit = job.match_score ?? 0
+  return (
+    <button className={`loot rarity-${job.rarity} ${job.seen ? '' : 'unseen'} ${compact ? 'compact' : ''}`} onClick={onOpen}>
+      <div className="loot-top">
+        <span className={`fit-chip ${fit >= 85 ? 'great' : fit >= 70 ? 'good' : 'meh'}`}>
+          {compact ? `${fit}% fit` : `${fitWord(job.match_score)} · ${fit}%`}
+        </span>
+        {!job.seen && <span className="new-tag">New</span>}
+        {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check carefully</span>}
+        {(job.toward_goal ?? 0) >= 60 && !compact && <span className="path-chip">On your path</span>}
+        <span className="spacer" />
+        {!compact && <span className="faint small">{timeAgo(job.ready_at ?? job.found_at)}</span>}
+      </div>
+      <div className="loot-title">{job.title}</div>
+      <div className="loot-company">{job.company}</div>
+      <div className="loot-facts">{facts.join(' · ')}</div>
+      {!compact && job.verdict && <p className="loot-verdict">{job.verdict}</p>}
+      {!compact && (
+        <div className="loot-foot faint small">
+          via {sourceLabel(job.source)}
+          {job.duplicate_count > 0 ? ` (also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'})` : ''}
+          {job.letter_count > 0 ? ' · cover letter drafted' : ''}
+        </div>
+      )}
+    </button>
+  )
+}
