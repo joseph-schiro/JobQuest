@@ -50,6 +50,7 @@ class Job(Base):
       queued_legit   waiting for the legitimacy check
       legit_low      legitimacy under the user's threshold
       ready          passed everything; shown in the feed
+      skipped        ruled out by something the user told Bramble, the scout (services/scout.py)
       error          processing failed (retried on next pass)
     """
 

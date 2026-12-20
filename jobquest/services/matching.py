@@ -8,6 +8,7 @@ from .. import prompts
 from ..llm import LLMProvider
 from ..models import Job
 from ..schemas import MatchResult
+from . import scout
 from .path import prompt_block as path_block
 
 MAX_DESCRIPTION_CHARS = 7000
@@ -49,6 +50,7 @@ async def score_match(provider: LLMProvider, job: Job, analysis: dict, prefs: di
         preferences=json.dumps(
             {k: prefs.get(k) for k in ("work_modes", "country", "locations", "willing_to_relocate",
                                        "min_salary", "employment_types", "seniority", "notes")}  # fmt: skip
+            | {"told_the_scout": scout.prompt_lines()}
         ),
         title=job.title,
         company=job.company,

@@ -39,7 +39,11 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
       <div className="loot-title">{job.title}</div>
       <div className="loot-company">{job.company}</div>
       <div className="loot-facts">{facts.join(' · ')}</div>
-      {!compact && job.verdict && <p className="loot-verdict">{job.verdict}</p>}
+      {!compact && job.skip_reason ? (
+        <p className="loot-verdict skipped">Skipped by Bramble: {job.skip_reason}</p>
+      ) : (
+        !compact && job.verdict && <p className="loot-verdict">{job.verdict}</p>
+      )}
       {!compact && (
         <div className="loot-foot faint small">
           via {sourceLabel(job.source)}

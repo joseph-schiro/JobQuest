@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, settings
-from .api import desktop, jobs, letters, ollama, profile, realm, squire, system
+from .api import builder, desktop, jobs, letters, ollama, profile, realm, scout, squire, system
 from .db import init_db
 from .events import bus
 from .services import letters as letter_service
@@ -58,7 +58,8 @@ def create_app() -> FastAPI:
             return JSONResponse({"detail": "Cross-origin request blocked"}, status_code=403)
         return await call_next(request)
 
-    for router in (system.router, profile.router, jobs.router, letters.router, ollama.router, desktop.router, realm.router, squire.router):
+    for router in (system.router, profile.router, jobs.router, letters.router, ollama.router, desktop.router, realm.router, squire.router,
+                   scout.router, builder.router):
         app.include_router(router)
 
     assets = config.STATIC_DIR / "assets"

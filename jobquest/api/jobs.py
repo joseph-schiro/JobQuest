@@ -52,6 +52,8 @@ def _card(job: Job, letter_count: int = 0) -> dict:
         "seen": job.seen,
         "duplicate_count": job.duplicate_count,
         "glance": briefs.glance(briefs.brief_for(job)),
+        "skip_reason": next((n.split(": ", 1)[1] for n in job.prefilter_notes or [] if n.startswith("Bramble: ")), None)
+        if job.stage == "skipped" else None,
     }
 
 
@@ -70,8 +72,8 @@ def list_jobs(view: Literal["feed", "tracker", "hidden", "rejected"] = "feed", l
         stmt = stmt.where(Job.user_status.in_(TRACKED)).order_by(Job.status_updated_at.desc())
     elif view == "hidden":
         stmt = stmt.where(Job.user_status == "hidden").order_by(Job.status_updated_at.desc())
-    else:  # jobs the pipeline screened out after AI review, for transparency
-        stmt = stmt.where(Job.stage.in_(("match_low", "legit_low"))).order_by(Job.found_at.desc())
+    else:  # jobs screened out after AI review or by something the user told Bramble, for transparency
+        stmt = stmt.where(Job.stage.in_(("match_low", "legit_low", "skipped"))).order_by(Job.found_at.desc())
     letter_counts = letters.counts_by_job()
     with session_scope() as s:
         return [_card(j, letter_counts.get(j.id, 0)) for j in s.scalars(stmt.limit(limit))]

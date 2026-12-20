@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Power, PowerChanges, PowerKey } from '../api'
 import { LEVEL_INFO, LEVELS, powerStatus, usePower } from '../game/power'
+import { isSearching, SCOUT_NAME } from '../game/scout'
 import { Icon } from './Icon'
+import { ScoutSprite } from './Scout'
 import { WizardSprite } from './Wizard'
 import './Power.css'
 
@@ -82,7 +84,8 @@ export function PowerLive({ power }: { power: Power }) {
   )
 }
 
-/** The sidebar corner: Mumblewick, the power meter and what he's busy with. Click for the controls. */
+/** The sidebar corner: who's working (Bramble searching, Mumblewick reviewing), the power meter and what's going on.
+ *  Click for the controls. */
 export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused: boolean }) {
   const { power, restLeft, change } = usePower()
   const [open, setOpen] = useState(false)
@@ -101,11 +104,12 @@ export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused
     }
   }, [open])
   const mood = doing ? 'casting' : 'idle'
+  const who = isSearching(doing) ? <ScoutSprite mood="sniffing" size={34} title={`${SCOUT_NAME} is searching`} /> : <WizardSprite mood={mood} size={34} />
   if (!power || !power.local) {
     return (
       <div className="ai-dock">
         <div className="ai-dock-btn static">
-          <WizardSprite mood={mood} size={34} />
+          {who}
           <span className="ai-dock-text">
             <span className="ai-dock-top">Your AI</span>
             <small>{doing ?? (scanPaused ? 'Job search paused' : 'Watching for new jobs')}</small>
@@ -117,7 +121,7 @@ export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused
   return (
     <div className="ai-dock" ref={box}>
       <button className={`ai-dock-btn ${open ? 'open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog" title="AI power">
-        <WizardSprite mood={mood} size={34} />
+        {who}
         <span className="ai-dock-text">
           <span className="ai-dock-top">
             <PowerBars level={power.level} size="sm" /> {LEVEL_INFO[power.level].title} power

@@ -24,7 +24,7 @@ from ..models import Job, Profile, ScanLog
 from ..sources import ALL_SOURCES, JobPosting, SearchQuery
 from ..sources.polite import Blocked
 from . import brief as briefs
-from . import game, legitimacy, matching, prefilter
+from . import game, legitimacy, matching, prefilter, scout
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ class Scanner:
 
     async def run_scan(self, forced: bool = False) -> dict:
         self.scanning = True
-        self._set_current("Preparing search…")
+        self._set_current("Getting ready to search…")
         try:
             summary = await self._scan(forced)
         finally:
@@ -140,6 +140,7 @@ class Scanner:
         secrets = settings.secrets_status()
         analysis, prefs = _profile_data()
         ctx = prefilter.ProfileContext.from_profile(analysis, prefs)
+        ctx.rules = scout.rules()
         query = SearchQuery(
             terms=ctx.search_terms(analysis),
             keywords=ctx.keywords,
@@ -165,7 +166,7 @@ class Scanner:
                 if not _source_due(key, source.min_interval_minutes, forced):
                     summary["sources"][key] = {"skipped": "polled recently"}
                     continue
-                self._set_current(f"Scouting {source.label}…")
+                self._set_current(f"Searching {source.label}…")
                 entry = ScanLog(source=key, fetched=0, new=0)
                 try:
                     postings = await source.fetch(query, client)
@@ -186,7 +187,7 @@ class Scanner:
                 summary["fetched"] += entry.fetched
                 summary["new"] += entry.new
 
-        self._set_current("Sorting the loot…")
+        self._set_current("Sorting new jobs…")
         summary["queued"] = _prefilter_and_queue(new_ids, ctx, int(cfg["ai_budget_per_scan"]))
         self.last_scan_at = summary["started_at"]
         self.last_summary = summary
@@ -402,6 +403,8 @@ def _prefilter_and_queue(job_ids: list[int], ctx: prefilter.ProfileContext, budg
         for job in jobs:
             result = prefilter.score(job, ctx)
             job.prefilter_score, job.prefilter_notes = result.score, result.notes
+            if result.scout and result.score >= MIN_PREFILTER:
+                job.stage = "skipped"  # would have been a candidate: list it under Screened out, with Bramble's reason
             if not result.rejected and result.score >= MIN_PREFILTER:
                 candidates.append(job)
         candidates.sort(key=lambda j: j.prefilter_score, reverse=True)

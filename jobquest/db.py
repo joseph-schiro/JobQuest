@@ -67,7 +67,7 @@ def add_missing_columns(target: Engine) -> list[str]:
 
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
-    from .services import forge, interview  # noqa: F401  (their tables)
+    from .services import builder, forge, interview, scout  # noqa: F401  (their tables)
     from .services.squire import store as _squire_store  # noqa: F401
 
     config.ensure_dirs()

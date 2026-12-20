@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..models import Job
 from ..sources.textmatch import best_title_match, contains_phrase
+from . import scout
 from .path import roles_for_search
 
 MAX_AGE_DAYS = 45
@@ -34,6 +35,7 @@ class ProfileContext:
     willing_to_relocate: bool
     min_salary: int | None
     extra: dict = field(default_factory=dict)
+    rules: list[dict] = field(default_factory=list)  # what they told Bramble to skip (services/scout.py)
 
     @classmethod
     def from_profile(cls, analysis: dict, prefs: dict) -> ProfileContext:
@@ -82,6 +84,7 @@ class PrefilterResult:
     score: float
     notes: list[str]
     rejected: bool
+    scout: bool = False  # ruled out by something they told Bramble (shown under Screened out, with why)
 
 
 def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
@@ -112,13 +115,17 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
     kw_hits = [k for k in ctx.keywords if contains_phrase(text, k)]
     kw_fit = min(1.0, len(kw_hits) / max(4, len(ctx.keywords) * 0.3))
     penalty = sum(8 for word in ctx.excluded if contains_phrase(job.description, word))
+    plus_penalty, plus_notes = scout.soft_penalty(job, ctx.rules) if ctx.rules else (0, [])
 
-    total = 100 * (0.5 * title_fit + 0.3 * skill_fit + 0.2 * kw_fit) - penalty
+    total = max(0.0, round(100 * (0.5 * title_fit + 0.3 * skill_fit + 0.2 * kw_fit) - penalty - plus_penalty, 1))
+    reason = scout.check(job, ctx.rules) if ctx.rules else None
+    if reason:
+        return PrefilterResult(total, [reason], True, scout=True)
     if title_fit >= 0.99:
         notes.append("Title matches a target role")
     if skill_hits:
         notes.append("Mentions your skills: " + ", ".join(n for n, _ in skill_hits[:6]))
-    return PrefilterResult(max(0.0, round(total, 1)), notes, False)
+    return PrefilterResult(total, notes + plus_notes, False)
 
 
 def _skill_in(text: str, skill: str) -> bool:

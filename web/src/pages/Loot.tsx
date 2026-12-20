@@ -3,6 +3,8 @@ import { api, type JobCard as Job } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
+import { ScoutButton } from '../components/Scout'
+import { SCOUT_NAME } from '../game/scout'
 
 type View = 'feed' | 'rejected' | 'hidden'
 type Sort = 'fit' | 'new' | 'legit'
@@ -42,7 +44,10 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
           <h1>Matches</h1>
           <p>Every job that passed the fit and legitimacy checks.</p>
         </div>
-        <AddJobButton className="btn" onAdded={onOpenJob} />
+        <div className="row">
+          <ScoutButton className="btn ghost" />
+          <AddJobButton className="btn" onAdded={onOpenJob} />
+        </div>
       </header>
 
       <div className="filter-bar">
@@ -72,7 +77,10 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
       </div>
 
       {view === 'rejected' && (
-        <div className="info-box small">These were reviewed but fell below your fit or legitimacy bar. You can lower the bar in Settings to let more through.</div>
+        <div className="info-box small">
+          These fell below your fit or legitimacy bar, or {SCOUT_NAME} skipped them because of something you told him (each card says why). You can lower the bar in
+          Settings, or ask {SCOUT_NAME} to forget a rule.
+        </div>
       )}
       {jobs.length === 0 ? (
         <div className="panel empty-note muted">{query || remoteOnly || payOnly ? 'No jobs match those filters.' : 'Nothing here yet.'}</div>

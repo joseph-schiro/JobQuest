@@ -40,6 +40,8 @@ XP_TABLE: dict[str, int] = {
     "boss_call": 60,
     "boss_call_voice": 0,  # marker for the "Speak Up" achievement
     "path_step": 30,
+    "resume_built": 40,
+    "scout_taught": 0,  # marker for the "Good Dog" achievement
     "energy_checkin": 5,
     "status_interviewing": 150,
     "status_offer": 500,
@@ -59,6 +61,8 @@ DAILY_CAPS: dict[str, int] = {
     "path_chosen": 1,
     "path_step": 5,
     "boss_call": 2,
+    "resume_built": 1,
+    "scout_taught": 1,
 }
 # Rewarded once per job, ever: un-saving and re-saving (or undo in the Hunt) can't farm XP.
 ONCE_PER_JOB = {"job_saved", "job_applied", "status_interviewing", "status_offer", "hunt_decision", "boss_defeated", "followup_sent", "resume_forged"}
@@ -158,6 +162,8 @@ ACHIEVEMENTS = [
     AchievementDef("trailblazer", "Trailblazer", "Complete 3 steps on your path", "🥾"),
     AchievementDef("face_to_face", "Face to Face", "Finish a practice interview call with the dragon", "📞"),
     AchievementDef("speak_up", "Speak Up", "Answer an interview call out loud", "🎙️"),
+    AchievementDef("fresh_ink", "Fresh Ink", "Build or update your resume with Mossworth", "🐸"),
+    AchievementDef("good_dog", "Good Dog", "Teach Bramble what to skip", "🐕"),
 ]
 
 
@@ -400,6 +406,8 @@ def _check_achievements(s, state: GameState, kind: str) -> list[dict]:  # type: 
         "trailblazer": lambda: _count(s, "path_step") >= 3,
         "face_to_face": lambda: _count(s, "boss_call") >= 1,
         "speak_up": lambda: _count(s, "boss_call_voice") >= 1,
+        "fresh_ink": lambda: _count(s, "resume_built") >= 1,
+        "good_dog": lambda: _count(s, "scout_taught") >= 1,
         "weekly_goal": lambda: (
             s.scalar(
                 select(func.count())

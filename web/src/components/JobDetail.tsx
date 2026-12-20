@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, fitWord, timeAgo, type JobBrief as Brief, type JobDetail as Detail, type SquireApp, type SquireTarget, type UserStatus } from '../api'
 import { useServerEvents } from '../events'
+import { openScout, SCOUT_NAME } from '../game/scout'
 import { sfx } from '../game/sfx'
 import { BossBattle } from './BossBattle'
 import { CoverLetterPanel } from './CoverLetterPanel'
 import { Forge } from './Forge'
 import { Icon } from './Icon'
 import { Raven } from './Raven'
+import { ScoutSprite } from './Scout'
 import { useToast } from './Toasts'
 import { legitClass, sourceLabel } from './JobCard'
 import { JobBrief, PostingText } from './JobBrief'
@@ -188,8 +190,27 @@ export function JobDetail({
                 <button className="linkish" onClick={() => setStatus('hidden')}>
                   Not for me
                 </button>
+                <button className="linkish" onClick={() => openScout({ job: { id: job.id, title: job.title, company: job.company } })}>
+                  Tell {SCOUT_NAME} what’s off
+                </button>
               </div>
             </div>
+
+            {job.skip_reason && (
+              <div className="jd-note">
+                <ScoutSprite size={30} />
+                <div>
+                  <strong>
+                    {SCOUT_NAME} skipped this one: {job.skip_reason}.
+                  </strong>
+                  <div className="faint small">Because of something you told him. He can forget it if you’d like jobs like this back.</div>
+                </div>
+                <span className="spacer" />
+                <button className="btn sm" onClick={() => openScout({ job: { id: job.id, title: job.title, company: job.company } })}>
+                  Talk to {SCOUT_NAME}
+                </button>
+              </div>
+            )}
 
             {askApplied && (
               <div className="jd-note">

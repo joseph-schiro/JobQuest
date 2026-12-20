@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, fitWord, formatPay, SENIORITY_LABEL, WORK_MODE, type JobCard as Job, type JobDetail, type PassReason, type Status } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
+import { ScoutButton } from '../components/Scout'
 import { useToast } from '../components/Toasts'
+import { openScout, SCOUT_NAME } from '../game/scout'
 import { sfx } from '../game/sfx'
 import './Hunt.css'
 
@@ -199,6 +201,7 @@ export function Hunt({
         <p>{remaining ? `${remaining} to review. Keep the ones you like, pass on the rest.` : 'Nothing new to review right now.'}</p>
       </div>
       <div className="row">
+        <ScoutButton />
         <button className="btn sm ghost" onClick={undo} disabled={!history.length} title="Undo (Z)">
           Undo
         </button>
@@ -233,6 +236,13 @@ export function Hunt({
                 Applications
               </button>
             </div>
+            <p className="faint small" style={{ marginTop: 14 }}>
+              Not finding the right kind of jobs?{' '}
+              <button className="linkish" onClick={() => openScout()}>
+                Tell {SCOUT_NAME}, your job scout
+              </button>
+              , and he’ll adjust the searches.
+            </p>
           </div>
         )}
       </div>
@@ -299,6 +309,15 @@ export function Hunt({
                     {r.label}
                   </button>
                 ))}
+                <button
+                  className="chip toggle scout-chip"
+                  onClick={() => {
+                    openScout({ job: { id: passFor.id, title: passFor.title, company: passFor.company } })
+                    setPassFor(null)
+                  }}
+                >
+                  Tell {SCOUT_NAME} to skip jobs like this
+                </button>
               </div>
             </div>
           ) : (
@@ -478,7 +497,15 @@ function HuntComplete({ session, onGo, onChanged }: { session: { claimed: number
       <p className="muted">
         You kept {session.claimed} and passed on {session.passed}. Nice work.
       </p>
-      {top && (top[1] ?? 0) >= 3 && tips[top[0]] && <div className="info-box small">{tips[top[0]]}</div>}
+      {top && (top[1] ?? 0) >= 3 && tips[top[0]] && (
+        <div className="info-box small">
+          {tips[top[0]]} Or just{' '}
+          <button className="linkish" onClick={() => openScout()}>
+            tell {SCOUT_NAME}
+          </button>{' '}
+          what’s off.
+        </div>
+      )}
       <div className="row" style={{ justifyContent: 'center' }}>
         {session.claimed > 0 && (
           <button className="btn primary" onClick={() => onGo('quests')}>

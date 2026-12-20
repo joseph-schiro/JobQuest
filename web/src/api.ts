@@ -294,6 +294,7 @@ export type JobCard = {
   seen: boolean
   duplicate_count: number
   glance: Glance
+  skip_reason?: string | null // screened out by something the user told Bramble
 }
 export type LegitSignal = { key: string; label: string; points: number; status: 'good' | 'bad' | 'neutral'; detail: string }
 export type JobDetail = JobCard & {
@@ -552,6 +553,28 @@ export type TailoredResume = {
   created_at: string
 }
 
+export type ScoutChangeKind =
+  | 'avoid_skill'
+  | 'avoid_title'
+  | 'avoid_company'
+  | 'avoid_level'
+  | 'max_years'
+  | 'note'
+  | 'min_salary'
+  | 'work_modes'
+  | 'add_role'
+  | 'remove_role'
+  | 'add_location'
+  | 'remove_location'
+  | 'seniority'
+  | 'path_focus'
+  | 'path_goal'
+export type ScoutChange = { kind: ScoutChangeKind; value: unknown; label: string; impact: number | null }
+export type ScoutProposal = { changes: ScoutChange[]; status: 'proposed' | 'applied' | 'declined'; kept?: number[]; result?: { cleared: number } }
+export type ScoutMessage = { id: number; who: 'you' | 'scout'; text: string; job_id: number | null; proposal: ScoutProposal | null; at: string }
+export type ScoutLesson = { id: number; kind: ScoutChangeKind; value: unknown; label: string; said: string | null; created_at: string; skipped: number }
+export type ScoutState = { name: string; ai: boolean; messages: ScoutMessage[]; lessons: ScoutLesson[]; skipped: number }
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, headers: {} }
   if (body instanceof FormData) init.body = body
@@ -651,6 +674,12 @@ export const api = {
   squireAddAnswer: (question: string, answer: string) => request<{ answers: SquireAnswer[] }>('POST', '/api/squire/answers', { question, answer }),
   squireEditAnswer: (id: number, question: string, answer: string) => request<{ answers: SquireAnswer[] }>('PUT', `/api/squire/answers/${id}`, { question, answer }),
   squireDeleteAnswer: (id: number) => request<{ answers: SquireAnswer[] }>('DELETE', `/api/squire/answers/${id}`),
+  scout: () => request<ScoutState>('GET', '/api/scout'),
+  scoutChat: (text: string, jobId?: number | null) => request<ScoutState>('POST', '/api/scout/chat', { text, job_id: jobId ?? null }),
+  scoutDecide: (id: number, action: 'apply' | 'decline', keep?: number[]) => request<ScoutState>('POST', `/api/scout/proposals/${id}`, { action, keep }),
+  scoutAddLesson: (kind: ScoutChangeKind, value: unknown) => request<ScoutState>('POST', '/api/scout/lessons', { kind, value }),
+  scoutForget: (id: number) => request<ScoutState>('DELETE', `/api/scout/lessons/${id}`),
+  scoutClearChat: () => request<ScoutState>('DELETE', '/api/scout/chat'),
   makePath: (goal: string, focus: PathFocus) => request<{ path: CareerPath }>('POST', '/api/profile/path', { goal, focus }),
   setPathFocus: (focus: PathFocus) => request<{ path: CareerPath }>('PUT', '/api/profile/path/focus', { focus }),
   pathStep: (index: number, done: boolean) => request<{ path: CareerPath; reward: Reward }>('POST', '/api/profile/path/step', { index, done }),

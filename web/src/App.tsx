@@ -5,6 +5,7 @@ import { Icon, type IconName } from './components/Icon'
 import { JobDetail } from './components/JobDetail'
 import { MeChip } from './components/MeChip'
 import { AiDock } from './components/Power'
+import { ScoutPanel } from './components/Scout'
 import { ToastProvider } from './components/Toasts'
 import { WelcomeTour } from './components/WelcomeTour'
 import { useServerEvents } from './events'
@@ -94,6 +95,10 @@ function Shell() {
   useServerEvents((e) => {
     if (e.type === 'scanner' || e.type === 'scan_done' || e.type === 'settings') refreshStatus()
     if (e.type === 'job_found' || e.type === 'scan_done') refreshFeed()
+    if (e.type === 'scout') {
+      refreshFeed() // a new lesson may have cleared jobs out of New jobs
+      setVersion((v) => v + 1)
+    }
     if (e.type === 'xp') refreshGame()
     if (e.type === 'profile') {
       refreshProfile()
@@ -233,6 +238,9 @@ function Shell() {
           <JobDetail jobId={openJob} aiReady={status.llm_configured} skills={skills} onClose={() => setOpenJob(null)} onChanged={onJobChanged} />
         </ErrorBoundary>
       )}
+      <ErrorBoundary>
+        <ScoutPanel />
+      </ErrorBoundary>
       {tour}
     </div>
   )
