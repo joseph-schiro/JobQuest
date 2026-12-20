@@ -149,6 +149,8 @@ export function GameFX() {
   useServerEvents((e) => {
     if (e.type !== 'xp') return
     const r = e.data as unknown as Reward & { kind: string }
+    // After a rejection or a closed application: acknowledge it quietly. No confetti, no pop-up over the kind words.
+    const gentle = r.kind === 'rejection_logged' || r.kind === 'loop_closed'
     if (r.xp_gained > 0) {
       floatText(`+${r.xp_gained} XP`)
       if (!r.level_up && !r.quests?.length && !r.achievements?.length) sfx.xp()
@@ -157,14 +159,19 @@ export function GameFX() {
     r.quests?.forEach((q) => add.push({ id: nextId++, icon: '📜', title: 'Quest complete!', body: q, kind: 'quest' }))
     r.achievements?.forEach((a) => add.push({ id: nextId++, icon: a.icon, title: 'Achievement unlocked', body: a.title, kind: 'achievement' }))
     if (add.length) {
-      if (r.achievements?.length) {
+      if (gentle) sfx.xp()
+      else if (r.achievements?.length) {
         sfx.achievement()
         confetti(undefined, 70)
       } else sfx.cheer()
       setBanners((b) => [...b, ...add].slice(-3))
       add.forEach((b) => setTimeout(() => setBanners((all) => all.filter((x) => x.id !== b.id)), 4200))
     }
-    if (r.level_up) {
+    if (r.level_up && gentle) {
+      const banner: Banner = { id: nextId++, icon: '⭐', title: `Level ${r.level_up.level}`, body: r.level_up.title, kind: 'quest' }
+      setBanners((all) => [...all, banner].slice(-3))
+      setTimeout(() => setBanners((all) => all.filter((x) => x.id !== banner.id)), 4200)
+    } else if (r.level_up) {
       setLevelUp(r.level_up)
       sfx.levelUp()
       confetti()

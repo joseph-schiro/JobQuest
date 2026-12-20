@@ -52,7 +52,7 @@
 .description { white-space: pre-wrap; font-size: 0.9rem; color: var(--muted); max-height: 520px; overflow-y: auto; line-height: 1.6; }
 
 .applications { display: flex; flex-direction: column; gap: 16px; }
-.board { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.board { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
 .board-col { background: var(--panel-3); border: 1px solid transparent; border-radius: var(--radius); padding: 10px; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
 .board-col.drop { border-color: var(--accent); background: var(--soft, rgba(139, 92, 246, 0.08)); }
 .board-col h3 { font-size: 0.9rem; display: flex; align-items: center; gap: 8px; margin: 2px 4px 4px; }
