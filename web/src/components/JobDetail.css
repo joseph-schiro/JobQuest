@@ -35,6 +35,9 @@ body.no-scroll { overflow: hidden; }
 .jd-next { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--soft, var(--panel-3)); color: var(--text); font: inherit; font-size: 0.88rem; cursor: pointer; }
 .jd-next .icon { color: var(--accent); }
 .jd-next b { font-weight: 600; }
+.jd-ghost { padding: 12px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--border)); background: color-mix(in srgb, var(--warn) 6%, transparent); display: flex; flex-direction: column; gap: 4px; }
+.jd-ghost.maybe { border-color: var(--border); background: var(--panel-3); }
+.jd-ghost ul { margin: 2px 0 4px; padding-left: 20px; font-size: 0.9rem; }
 .jd-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-bg); animation: toast-in 0.25s ease-out; }
 
 .jd-tabbar { position: sticky; top: 56px; z-index: 2; margin: 0 -28px; padding: 6px 28px 10px; background: var(--panel); }

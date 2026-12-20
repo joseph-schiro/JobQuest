@@ -14,7 +14,7 @@ from ..db import session_scope
 from ..llm.priority import priority
 from ..models import Job, Profile, XPEvent
 from ..services import brief as briefs
-from ..services import followup, forge, game, interview, letters, manual, tracker
+from ..services import followup, forge, game, ghost, interview, letters, manual, tracker
 from ..services.scanner import rarity, scanner
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -72,18 +72,19 @@ def list_jobs(view: Literal["feed", "tracker", "hidden", "rejected"] = "feed", l
         ).order_by(Job.seen, Job.match_score.desc(), Job.ready_at.desc())
     elif view == "tracker":
         stmt = stmt.where(Job.user_status.in_(TRACKED)).order_by(Job.status_updated_at.desc())
-        with session_scope() as s:
-            cards = [_card(j) for j in s.scalars(stmt.limit(limit))]
-        upcoming = tracker.next_for([c["id"] for c in cards])
-        counts = letters.counts_by_job()
-        return [{**c, "letter_count": counts.get(c["id"], 0), "next_event": upcoming.get(c["id"])} for c in cards]
     elif view == "hidden":
         stmt = stmt.where(Job.user_status == "hidden").order_by(Job.status_updated_at.desc())
     else:  # jobs screened out after AI review or by something the user told Bramble, for transparency
         stmt = stmt.where(Job.stage.in_(("match_low", "legit_low", "skipped"))).order_by(Job.found_at.desc())
     letter_counts = letters.counts_by_job()
     with session_scope() as s:
-        return [_card(j, letter_counts.get(j.id, 0)) for j in s.scalars(stmt.limit(limit))]
+        jobs = list(s.scalars(stmt.limit(limit)))
+        ghosts = ghost.assess_many(jobs)
+        cards = [{**_card(j, letter_counts.get(j.id, 0)), "ghost": ghosts.get(j.id)} for j in jobs]
+    if view == "tracker":
+        upcoming = tracker.next_for([c["id"] for c in cards])
+        cards = [{**c, "next_event": upcoming.get(c["id"])} for c in cards]
+    return cards
 
 
 class ManualJob(BaseModel):
@@ -233,6 +234,7 @@ def get_job(job_id: int) -> dict:
             "brief": briefs.brief_for(job),
         }
         data["events"] = tracker.events_for(job.id)
+        data["ghost"] = ghost.assess(job)
         profile = s.get(Profile, 1)
         analysis = (profile.analysis if profile else None) or {}
         gaps = (job.match_detail or {}).get("gaps") or []

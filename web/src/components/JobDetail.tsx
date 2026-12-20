@@ -225,6 +225,20 @@ export function JobDetail({
               <div className="faint small">Closed: {CLOSED_LABEL[job.close_reason]}.</div>
             )}
 
+            {job.ghost && !['applied', 'interviewing', 'offer', 'closed'].includes(job.user_status ?? '') && (
+              <div className={`jd-ghost ${job.ghost.level}`}>
+                <strong>{job.ghost.level === 'likely' ? 'This may not be a real opening right now.' : 'This might be a ghost job.'}</strong>
+                <ul>
+                  {job.ghost.reasons.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+                <span className="faint small">
+                  Some companies leave listings up long after they stop hiring. It could still be real: if you love it, apply, then check in with a short note after a week. Just don’t pin your hopes on it.
+                </span>
+              </div>
+            )}
+
             {askWhen && (
               <div className="jd-note">
                 <span>When is the interview? JobQuest will remind you the day before and an hour before.</span>

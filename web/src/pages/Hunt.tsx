@@ -448,6 +448,11 @@ function CardFront({ job, skills }: { job: Job; skills: string[] }) {
           {fitWord(job.match_score)} · {fit}%
         </span>
         {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check this one carefully</span>}
+        {job.ghost && (
+          <span className={`ghost-chip ${job.ghost.level}`} title={job.ghost.reasons.join('\n')}>
+            {job.ghost.level === 'likely' ? 'Likely a ghost job' : 'Maybe a ghost job'}
+          </span>
+        )}
         {(job.toward_goal ?? 0) >= 60 && <span className="path-chip">On your path</span>}
       </div>
       <div>

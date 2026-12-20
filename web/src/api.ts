@@ -298,7 +298,9 @@ export type JobCard = {
   applied_at?: string | null
   close_reason?: CloseReason | null
   next_event?: JobEvent | null // the next interview or reminder (Applications board only)
+  ghost?: GhostHint | null // may not be a real, open job right now (services/ghost.py)
 }
+export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
 export type JobEventKind = 'interview' | 'followup' | 'thanks' | 'applied' | 'interviewing' | 'offer' | 'closed' | 'reopened' | 'heard_back'

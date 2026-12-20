@@ -21,6 +21,8 @@
 .fit-chip { background: var(--panel-3); color: var(--muted); }
 .fit-chip.great { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
 .fit-chip.good { background: var(--soft, var(--panel-3)); color: var(--accent); }
+.ghost-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: var(--muted); background: var(--panel-3); border: 1px dashed var(--border); }
+.ghost-chip.likely { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .warn-chip { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
 .path-chip { background: var(--panel-3); color: var(--path-color); }
 

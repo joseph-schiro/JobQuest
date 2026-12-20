@@ -32,6 +32,11 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
         </span>
         {!job.seen && <span className="new-tag">New</span>}
         {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check carefully</span>}
+        {job.ghost && (
+          <span className={`ghost-chip ${job.ghost.level}`} title={job.ghost.reasons.join('\n')}>
+            {job.ghost.level === 'likely' ? 'Likely a ghost job' : 'Maybe a ghost job'}
+          </span>
+        )}
         {(job.toward_goal ?? 0) >= 60 && !compact && <span className="path-chip">On your path</span>}
         <span className="spacer" />
         {!compact && <span className="faint small">{timeAgo(job.ready_at ?? job.found_at)}</span>}
