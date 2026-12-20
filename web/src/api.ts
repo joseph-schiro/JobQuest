@@ -357,6 +357,7 @@ export type Care = {
 export type LegitSignal = { key: string; label: string; points: number; status: 'good' | 'bad' | 'neutral'; detail: string }
 export type JobDetail = JobCard & {
   events: JobEvent[]
+  tailored: boolean
   description: string
   apply_url: string | null
   tags: string[] | null
@@ -753,8 +754,9 @@ export const api = {
     request<{ prep: InterviewPrep; reward: Reward }>('POST', `/api/jobs/${id}/interview/call/finish`, body),
   answerInterview: (id: number, index: number, answer: string, spoken = false) =>
     request<{ prep: InterviewPrep; grade: InterviewGrade; damage: number; defeated_now: boolean }>('POST', `/api/jobs/${id}/interview/answer`, { index, answer, spoken }),
-  followup: (id: number) => request<{ subject: string; body: string; days: number | null; ai: boolean }>('POST', `/api/jobs/${id}/followup`),
-  followupSent: (id: number) => request<{ ok: boolean; reward: Reward }>('POST', `/api/jobs/${id}/followup/sent`),
+  followup: (id: number, kind: 'followup' | 'thanks' = 'followup') =>
+    request<{ subject: string; body: string; days: number | null; ai: boolean }>('POST', `/api/jobs/${id}/followup?kind=${kind}`),
+  followupSent: (id: number, kind: 'followup' | 'thanks' = 'followup') => request<{ ok: boolean; reward: Reward }>('POST', `/api/jobs/${id}/followup/sent?kind=${kind}`),
   tailored: (id: number) => request<{ resume: TailoredResume | null }>('GET', `/api/jobs/${id}/resume`),
   makeTailored: (id: number) => request<{ resume: TailoredResume }>('POST', `/api/jobs/${id}/resume`),
   tailoredText: (id: number) => request<{ text: string }>('GET', `/api/jobs/${id}/resume/text`),

@@ -244,12 +244,13 @@ def update_event(event_id: int, changes: dict) -> dict:
     return result
 
 
-def followed_up(job_id: int) -> None:
+def followed_up(job_id: int, kind: str = "followup") -> None:
     """A follow-up or thank-you email went out: tick off the reminder it answers (the earliest one due)."""
+    kinds = ("thanks",) if kind == "thanks" else REMINDER_KINDS
     with session_scope() as s:
         due = s.scalar(
             select(JobEvent.id)
-            .where(JobEvent.job_id == job_id, JobEvent.kind.in_(REMINDER_KINDS), JobEvent.done.is_(False), JobEvent.at <= _now() + timedelta(days=2))
+            .where(JobEvent.job_id == job_id, JobEvent.kind.in_(kinds), JobEvent.done.is_(False), JobEvent.at <= _now() + timedelta(days=2))
             .order_by(JobEvent.at)
         )
     if due is not None:

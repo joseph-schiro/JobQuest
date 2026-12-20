@@ -38,6 +38,18 @@ body.no-scroll { overflow: hidden; }
 .jd-ghost { padding: 12px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--border)); background: color-mix(in srgb, var(--warn) 6%, transparent); display: flex; flex-direction: column; gap: 4px; }
 .jd-ghost.maybe { border-color: var(--border); background: var(--panel-3); }
 .jd-ghost ul { margin: 2px 0 4px; padding-left: 20px; font-size: 0.9rem; }
+.apply-steps { border: 1px solid var(--border); border-radius: 12px; background: var(--panel-bg); padding: 0 14px; }
+.apply-steps summary { display: flex; align-items: center; gap: 8px; padding: 11px 0; cursor: pointer; font-weight: 600; list-style: none; }
+.apply-steps summary::-webkit-details-marker { display: none; }
+.apply-steps summary .icon { color: var(--faint); transition: transform 0.15s; }
+.apply-steps[open] summary .icon { transform: rotate(180deg); }
+.apply-steps ol { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.apply-steps li { display: flex; align-items: center; gap: 12px; }
+.as-num { flex: none; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; border: 1.5px solid var(--border); color: var(--muted); }
+.apply-steps li.done .as-num { background: var(--accent); border-color: var(--accent); color: var(--primary-text); }
+.apply-steps li.done b { color: var(--faint); text-decoration: line-through; }
+.as-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.as-text b { font-weight: 600; font-size: 0.92rem; }
 .jd-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-bg); animation: toast-in 0.25s ease-out; }
 
 .jd-tabbar { position: sticky; top: 56px; z-index: 2; margin: 0 -28px; padding: 6px 28px 10px; background: var(--panel); }

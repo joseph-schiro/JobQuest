@@ -179,3 +179,31 @@ def test_closing_cancels_interviews_that_wont_happen():
     left = {e["id"]: e for e in events(job_id)}
     assert future["id"] not in left
     assert left[past["id"]]["done"]
+
+
+def test_thank_you_note_uses_the_debrief_and_ticks_the_reminder(monkeypatch):
+    import asyncio
+
+    from jobquest.services import followup
+
+    job_id = make_job("thanks")
+    ev = tracker.add_interview(job_id, datetime.now(timezone.utc) - timedelta(hours=4), "video", "Dana Reyes (team lead)")["event"]
+    tracker.add_interview(job_id, datetime.now(timezone.utc) + timedelta(days=6), "onsite", "the director")  # the next round must not be the one thanked
+    tracker.update_event(ev["id"], {"done": True, "note": "Went well. We talked about the ticket backlog."})
+    seen = {}
+
+    class Fake:
+        supports_web = False
+
+        async def complete_json(self, system, prompt, model, **kw):
+            seen["prompt"] = prompt
+            return model(subject="Thank you", body="Hello Dana, thanks for the chat about the ticket backlog.")
+
+    note = asyncio.run(followup.draft(Fake(), job_id, "thanks"))
+    assert "ticket backlog" in seen["prompt"] and "Dana Reyes" in seen["prompt"]
+    assert note["body"].startswith("Hello Dana")
+    plain = asyncio.run(followup.draft(None, job_id, "thanks"))
+    assert plain["body"].startswith("Hello Dana,") and "Help Desk Analyst" in plain["body"]
+    c = client()
+    c.post(f"/api/jobs/{job_id}/followup/sent", params={"kind": "thanks"})
+    assert all(e["done"] for e in events(job_id) if e["kind"] == "thanks")

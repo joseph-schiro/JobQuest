@@ -291,6 +291,10 @@ export function JobDetail({
               </div>
             )}
 
+            {(job.user_status === 'saved' || job.user_status == null) && job.stage === 'ready' && (
+              <ApplySteps job={job} onTab={setTab} onApply={() => setAskApplied(true)} />
+            )}
+
             <SquireBar jobId={job.id} applied={['applied', 'interviewing', 'offer'].includes(job.user_status ?? '')} />
 
             {waiting && quietDays != null && quietDays >= 7 && <Raven job={job} quietDays={quietDays} onSent={() => (refreshJob(), onChanged())} />}
@@ -454,6 +458,45 @@ export function JobDetail({
         )}
       </aside>
     </div>
+  )
+}
+
+/** Applying, broken into small steps. The optional ones say so; each one finished is a real step forward. */
+function ApplySteps({ job, onTab, onApply }: { job: Detail; onTab: (t: Tab) => void; onApply: () => void }) {
+  const steps: { key: string; label: string; hint: string; done: boolean; action: () => void; cta: string }[] = [
+    { key: 'read', label: 'Read what they ask for', hint: 'Two minutes: just the must-haves', done: false, action: () => onTab('overview'), cta: 'It’s below' },
+    { key: 'resume', label: 'Tailor your resume', hint: 'Optional, and it helps most for great fits', done: job.tailored, action: () => onTab('resume'), cta: 'Open' },
+    { key: 'letter', label: 'Draft a cover letter', hint: 'Optional: only if they ask', done: job.letter_count > 0, action: () => onTab('letter'), cta: 'Open' },
+    { key: 'apply', label: 'Send the application', hint: 'Their site opens in a new tab', done: false, action: onApply, cta: 'Apply' },
+  ]
+  return (
+    <details className="apply-steps" open={job.user_status === 'saved'}>
+      <summary>
+        <span>Applying, one small step at a time</span>
+        <Icon name="chevron" size={15} />
+      </summary>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={s.key} className={s.done ? 'done' : ''}>
+            <span className="as-num">{s.done ? <Icon name="check" size={12} /> : i + 1}</span>
+            <span className="as-text">
+              <b>{s.label}</b>
+              <span className="faint small">{s.hint}</span>
+            </span>
+            {!s.done && s.key !== 'read' &&
+              (s.key === 'apply' ? (
+                <a className="btn sm primary" href={job.apply_url || job.url} target="_blank" rel="noreferrer" onClick={s.action}>
+                  {s.cta} <Icon name="right" size={14} />
+                </a>
+              ) : (
+                <button className="btn sm ghost" onClick={s.action}>
+                  {s.cta}
+                </button>
+              ))}
+          </li>
+        ))}
+      </ol>
+    </details>
   )
 }
 

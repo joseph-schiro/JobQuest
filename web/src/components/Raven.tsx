@@ -5,7 +5,7 @@ import { useToast } from './Toasts'
 import { WizardWorking } from './Wizard'
 
 /** "Send a raven": draft a friendly follow-up email for an application that's gone quiet. */
-export function Raven({ job, quietDays, onSent, compact }: { job: JobDetail; quietDays: number | null; onSent: () => void; compact?: boolean }) {
+export function Raven({ job, quietDays, onSent, compact, kind = 'followup', label }: { job: JobDetail; quietDays: number | null; onSent: () => void; compact?: boolean; kind?: 'followup' | 'thanks'; label?: string }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [subject, setSubject] = useState('')
@@ -18,7 +18,7 @@ export function Raven({ job, quietDays, onSent, compact }: { job: JobDetail; qui
     setBusy(true)
     setError(null)
     try {
-      const d = await api.followup(job.id)
+      const d = await api.followup(job.id, kind)
       setSubject(d.subject)
       setBody(d.body)
     } catch (e) {
@@ -28,9 +28,9 @@ export function Raven({ job, quietDays, onSent, compact }: { job: JobDetail; qui
     }
   }
   const sent = async () => {
-    await api.followupSent(job.id)
+    await api.followupSent(job.id, kind)
     sfx.claim()
-    toast('🐦‍⬛ Raven sent!', 'Nice. The follow-up timer restarts, and it went into your notes.')
+    toast(kind === 'thanks' ? 'Thank-you sent' : '🐦‍⬛ Raven sent!', kind === 'thanks' ? 'A small thing that interviewers remember. It went into your notes.' : 'Nice. The follow-up timer restarts, and it went into your notes.')
     setOpen(false)
     onSent()
   }
@@ -39,7 +39,7 @@ export function Raven({ job, quietDays, onSent, compact }: { job: JobDetail; qui
     <>
       {compact ? (
         <button className="btn sm ghost" onClick={draft}>
-          🐦‍⬛ Draft a follow-up email
+          {label ?? '🐦‍⬛ Draft a follow-up email'}
         </button>
       ) : (
         <div className="raven-nudge">
@@ -57,7 +57,7 @@ export function Raven({ job, quietDays, onSent, compact }: { job: JobDetail; qui
         <div className="modal-overlay" onClick={() => setOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Follow-up email">
             <div className="row">
-              <h3 style={{ margin: 0 }}>🐦‍⬛ Follow-up for {job.company}</h3>
+              <h3 style={{ margin: 0 }}>{kind === 'thanks' ? `Thank-you note for ${job.company}` : `🐦‍⬛ Follow-up for ${job.company}`}</h3>
               <span className="spacer" />
               <button className="btn sm ghost" onClick={() => setOpen(false)} aria-label="Close">✕</button>
             </div>

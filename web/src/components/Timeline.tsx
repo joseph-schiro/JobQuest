@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, type Care, type CloseReason, type InterviewKind, type JobDetail, type JobEvent, type Reward } from '../api'
 import { sfx } from '../game/sfx'
 import { Icon, type IconName } from './Icon'
+import { Raven } from './Raven'
 import { useToast } from './Toasts'
 import { dayPhrase, fromLocal, inDays, localParts, parseUtc, whenWord } from './when'
 import { WizardSprite } from './Wizard'
@@ -100,6 +101,9 @@ export function JobTimeline({ job, onChanged, startAdding }: { job: JobDetail; o
                     )
                   ) : (
                     <>
+                      {(e.kind === 'thanks' || e.title.startsWith('Follow up') || e.title.startsWith('Check in')) && (
+                        <Raven job={job} quietDays={null} compact kind={e.kind === 'thanks' ? 'thanks' : 'followup'} label="Draft it" onSent={onChanged} />
+                      )}
                       <button className="btn sm" onClick={() => (sfx.claim(), update(e, { done: true }))}>
                         <Icon name="check" size={14} /> Done
                       </button>

@@ -235,6 +235,7 @@ def get_job(job_id: int) -> dict:
         }
         data["events"] = tracker.events_for(job.id)
         data["ghost"] = ghost.assess(job)
+        data["tailored"] = s.scalar(select(forge.TailoredResume.id).where(forge.TailoredResume.job_id == job.id)) is not None
         profile = s.get(Profile, 1)
         analysis = (profile.analysis if profile else None) or {}
         gaps = (job.match_detail or {}).get("gaps") or []
@@ -447,12 +448,12 @@ def interview_call_finish(job_id: int, body: CallFinishBody) -> dict:
 
 
 @router.post("/{job_id}/followup")
-async def make_followup(job_id: int) -> dict:
-    """Draft a friendly follow-up email ("send a raven") for a quiet application."""
+async def make_followup(job_id: int, kind: Literal["followup", "thanks"] = "followup") -> dict:
+    """Draft a friendly follow-up email ("send a raven") for a quiet application, or a thank-you after an interview."""
     provider = llm.get_provider("interactive")
     try:
         async with priority.interactive():
-            return await followup.draft(provider, job_id)
+            return await followup.draft(provider, job_id, kind)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     except Exception as exc:
@@ -460,15 +461,15 @@ async def make_followup(job_id: int) -> dict:
 
 
 @router.post("/{job_id}/followup/sent")
-def followup_sent(job_id: int) -> dict:
+def followup_sent(job_id: int, kind: Literal["followup", "thanks"] = "followup") -> dict:
     with session_scope() as s:
         job = s.get(Job, job_id)
         if job is None:
             raise HTTPException(404, "Job not found")
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        job.notes = ((job.notes or "") + f"\n[{stamp}] Sent a follow-up email.").strip()
+        job.notes = ((job.notes or "") + f"\n[{stamp}] Sent a {'thank-you note' if kind == 'thanks' else 'follow-up email'}.").strip()
         job.status_updated_at = datetime.now(timezone.utc)  # quiet timer restarts
-    tracker.followed_up(job_id)
+    tracker.followed_up(job_id, kind)
     return {"ok": True, "reward": game.award("followup_sent", job_id=job_id)}
 
 
