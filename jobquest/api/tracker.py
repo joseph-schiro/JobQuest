@@ -190,3 +190,61 @@ def numbers() -> dict:
     from ..services import insights
 
     return insights.numbers()
+
+
+class OfferBody(BaseModel):
+    base: float | None = Field(default=None, ge=0)
+    period: Literal["year", "hour", "month"] = "year"
+    bonus: float | None = Field(default=None, ge=0)
+    equity: str = Field(default="", max_length=200)
+    pto_days: float | None = Field(default=None, ge=0, le=365)
+    work_mode: str = Field(default="", max_length=40)
+    start_date: str = Field(default="", max_length=20)
+    deadline: str = Field(default="", max_length=20)
+    benefits: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=2000)
+    ask: float | None = Field(default=None, ge=0)
+    reasons: str = Field(default="", max_length=1000)
+
+
+@router.get("/jobs/{job_id}/offer")
+def get_offer(job_id: int) -> dict:
+    from ..services import offers
+
+    try:
+        return offers.view(job_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.put("/jobs/{job_id}/offer")
+def save_offer(job_id: int, body: OfferBody) -> dict:
+    from ..services import offers
+
+    try:
+        return offers.save(job_id, body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/offers")
+def compare_offers() -> list[dict]:
+    from ..services import offers
+
+    return offers.compare()
+
+
+@router.post("/jobs/{job_id}/counter")
+async def counter(job_id: int) -> dict:
+    from .. import llm
+    from ..llm.priority import priority
+    from ..services import offers
+
+    provider = llm.get_provider("interactive")
+    try:
+        async with priority.interactive():
+            return await offers.draft_counter(provider, job_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, f"The AI couldn't draft that: {exc}") from exc

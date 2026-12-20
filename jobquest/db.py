@@ -53,6 +53,7 @@ ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("interview_preps", "calls", "JSON"),
     ("jobs", "applied_at", "DATETIME"),
     ("jobs", "close_reason", "VARCHAR(16)"),
+    ("jobs", "offer", "JSON"),
 ]
 
 

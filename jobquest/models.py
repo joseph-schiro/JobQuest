@@ -97,6 +97,7 @@ class Job(Base):
     pass_reason: Mapped[str | None] = mapped_column(String(32))  # why it was passed in the Hunt
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # first moved to Applied (services/tracker.py)
     close_reason: Mapped[str | None] = mapped_column(String(16))  # rejected | no_reply | withdrew | filled | declined | other
+    offer: Mapped[dict | None] = mapped_column(JSON)  # what was offered, once it reaches Offer (services/offers.py)
     seen: Mapped[bool] = mapped_column(Boolean, default=False)
 
 

@@ -9,6 +9,7 @@ import { Forge } from './Forge'
 import { Icon } from './Icon'
 import { Raven } from './Raven'
 import { ScoutSprite } from './Scout'
+import { OfferPanel } from './OfferPanel'
 import { PeopleSection, PersonMessage } from './People'
 import { CloseFlow, JobTimeline } from './Timeline'
 import { parseUtc, whenWord } from './when'
@@ -225,6 +226,12 @@ export function JobDetail({
             )}
             {job.user_status === 'closed' && job.close_reason && (
               <div className="faint small">Closed: {CLOSED_LABEL[job.close_reason]}.</div>
+            )}
+
+            {job.user_status === 'offer' && (
+              <section className="panel">
+                <OfferPanel jobId={job.id} onChanged={() => (refreshJob(), onChanged())} />
+              </section>
             )}
 
             {job.people.length > 0 && (job.user_status === 'saved' || job.user_status == null) && (
