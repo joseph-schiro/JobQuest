@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { UpdateSettings } from '../components/Updates'
+import { VoiceSettings } from '../components/VoiceSettings'
 import { api, timeAgo, type SettingsResponse, type Settings, type SourceInfo } from '../api'
 import { AIWizard } from '../components/wizard/AIWizard'
 import { TagInput } from '../components/TagInput'
@@ -67,6 +69,10 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
       </section>
 
       <DisplaySettings theme={s.theme} onChanged={onChanged} />
+
+      <VoiceSettings />
+
+      <UpdateSettings />
 
       <section className="panel col">
         <h3>Job search</h3>

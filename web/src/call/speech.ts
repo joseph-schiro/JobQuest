@@ -1,6 +1,56 @@
-// Voice for the interview call: the browser's own speech synthesis (the dragon talks) and speech
-// recognition (you talk back). Both are built into Edge and Chrome; nothing extra to install.
-// Recognition in those browsers is done by the browser maker's online service (Microsoft or Google).
+// Voices for the calls. The characters speak with natural voices made by JobQuest itself on this computer
+// (services/voice.py), one sentence at a time; until those are ready, or if they fail, the browser's own
+// speech synthesis takes over. Listening (you talk back) is the browser's speech recognition, which in Edge
+// and Chrome is done by the browser maker's online service (Microsoft or Google).
+
+export type Character = 'wizard' | 'dragon' | 'frog' | 'hound'
+type VoiceState = { engine: 'auto' | 'browser'; state: 'idle' | 'loading' | 'ready' | 'error' | 'missing' }
+let natural: VoiceState | null = null
+let polling: number | undefined
+
+/** Start loading the natural voices (the first time, the model downloads in the background). */
+export async function prepareVoices(): Promise<boolean> {
+  try {
+    const status = (await (await fetch('/api/voice')).json()) as VoiceState
+    natural = status
+    if (status.engine === 'browser' || status.state === 'missing') return false
+    if (status.state !== 'ready') {
+      natural = (await (await fetch('/api/voice/prepare', { method: 'POST' })).json()) as VoiceState
+      if (natural.state === 'loading' && polling === undefined) {
+        polling = window.setInterval(async () => {
+          try {
+            natural = (await (await fetch('/api/voice')).json()) as VoiceState
+          } catch {
+            /* try again */
+          }
+          if (natural?.state !== 'loading') {
+            window.clearInterval(polling)
+            polling = undefined
+          }
+        }, 3000)
+      }
+    }
+    return natural?.state === 'ready'
+  } catch {
+    return false
+  }
+}
+
+export function naturalReady() {
+  return natural?.engine !== 'browser' && natural?.state === 'ready'
+}
+
+/** One sentence in a character's natural voice, as an audio blob. */
+export async function fetchSpeech(text: string, character: Character, signal?: AbortSignal, voice?: string): Promise<Blob> {
+  const resp = await fetch(voice === undefined ? '/api/voice/speak' : '/api/voice/sample', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: text || 'sample', character, voice: voice ?? null }),
+    signal,
+  })
+  if (!resp.ok) throw new Error(`voice ${resp.status}`)
+  return resp.blob()
+}
 
 export type VoiceOption = { name: string; lang: string; natural: boolean }
 
@@ -68,7 +118,113 @@ export type SpeakHooks = {
  * cancelled. Without speech synthesis it still steps through the sentences at reading speed so the
  * captions and the dragon's mouth keep working.
  */
-export function speak(text: string, opts: { voice: SpeechSynthesisVoice | null; rate: number; pitch: number; muted?: boolean }, hooks: SpeakHooks): () => void {
+export function speak(
+  text: string,
+  opts: { voice: SpeechSynthesisVoice | null; rate: number; pitch: number; muted?: boolean; character?: Character },
+  hooks: SpeakHooks,
+): () => void {
+  if (opts.character && !opts.muted && naturalReady()) return speakNatural(text, opts.character, opts, hooks)
+  return speakBrowser(text, opts, hooks)
+}
+
+/** Natural voices: fetch each sentence (the next one while this one plays), play it, and tick the words along
+ *  for captions and lip-sync. If a sentence can't be made, the rest falls back to the browser's voice. */
+function speakNatural(text: string, character: Character, opts: { voice: SpeechSynthesisVoice | null; rate: number; pitch: number }, hooks: SpeakHooks): () => void {
+  const queue = sentences(text)
+  const abort = new AbortController()
+  const pending = new Map<number, Promise<Blob>>()
+  let cancelled = false
+  let audio: HTMLAudioElement | null = null
+  let url: string | null = null
+  let timer: number | undefined
+  let fallback: (() => void) | null = null
+  const get = (i: number) => {
+    if (i >= queue.length) return null
+    if (!pending.has(i)) pending.set(i, fetchSpeech(queue[i], character, abort.signal))
+    return pending.get(i)!
+  }
+  const cleanup = () => {
+    window.clearTimeout(timer)
+    if (audio) audio.pause()
+    if (url) URL.revokeObjectURL(url)
+    audio = null
+    url = null
+  }
+  const next = async (i: number) => {
+    if (cancelled) return
+    if (i >= queue.length) return hooks.onEnd?.()
+    const sentence = queue[i]
+    let blob: Blob
+    try {
+      blob = await get(i)!
+    } catch {
+      if (cancelled) return
+      fallback = speakBrowser(queue.slice(i).join(' '), opts, hooks)
+      return
+    }
+    if (cancelled) return
+    get(i + 1)
+    cleanup()
+    url = URL.createObjectURL(blob)
+    audio = new Audio(url)
+    audio.playbackRate = opts.rate // the browser keeps the pitch when the speed changes
+    hooks.onSentence?.(sentence)
+    const words = [...sentence.matchAll(/\S+/g)]
+    audio.onloadedmetadata = () => {
+      const total = (Number.isFinite(audio!.duration) ? audio!.duration * 1000 : sentence.length * 60) / opts.rate
+      const weights = words.map((w) => w[0].length + 2)
+      const sum = weights.reduce((a, b) => a + b, 0) || 1
+      let w = 0
+      const tick = () => {
+        if (cancelled || w >= words.length) return
+        hooks.onWord?.(sentence, words[w].index ?? 0, words[w][0].length)
+        timer = window.setTimeout(tick, (total * weights[w]) / sum)
+        w++
+      }
+      tick()
+    }
+    audio.onended = () => next(i + 1)
+    audio.onerror = () => next(i + 1)
+    audio.play().catch(() => {
+      if (!cancelled) fallback = speakBrowser(queue.slice(i).join(' '), opts, hooks)
+    })
+  }
+  next(0)
+  return () => {
+    if (cancelled) return
+    cancelled = true
+    abort.abort()
+    cleanup()
+    if (fallback) fallback()
+    else hooks.onEnd?.()
+  }
+}
+
+/** Play one line in a character's voice (the "Hear it" buttons and voice previews). Returns a stop function. */
+export function sayLine(text: string, character: Character, voice?: string, onEnd?: () => void): () => void {
+  const abort = new AbortController()
+  let audio: HTMLAudioElement | null = null
+  let stopBrowser: (() => void) | null = null
+  const done = () => onEnd?.()
+  fetchSpeech(text, character, abort.signal, voice)
+    .then((blob) => {
+      const url = URL.createObjectURL(blob)
+      audio = new Audio(url)
+      audio.onended = () => (URL.revokeObjectURL(url), done())
+      return audio.play()
+    })
+    .catch(() => {
+      if (abort.signal.aborted) return
+      stopBrowser = speakBrowser(text, { voice: null, rate: 1, pitch: 1 }, { onEnd: done })
+    })
+  return () => {
+    abort.abort()
+    audio?.pause()
+    stopBrowser?.()
+  }
+}
+
+function speakBrowser(text: string, opts: { voice: SpeechSynthesisVoice | null; rate: number; pitch: number; muted?: boolean }, hooks: SpeakHooks): () => void {
   const queue = sentences(text)
   let cancelled = false
   let timer: number | undefined

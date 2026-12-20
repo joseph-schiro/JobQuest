@@ -6,7 +6,8 @@ hiddenimports = (
     collect_submodules("uvicorn")
     + collect_submodules("keyring.backends")
     + collect_submodules("playwright")
-    + ["pystray._win32"]
+    + collect_submodules("ptts")  # the character voices; imported only when a character first speaks
+    + ["pystray._win32", "numpy"]
 )
 
 a = Analysis(

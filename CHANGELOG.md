@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.11.0: Real voices, and updates
+
+### The characters sound like themselves
+- **Natural voices made on your computer.** The interview dragon and Mossworth now speak with
+  natural-sounding voices instead of the browser's robotic ones: no graphics card needed, nothing sent
+  anywhere. The voices (about 200 MB) download once, the first time a character speaks.
+- **A voice for each character**: Mumblewick is *Master Aldric* (a kindly old British wizard), the
+  dragon is *Vyrmathrax the Ancient*, Mossworth is *Spencer* (light and patient) and Bramble is *Micah*
+  (bright and bouncy). Try others in **Settings → Voices**, each with a *Hear it* button.
+- **Hear it** buttons on Bramble's replies and on Mumblewick's words after a hard day.
+- The browser's voices still step in if the natural ones aren't downloaded yet, or are turned off.
+- Voices come from Gradium's open Phonon model (Apache-2.0).
+
+### Updates from inside the app
+- JobQuest checks GitHub once a day for a newer version (or press **Check now** in Settings →
+  Updates). A quiet banner says what's new; **Download** fetches the installer, checks it against
+  GitHub's fingerprint for the file, and **Install and restart** updates in place and starts JobQuest
+  again. *Not now* hides that version's banner.
+
 ## 0.10.0: The long game
 
 ### Your applications remember the dates for you

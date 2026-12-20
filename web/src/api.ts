@@ -369,6 +369,25 @@ export type Offer = {
   reasons?: string
 }
 export type OfferView = { offer: Offer; yearly: number | null; range: PayRange | null; where: 'below' | 'typical' | 'above' | null }
+export type VoiceStatus = {
+  engine: 'auto' | 'browser'
+  state: 'idle' | 'loading' | 'ready' | 'error' | 'missing'
+  error: string | null
+  downloaded: boolean
+  characters: Record<string, { label: string; voice: string; choices: string[] }>
+}
+export type UpdateStatus = {
+  current: string
+  latest: { version: string; name: string; notes: string; published_at: string | null; url: string; asset: { name: string; url: string; size: number; sha256: string | null } | null } | null
+  available: boolean
+  dismissed: boolean
+  checked_at: number | null
+  error: string | null
+  download: { state: 'idle' | 'downloading' | 'ready' | 'error'; done: number; total: number; error: string | null; path: string | null }
+  page: string
+  auto_check: boolean
+  can_install: boolean
+}
 export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
@@ -507,6 +526,10 @@ export type Settings = {
   squire_autopilot: boolean
   squire_autopilot_min_fit: number
   setback_plan: string
+  voice_engine: 'auto' | 'browser'
+  voices: Record<string, string>
+  update_check: boolean
+  update_seen: string
 }
 
 export type SquireField = { label: string; kind: string; required: boolean; value: string; source: string; note: string; options: string[] }
@@ -787,6 +810,13 @@ export const api = {
   saveOffer: (jobId: number, offer: Offer) => request<OfferView>('PUT', `/api/tracker/jobs/${jobId}/offer`, offer),
   compareOffers: () => request<{ job_id: number; title: string; company: string; match_score: number | null; offer: Offer; yearly: number | null }[]>('GET', '/api/tracker/offers'),
   counterOffer: (jobId: number) => request<{ subject: string; body: string; ai: boolean }>('POST', `/api/tracker/jobs/${jobId}/counter`),
+  voice: () => request<VoiceStatus>('GET', '/api/voice'),
+  prepareVoice: () => request<VoiceStatus>('POST', '/api/voice/prepare'),
+  updates: () => request<UpdateStatus>('GET', '/api/updates'),
+  checkUpdates: () => request<UpdateStatus>('POST', '/api/updates/check'),
+  downloadUpdate: () => request<UpdateStatus>('POST', '/api/updates/download'),
+  installUpdate: () => request<{ ok: boolean }>('POST', '/api/updates/install'),
+  dismissUpdate: () => request<UpdateStatus>('POST', '/api/updates/dismiss'),
   numbers: () => request<Numbers>('GET', '/api/tracker/numbers'),
   readEmail: (text: string) => request<EmailRead>('POST', '/api/tracker/email/read', { text }),
   applyEmail: (body: { job_id: number; kind: Exclude<EmailKind, 'rejection'>; summary: string; interview_at?: string | null; interview_kind?: string; with_whom?: string; to_do?: string }) =>

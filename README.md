@@ -459,6 +459,24 @@ Credential Manager and the browser never sees it.
 - **This week** chronicle on the Hub, an avatar of your choosing (Character page), and a
   *Start the Hunt* shortcut in the tray menu.
 
+## Voices
+
+The dragon (interview call) and Mossworth (resume call) speak with natural voices made on this computer
+by Gradium's open **Phonon 31M** model (`ptts`, Apache-2.0): CPU only, several times faster than real
+time, sentence by sentence so a call starts talking within a second or two. The model and voices (about
+200 MB) download once into `%LOCALAPPDATA%\JobQuest\voices`. Each character has a voice (Settings →
+Voices, with previews); the browser's speech synthesis is the fallback. Code: `jobquest/services/voice.py`,
+`web/src/call/speech.ts`.
+
+## Updates
+
+JobQuest checks `https://api.github.com/repos/joseph-schiro/JobQuest/releases/latest` once a day (and on
+*Check now*). A release is picked up when it has an asset named `JobQuest-Setup-<version>.exe` and a tag
+like `v0.11.0`. The download is checked against the SHA-256 digest GitHub publishes for the asset, then
+the installer runs with `/SILENT` and restarts the app. To publish: create a release on GitHub, tag it
+`v<version>`, paste the CHANGELOG section as the notes, and attach `dist\JobQuest-Setup-<version>.exe`.
+Code: `jobquest/services/updates.py`.
+
 ## Privacy and security
 
 - Everything is stored locally in `%LOCALAPPDATA%\JobQuest` (SQLite database and log).
@@ -470,6 +488,8 @@ Credential Manager and the browser never sees it.
 - The Squire's details, answer book, resume file and confirmation screenshots stay in that folder too;
   they're only typed into the application forms you send. Its browser profile
   (`squire-browser`) keeps any logins you make on employer sites, separate from your own browser.
+- Voices are made on this computer; nothing a character says is sent anywhere. The update check is an
+  anonymous request for GitHub's public release information.
 - The journal is never sent to any AI. A pasted employer email goes only to the AI you set up (or is
   read with simple rules), and only a one-line summary of it is kept.
 - The server listens on `127.0.0.1` only and rejects requests from other websites (host and origin

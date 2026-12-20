@@ -97,10 +97,16 @@ DEFAULTS: dict[str, Any] = {
     # Kindness (services/tracker.py, services/wellbeing.py)
     "setback_plan": "",  # "When I get a rejection, I will...": written by the user, shown back on hard days
     "day_plan": {},  # {"for": "YYYY-MM-DD", "text": "..."}: the first step someone picked for tomorrow
+    # Character voices (services/voice.py)
+    "voice_engine": "auto",  # auto: natural voices made on this PC, falling back to the browser's | browser: the browser's only
+    "voices": {},  # character -> Phonon voice name, when changed from the default
+    # Updates (services/updates.py)
+    "update_check": True,  # look for a new version once a day
+    "update_seen": "",  # the newest version the user already dismissed
 }
 
 SECRET_NAMES = {"claude_api_key", "adzuna_app_key", "usajobs_api_key", "jooble_api_key", "realm_token"}
-_DICT_KEYS = {"sources", "watchlist", "applicant"}
+_DICT_KEYS = {"sources", "watchlist", "applicant", "voices"}
 
 
 def get_all() -> dict[str, Any]:

@@ -13,7 +13,7 @@ import truststore
 truststore.inject_into_ssl()
 
 APP_NAME = "JobQuest"
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("JOBQUEST_PORT", "8765"))
 BASE_URL = f"http://{HOST}:{PORT}"

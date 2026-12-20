@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SayButton } from './SayButton'
 import { api, type ScoutChangeKind, type ScoutLesson, type ScoutMessage, type ScoutState } from '../api'
 import { useServerEvents } from '../events'
 import { onOpenScout, openScout, QUICK_ASKS, SCOUT_INTRO, SCOUT_NAME, type ScoutJobRef } from '../game/scout'
@@ -252,6 +253,7 @@ export function ScoutPanel() {
                 ) : (
                   <Bubble key={m.id}>
                     <p>{m.text}</p>
+                    <SayButton text={m.text} character="hound" />
                     {m.proposal && <Proposal message={m} busy={busy} onDecide={(apply, keep) => decide(m, apply, keep)} />}
                   </Bubble>
                 ),

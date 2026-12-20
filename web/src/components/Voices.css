@@ -1,0 +1,14 @@
+/* Settings → Voices and Updates, the update banner, and "Hear it" buttons */
+.voice-settings .check span small { display: block; color: var(--muted); font-weight: 400; }
+.voice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.voice-list li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(160px, 220px) auto; gap: 10px; align-items: center; }
+.voice-who { font-weight: 600; font-size: 0.92rem; }
+.update-banner { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--info-border, var(--border)); background: var(--info-bg, var(--panel-3)); color: var(--info-text, var(--text)); }
+.update-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.update-notes { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 0.86rem; color: var(--muted); padding: 10px 12px; border-radius: 10px; background: var(--panel-3); }
+.say-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 0.8rem; padding: 2px 4px; border-radius: 6px; }
+.say-btn:hover, .say-btn.on { color: var(--accent); }
+@media (max-width: 560px) {
+  .voice-list li { grid-template-columns: 1fr auto; }
+  .voice-who { grid-column: 1 / -1; }
+}

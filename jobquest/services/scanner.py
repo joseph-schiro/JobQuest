@@ -24,7 +24,7 @@ from ..models import Job, Profile, ScanLog
 from ..sources import ALL_SOURCES, JobPosting, SearchQuery
 from ..sources.polite import Blocked
 from . import brief as briefs
-from . import game, legitimacy, matching, prefilter, scout, tracker
+from . import game, legitimacy, matching, prefilter, scout, tracker, updates
 
 log = logging.getLogger(__name__)
 
@@ -117,6 +117,7 @@ class Scanner:
                     await self.run_scan(forced=forced)
                 notifier.flush()
                 tracker.send_reminders()
+                await asyncio.to_thread(updates.loop_check)
             except Exception:
                 log.exception("Scan loop error")
             try:

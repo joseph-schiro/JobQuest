@@ -3,6 +3,7 @@ import { api, type Care, type CloseReason, type InterviewKind, type JobDetail, t
 import { sfx } from '../game/sfx'
 import { Icon, type IconName } from './Icon'
 import { Raven } from './Raven'
+import { SayButton } from './SayButton'
 import { useToast } from './Toasts'
 import { dayPhrase, fromLocal, inDays, localParts, parseUtc, whenWord } from './when'
 import { WizardSprite } from './Wizard'
@@ -402,6 +403,7 @@ function CareCard({ care, reward, jobId, onDone }: { care: Care; reward: Reward;
         <div>
           <h3>{care.title}</h3>
           <p>{care.body}</p>
+          <SayButton text={`${care.title} ${care.body}`} character="wizard" />
           {care.count_line && <p className="small muted">{care.count_line}</p>}
         </div>
       </div>

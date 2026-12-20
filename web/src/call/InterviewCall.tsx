@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type InterviewGrade, type InterviewPrep, type JobDetail } from '../api'
 import { confetti } from '../game/fx'
-import { blip, listen, listVoices, loadVoices, micLevel, pickVoice, ringtone, speak, sttSupported, ttsSupported, type Listener, type VoiceOption } from './speech'
+import { blip, listen, listVoices, loadVoices, micLevel, naturalReady, pickVoice, prepareVoices, ringtone, speak, sttSupported, ttsSupported, type Listener, type VoiceOption } from './speech'
 import { DragonScene, type DragonMood } from './Dragon'
 import './InterviewCall.css'
 
@@ -131,6 +131,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
 
   useEffect(() => {
     loadVoices().then(setVoices)
+    prepareVoices()
   }, [])
 
   // Pause JobQuest's background AI work while the call is on (renewed each minute; it lapses on its own).
@@ -185,7 +186,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
         speaking.current = true
         sawWords.current = false
         const { voice, rate } = speechCfg.current
-        cancelSpeech.current = speak(text, { voice, rate, pitch: 0.92, muted: !ttsSupported() }, {
+        cancelSpeech.current = speak(text, { voice, rate, pitch: 0.92, muted: !ttsSupported() && !naturalReady(), character: 'dragon' }, {
           onSentence: (s) => setCaption({ who: 'dragon', text: s }),
           onWord: (s, i, len) => {
             sawWords.current = true
@@ -714,6 +715,9 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
           <CtrlButton on={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} icon="⚙️" label="Settings" />
           {settingsOpen && (
             <div className="call-settings" role="dialog" aria-label="Call settings">
+              {naturalReady() ? (
+                <div className="settings-fine">The dragon speaks with a natural voice made on this computer. Change it in Settings → Voices.</div>
+              ) : (
               <label>
                 Dragon's voice
                 <select
@@ -731,6 +735,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
                   ))}
                 </select>
               </label>
+              )}
               <label>
                 Speaking speed <b>{rate.toFixed(2)}×</b>
                 <input
@@ -759,7 +764,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
                   <option value={99}>All of them</option>
                 </select>
               </label>
-              <div className="settings-fine">★ = natural-sounding voices. Edge has the best ones built in.</div>
+              {!naturalReady() && <div className="settings-fine">★ = natural-sounding voices. Edge has the best ones built in.</div>}
             </div>
           )}
         </div>

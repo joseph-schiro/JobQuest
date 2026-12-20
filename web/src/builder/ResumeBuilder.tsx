@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type BuilderData, type BuilderReply, type Contact, type ResumeDraft } from '../api'
-import { blip, listen, loadVoices, micLevel, ringtone, speak, sttSupported, ttsSupported, type Listener } from '../call/speech'
+import { blip, listen, loadVoices, micLevel, naturalReady, prepareVoices, ringtone, speak, sttSupported, ttsSupported, type Listener } from '../call/speech'
 import { Icon } from '../components/Icon'
 import { FROG_NAME } from '../game/frog'
 import { FrogScene, FrogSprite, type FrogMood } from './Frog'
@@ -539,6 +539,7 @@ function CallView({ draft, busy, onSend, onHangUp: onHangUpRef }: { draft: Resum
 
   useEffect(() => {
     loadVoices().then(setVoices)
+    prepareVoices()
   }, [])
   // The frog's mouth: word-timed pulses, or a gentle flap when the voice gives no timing.
   useEffect(() => {
@@ -580,7 +581,7 @@ function CallView({ draft, busy, onSend, onHangUp: onHangUpRef }: { draft: Resum
       setMood('talking')
       talking.current = true
       sawWords.current = false
-      cancelSpeech.current = speak(text, { voice, rate: 0.96, pitch: 1.02, muted: !ttsSupported() }, {
+      cancelSpeech.current = speak(text, { voice, rate: 0.96, pitch: 1.02, muted: !ttsSupported() && !naturalReady(), character: 'frog' }, {
         onSentence: (s) => setCaption({ text: s }),
         onWord: (s, i, len) => {
           sawWords.current = true

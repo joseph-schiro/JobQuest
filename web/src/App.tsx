@@ -7,6 +7,7 @@ import { MeChip } from './components/MeChip'
 import { AiDock } from './components/Power'
 import { ScoutPanel } from './components/Scout'
 import { ToastProvider } from './components/Toasts'
+import { UpdateBanner } from './components/Updates'
 import { WelcomeTour } from './components/WelcomeTour'
 import { useServerEvents } from './events'
 import { GameFX } from './game/fx'
@@ -190,6 +191,7 @@ function Shell() {
       </nav>
       <main className="main">
         <div className={`page-wrap page-${page}`}>
+          <UpdateBanner />
           {/* Keyed by page: a crash on one page doesn't lock you out of the others. */}
           <ErrorBoundary key={page}>
             {page === 'hub' && <Hub status={status} game={game} feed={feed} onOpenJob={setOpenJob} onGo={go} refreshGame={refreshGame} setGame={setGame} firstName={firstName} version={version} />}
