@@ -17,6 +17,7 @@ const SECRET_LABELS: Record<string, string> = {
   usajobs_api_key: 'USAJOBS API key',
   adzuna_app_key: 'Adzuna app key',
   jooble_api_key: 'Jooble API key',
+  serpapi_api_key: 'SerpApi API key',
 }
 const BOARD_EXAMPLES: Record<string, [string, string]> = {
   greenhouse: ['boards.greenhouse.io/', 'spacex'],
@@ -25,6 +26,7 @@ const BOARD_EXAMPLES: Record<string, [string, string]> = {
   workable: ['apply.workable.com/', 'cloudshare'],
   recruitee: ['', 'bunq.recruitee.com → bunq'],
   smartrecruiters: ['jobs.smartrecruiters.com/', 'Visa'],
+  workday: ['', ''],
 }
 const PLAIN_LABELS: Record<string, keyof Settings> = {
   usajobs_email: 'usajobs_email',
@@ -148,6 +150,13 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
               {src.needs_keys.length > 0 && (src.configured ? <span className="chip small">🔑 Configured</span> : <a className="small" href={src.homepage} target="_blank" rel="noreferrer">Get a free key ↗</a>)}
             </div>
             {s.sources[src.key] && <SourceStatus src={src} />}
+            {src.key === 'google_jobs' && s.sources[src.key] && (
+              <div className="faint small">
+                Google Jobs gathers listings from LinkedIn, Indeed, Glassdoor, ZipRecruiter, Monster, CareerBuilder and company sites. Sign up free at SerpApi, copy
+                your API key from its dashboard, and paste it below. Used {s.google_jobs_used?.month === new Date().toISOString().slice(0, 7) ? s.google_jobs_used.count ?? 0 : 0} of{' '}
+                {s.google_jobs_monthly} searches this month.
+              </div>
+            )}
             {src.needs_keys.length > 0 && s.sources[src.key] && (
               <div className="grid-2">
                 {src.needs_keys.map((k) =>
@@ -165,10 +174,17 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
             {src.key in BOARD_EXAMPLES && s.sources[src.key] && (
               <label className="field">
                 Companies to watch
-                <span className="hint">
-                  The company's board slug, e.g. for <code>{BOARD_EXAMPLES[src.key][0]}<b>{BOARD_EXAMPLES[src.key][1]}</b></code> enter{' '}
-                  <code>{BOARD_EXAMPLES[src.key][1]}</code>.
-                </span>
+                {src.key === 'workday' ? (
+                  <span className="hint">
+                    Paste the company's careers page address when it's on Workday, e.g. <code>https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite</code>. Many
+                    large employers use it; search “<i>company name</i> careers” and look for <code>myworkdayjobs.com</code> in the address.
+                  </span>
+                ) : (
+                  <span className="hint">
+                    The company's board slug, e.g. for <code>{BOARD_EXAMPLES[src.key][0]}<b>{BOARD_EXAMPLES[src.key][1]}</b></code> enter{' '}
+                    <code>{BOARD_EXAMPLES[src.key][1]}</code>.
+                  </span>
+                )}
                 <TagInput value={s.watchlist[src.key] ?? []} onChange={(v) => save({ watchlist: { ...s.watchlist, [src.key]: v } })} placeholder="company-slug" />
               </label>
             )}
@@ -200,7 +216,7 @@ function PowerSettings() {
   )
 }
 
-/** Indeed, LinkedIn, Dice and ClearanceJobs: no public API, so they need the user's informed opt-in. */
+/** Indeed, LinkedIn, Dice, ClearanceJobs and Built In: no public API, so they need the user's informed opt-in. */
 function BigBoards({ data, save }: { data: SettingsResponse; save: (c: Partial<Settings>) => Promise<void> }) {
   const s = data.settings
   const boards = data.sources.filter((src) => src.unofficial)
@@ -220,7 +236,7 @@ function BigBoards({ data, save }: { data: SettingsResponse; save: (c: Partial<S
       {!s.scrapers_ok ? (
         <>
           <p className="muted small" style={{ margin: 0 }}>
-            Indeed, LinkedIn, Dice and ClearanceJobs carry most job listings, but they don’t offer an API. JobQuest can read their public job search the way a
+            Indeed, LinkedIn, Dice, ClearanceJobs and Built In carry most job listings, but they don’t offer an API. JobQuest can read their public job search the way a
             visitor would: a few searches every few hours, never signed in.
           </p>
           {!asking ? (

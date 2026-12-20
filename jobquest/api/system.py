@@ -87,6 +87,7 @@ def status() -> dict:
         "avatar": cfg["avatar"],
         "intro_done": cfg["intro_done"],
         "theme": cfg["theme"],
+        "scrapers_ok": cfg["scrapers_ok"],
         "scanner": scanner.status(),
     }
 

@@ -217,6 +217,7 @@ export type Status = {
   intro_done: boolean
   theme: string
   scanner: ScannerStatus
+  scrapers_ok?: boolean
 }
 export type PowerKey = 'low' | 'balanced' | 'full'
 export type Power = {
@@ -299,6 +300,7 @@ export type JobCard = {
   close_reason?: CloseReason | null
   next_event?: JobEvent | null // the next interview or reminder (Applications board only)
   ghost?: GhostHint | null // may not be a real, open job right now (services/ghost.py)
+  via?: string | null // the board a Google Jobs listing came from
 }
 export type EmailKind = 'rejection' | 'interview' | 'next_step' | 'offer' | 'received' | 'other'
 export type EmailRead = {
@@ -526,6 +528,8 @@ export type Settings = {
   squire_autopilot: boolean
   squire_autopilot_min_fit: number
   setback_plan: string
+  google_jobs_monthly: number
+  google_jobs_used: { month?: string; count?: number }
   voice_engine: 'auto' | 'browser'
   voices: Record<string, string>
   update_check: boolean

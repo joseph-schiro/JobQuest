@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0: The big job sites
+
+- **Google Jobs**: Google's job search gathers listings from LinkedIn, Indeed, Glassdoor, ZipRecruiter,
+  Monster, CareerBuilder, SimplyHired and companies' own career sites, including the boards that block
+  direct reading. Add a free SerpApi key in Settings → Job sites (250 searches a month; JobQuest keeps
+  count and stays under it). Each job says which board it came from, and *Apply* goes straight there.
+- **Built In** joins the big boards: US tech and tech-adjacent jobs, with pay on most listings.
+- **Workday career sites**: paste the careers page of any company that uses Workday (an address with
+  `myworkdayjobs.com` in it) and JobQuest searches it for your roles, with full descriptions.
+- **Home now offers the big boards** (Indeed, LinkedIn, Dice, Built In) if they're switched off, with
+  the same honest note as Settings. In testing, one search with them on found 238 new jobs instead of a
+  handful from the small remote-work sites.
+- Not possible: ZipRecruiter, Glassdoor, Monster and CareerBuilder block automated reading with bot
+  checks, and FlexJobs has no public listings; Google Jobs brings in their listings instead.
+
 ## 0.11.0: Real voices, and updates
 
 ### The characters sound like themselves

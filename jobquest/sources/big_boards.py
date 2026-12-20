@@ -1,4 +1,4 @@
-"""The big job boards: Indeed, LinkedIn, Dice and ClearanceJobs.
+"""The big job boards: Indeed, LinkedIn, Dice, ClearanceJobs and Built In.
 
 None of these offer a public API, and their terms forbid automated access, so they are "unofficial"
 sources: off until the user turns them on and accepts that in Settings. They read only public,
@@ -17,7 +17,7 @@ import httpx
 from lxml import html as lxml_html
 
 from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, parse_salary_text
-from .polite import BROWSER_HEADERS, Blocked, check, extract_json_after, json_script, jsonld_job, next_flight_data, pause, us_state
+from .polite import BROWSER_HEADERS, US_STATES, Blocked, check, extract_json_after, json_script, jsonld_job, next_flight_data, pause, us_state
 from .textmatch import relevant
 
 log = logging.getLogger(__name__)
@@ -450,3 +450,72 @@ def _value(field: object) -> str:
     if isinstance(field, dict):
         field = field.get("value")
     return str(field).strip() if field not in (None, "") else ""
+
+
+# ---------------------------------------------------------------- Built In
+
+_BUILTIN_PAY = re.compile(r"(\d+(?:\.\d+)?)K\s*-\s*(\d+(?:\.\d+)?)K\s*Annually", re.IGNORECASE)
+
+
+class BuiltIn(_BigBoard):
+    key = "builtin"
+    label = "Built In"
+    description = "Tech and tech-adjacent jobs at US companies, with pay on most listings. Unofficial."
+    homepage = "https://builtin.com/jobs"
+
+    async def search(self, term: str, place: str | None, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
+        params: dict[str, str] = {"search": term}
+        url = "https://builtin.com/jobs"
+        if place:
+            state = us_state(place)
+            city = place.split(",")[0].strip()
+            if not state or city.upper() == state or city.lower() == US_STATES[state].lower():
+                params.update({"state": US_STATES[state], "country": "USA"} if state else {})
+            else:
+                params.update({"city": city, "state": US_STATES[state], "country": "USA"})
+        else:
+            url = "https://builtin.com/jobs/remote"
+        resp = await client.get(url, params=params, headers=BROWSER_HEADERS)
+        check(resp, "Built In")
+        tree = lxml_html.fromstring(resp.text)
+        out = []
+        for card in tree.xpath('//div[@data-id="job-card"]'):
+            link = card.xpath('.//a[@data-id="job-card-title"]')
+            if not link:
+                continue
+            href = link[0].get("href") or ""
+            job_id = href.rstrip("/").rsplit("/", 1)[-1]
+            facts = [" ".join(s.text_content().split()) for s in card.xpath('.//span[contains(@class, "text-gray-04") and contains(@class, "font-barlow")]')]
+            company = " ".join((card.xpath('.//a[@data-id="company-title"]') or [link[0]])[0].text_content().split())
+            pay = next((f for f in facts if "Annually" in f or "Hourly" in f), None)
+            m = _BUILTIN_PAY.search(pay or "")
+            location = next((f for f in facts if f.endswith("USA") or f.count(",") >= 1), None)
+            mode = next((f for f in facts if f in ("Remote", "Hybrid", "In-Office")), None)
+            out.append(JobPosting(
+                source=self.key,
+                external_id=job_id,
+                url=f"https://builtin.com{href}",
+                title=" ".join(link[0].text_content().split()),
+                company=company,
+                location=location or mode,
+                remote=True if mode == "Remote" else False if mode in ("Hybrid", "In-Office") else None,
+                salary_min=float(m.group(1)) * 1000 if m else None,
+                salary_max=float(m.group(2)) * 1000 if m else None,
+                salary_text=pay,
+                tags=[t for t in [mode] if t],
+            ))  # fmt: skip
+        return out
+
+    async def detail(self, posting: JobPosting, client: httpx.AsyncClient) -> None:
+        resp = await client.get(posting.url, headers=BROWSER_HEADERS)
+        check(resp, "Built In")
+        ld = jsonld_job(resp.text)
+        if not ld:
+            return
+        if ld.get("description"):
+            posting.description = html_to_text(ld["description"])
+        posting.posted_at = parse_date(ld.get("datePosted")) or posting.posted_at
+        posting.employment_type = (ld.get("employmentType") or "").replace("_", " ").title() or posting.employment_type
+        value = ((ld.get("baseSalary") or {}).get("value") or {}) if isinstance(ld.get("baseSalary"), dict) else {}
+        if posting.salary_min is None and value.get("minValue"):
+            posting.salary_min, posting.salary_max = float(value["minValue"]), float(value.get("maxValue") or value["minValue"])

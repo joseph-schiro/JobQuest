@@ -5,11 +5,13 @@ const SOURCE_LABEL: Record<string, string> = {
   remotive: 'Remotive', remoteok: 'Remote OK', himalayas: 'Himalayas', jobicy: 'Jobicy', arbeitnow: 'Arbeitnow',
   greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', usajobs: 'USAJOBS', adzuna: 'Adzuna', jooble: 'Jooble',
   indeed: 'Indeed', linkedin: 'LinkedIn', dice: 'Dice', clearancejobs: 'ClearanceJobs', weworkremotely: 'We Work Remotely',
-  workable: 'Workable', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters',
+  workable: 'Workable', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters', google_jobs: 'Google Jobs', builtin: 'Built In', workday: 'Workday',
   manual: 'Added by you',
 }
 
 export const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s
+/** Where a job really came from: "LinkedIn (through Google Jobs)" rather than just "Google Jobs". */
+export const boardLabel = (job: { source: string; via?: string | null }) => (job.via ? `${job.via} (through Google Jobs)` : sourceLabel(job.source))
 
 export function legitClass(score: number | null): string {
   if (score == null) return 'legit-unknown'
@@ -51,7 +53,7 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
       )}
       {!compact && (
         <div className="loot-foot faint small">
-          via {sourceLabel(job.source)}
+          via {boardLabel(job)}
           {job.duplicate_count > 0 ? ` (also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'})` : ''}
           {job.letter_count > 0 ? ' · cover letter drafted' : ''}
         </div>

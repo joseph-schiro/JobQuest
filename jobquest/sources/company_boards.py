@@ -1,5 +1,5 @@
 """Companies' own applicant-tracking boards (public APIs): Greenhouse, Lever, Ashby, Workable,
-Recruitee and SmartRecruiters.
+Recruitee, SmartRecruiters and Workday.
 
 These come straight from the employer, so they're the most trustworthy postings available.
 The user adds company slugs to their watchlist, e.g. greenhouse.io/<slug>.
@@ -7,7 +7,11 @@ The user adds company slugs to their watchlist, e.g. greenhouse.io/<slug>.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import re
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 
 import httpx
 
@@ -265,4 +269,96 @@ class SmartRecruiters(_BoardSource):
                     posted_at=parse_date(j.get("releasedDate")),
                 )
             )
+        return out
+
+
+# ---------------------------------------------------------------- Workday
+
+_WD_POSTED = re.compile(r"(\d+)\+?\s*Days?\s*Ago|(Today)|(Yesterday)", re.IGNORECASE)
+
+
+def workday_site(entry: str) -> tuple[str, str, str] | None:
+    """'https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite' -> (host, tenant, site)."""
+    url = entry.strip()
+    if "://" not in url:
+        url = "https://" + url
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    if not host.endswith(".myworkdayjobs.com"):
+        return None
+    path = [p for p in parts.path.split("/") if p]
+    if path and re.fullmatch(r"[a-z]{2}-[A-Z]{2}", path[0]):
+        path = path[1:]  # a language prefix like en-US
+    if not path or path[0] in ("wday", "job"):
+        return None
+    return host, host.split(".")[0], path[0]
+
+
+def _wd_posted(text: str | None) -> datetime | None:
+    m = _WD_POSTED.search(text or "")
+    if not m:
+        return None
+    days = 0 if m.group(2) else 1 if m.group(3) else int(m.group(1))
+    return datetime.now(timezone.utc) - timedelta(days=days)
+
+
+class Workday(JobSource):
+    """Many large employers run their career site on Workday, which serves its job search as public JSON."""
+
+    key = "workday"
+    label = "Workday career sites"
+    description = "Company watchlist: big employers' own career sites (the ones at something.myworkdayjobs.com)."
+    homepage = "https://www.workday.com"
+    min_interval_minutes = 240
+    per_company = 20  # newest matches per company per search term
+    details = 8  # job pages opened per company per run, for full descriptions
+
+    async def fetch(self, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
+        from .big_boards import already_seen
+
+        headers = {"accept": "application/json", "content-type": "application/json", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+        out: list[JobPosting] = []
+        for entry in query.watchlist.get(self.key, []):
+            site = workday_site(entry)
+            if site is None:
+                log.warning("Not a Workday career site address: %s", entry)
+                continue
+            host, tenant, board = site
+            api = f"https://{host}/wday/cxs/{tenant}/{board}"
+            found: dict[str, JobPosting] = {}
+            try:
+                for term in query.terms[:3]:
+                    resp = await client.post(f"{api}/jobs", json={"appliedFacets": {}, "limit": self.per_company, "offset": 0, "searchText": term}, headers=headers)
+                    resp.raise_for_status()
+                    for j in resp.json().get("jobPostings") or []:
+                        path = j.get("externalPath") or ""
+                        if not path or not relevant(j.get("title", ""), query.terms):
+                            continue
+                        ext_id = f"{tenant}:{(j.get('bulletFields') or [path])[0]}"
+                        found.setdefault(ext_id, JobPosting(
+                            source=self.key, external_id=ext_id, url=f"https://{host}/{board}{path}", title=j.get("title", ""),
+                            company=_pretty(tenant), location=j.get("locationsText"), remote=looks_remote(j.get("locationsText")),
+                            posted_at=_wd_posted(j.get("postedOn")),
+                        ))  # fmt: skip
+                    await asyncio.sleep(1)
+                seen = already_seen(self.key, list(found))
+                for ext_id in [k for k in found if k not in seen][: self.details]:
+                    posting = found[ext_id]
+                    path = posting.url.split(f"/{board}", 1)[1]
+                    resp = await client.get(f"{api}{path}", headers=headers)
+                    if not resp.is_success:
+                        continue
+                    data = resp.json()
+                    info = data.get("jobPostingInfo") or {}
+                    posting.description = html_to_text(info.get("jobDescription"))
+                    posting.apply_url = info.get("externalUrl") or posting.url
+                    posting.employment_type = info.get("timeType")
+                    posting.posted_at = parse_date(info.get("startDate")) or posting.posted_at
+                    name = re.sub(r"^(?=\S*\d\S*\d)[A-Z0-9]{2,6}\s+", "", ((data.get("hiringOrganization") or {}).get("name") or "").strip())
+                    if name and not name[0].isdigit():  # tenants often prefix a cost-centre code: "2100 NVIDIA USA", "IL00 Mellanox"
+                        posting.company = name
+                    await asyncio.sleep(1)
+            except (httpx.HTTPError, ValueError) as exc:
+                log.warning("Workday site %s failed: %s", entry, exc)
+            out.extend(found.values())
         return out

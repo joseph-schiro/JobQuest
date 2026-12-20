@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Page } from '../App'
 import { api, timeAgo, type Energy, type GameSummary, type JobCard as Job, type Status } from '../api'
+import { BoardsOffer } from '../components/BoardsOffer'
 import { ComingUp } from '../components/ComingUp'
 import { DailyChest } from '../components/DailyChest'
 import { Icon } from '../components/Icon'
@@ -159,6 +160,8 @@ export function Hub({
         </section>
 
         <ComingUp onOpenJob={onOpenJob} version={version} />
+
+        {status.scrapers_ok === false && status.llm_configured && <BoardsOffer onDone={refreshGame} />}
 
         {game && game.energy == null && !game.rested_today && (
           <section className="panel energy">

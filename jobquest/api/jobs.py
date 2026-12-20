@@ -52,6 +52,7 @@ def _card(job: Job, letter_count: int = 0) -> dict:
         "seen": job.seen,
         "duplicate_count": job.duplicate_count,
         "glance": briefs.glance(briefs.brief_for(job)),
+        "via": next((t[4:] for t in job.tags or [] if isinstance(t, str) and t.startswith("via ")), None) if job.source == "google_jobs" else None,
         "applied_at": job.applied_at,
         "close_reason": job.close_reason,
         "skip_reason": next((n.split(": ", 1)[1] for n in job.prefilter_notes or [] if n.startswith("Bramble: ")), None)

@@ -14,7 +14,7 @@ import { PeopleSection, PersonMessage } from './People'
 import { CloseFlow, JobTimeline } from './Timeline'
 import { parseUtc, whenWord } from './when'
 import { useToast } from './Toasts'
-import { legitClass, sourceLabel } from './JobCard'
+import { boardLabel, legitClass, sourceLabel } from './JobCard'
 import { JobBrief, PostingText } from './JobBrief'
 import './Jobs.css'
 import './JobDetail.css'
@@ -183,7 +183,7 @@ export function JobDetail({
                 )}
                 <span className={`trust-chip ${legitClass(job.legit_score)}`}>{trustWord(job.legit_score)}</span>
                 <span className="faint small">
-                  via {sourceLabel(job.source)}
+                  via {boardLabel(job)}
                   {job.posted_at && ` · posted ${timeAgo(job.posted_at)}`}
                 </span>
               </div>
@@ -448,7 +448,7 @@ export function JobDetail({
               <section className="panel">
                 <PostingText text={job.description} />
                 <a className="btn sm" href={job.url} target="_blank" rel="noreferrer" style={{ marginTop: 8 }}>
-                  View the original on {sourceLabel(job.source)} <Icon name="right" size={15} />
+                  View the original on {job.via ?? sourceLabel(job.source)} <Icon name="right" size={15} />
                 </a>
               </section>
             )}

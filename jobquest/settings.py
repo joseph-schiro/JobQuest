@@ -49,6 +49,8 @@ DEFAULTS: dict[str, Any] = {
         "linkedin": True,
         "dice": True,
         "clearancejobs": False,
+        "google_jobs": True,  # runs once a SerpApi key is saved
+        "builtin": True,
         "remotive": True,
         "remoteok": True,
         "himalayas": True,
@@ -61,16 +63,19 @@ DEFAULTS: dict[str, Any] = {
         "workable": True,
         "recruitee": True,
         "smartrecruiters": True,
+        "workday": True,
         "usajobs": False,
         "adzuna": False,
         "jooble": False,
     },
     # Company boards to watch, by slug (e.g. greenhouse: ["spacex"])
-    "watchlist": {"greenhouse": [], "lever": [], "ashby": [], "workable": [], "recruitee": [], "smartrecruiters": []},
+    "watchlist": {"greenhouse": [], "lever": [], "ashby": [], "workable": [], "recruitee": [], "smartrecruiters": [], "workday": []},
     # Non-secret parts of API credentials
     "adzuna_app_id": "",
     "adzuna_country": "us",
     "usajobs_email": "",
+    "google_jobs_monthly": 250,  # SerpApi searches a month (the free plan's allowance)
+    "google_jobs_used": {},  # {"month": "YYYY-MM", "count": n}
     # Realm (the online social side). Empty url = not connected.
     "realm_url": "",
     "realm_user": "",  # username signed in as (display only; the token lives in the keyring)
@@ -105,7 +110,7 @@ DEFAULTS: dict[str, Any] = {
     "update_seen": "",  # the newest version the user already dismissed
 }
 
-SECRET_NAMES = {"claude_api_key", "adzuna_app_key", "usajobs_api_key", "jooble_api_key", "realm_token"}
+SECRET_NAMES = {"claude_api_key", "adzuna_app_key", "usajobs_api_key", "jooble_api_key", "serpapi_api_key", "realm_token"}
 _DICT_KEYS = {"sources", "watchlist", "applicant", "voices"}
 
 

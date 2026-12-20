@@ -140,6 +140,10 @@ sources ──► normalize ──► dedupe ──► prefilter (rules) ──�
 
 ### Job sources
 
+**New in 0.12:** *Google Jobs* through SerpApi (user's key; covers LinkedIn, Indeed, Glassdoor,
+ZipRecruiter, Monster, CareerBuilder and career sites; `jobquest/sources/google_jobs.py`), *Built In*
+(with the big boards) and *Workday* career sites (a watchlist of `myworkdayjobs.com` addresses).
+
 | Source | Key needed | Notes |
 |---|---|---|
 | Indeed, LinkedIn, Dice, ClearanceJobs | no | **Opt-in** "big boards" (see below). ClearanceJobs is off until you tick it |

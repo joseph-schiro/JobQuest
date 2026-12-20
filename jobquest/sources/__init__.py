@@ -8,8 +8,9 @@ after the user opts in (setting `scrapers_ok`). See big_boards.py and polite.py.
 from __future__ import annotations
 
 from .base import JobPosting, JobSource, SearchQuery, SourceError
-from .big_boards import ClearanceJobs, Dice, Indeed, LinkedIn
-from .company_boards import Ashby, Greenhouse, Lever, Recruitee, SmartRecruiters, Workable
+from .big_boards import BuiltIn, ClearanceJobs, Dice, Indeed, LinkedIn
+from .google_jobs import GoogleJobs
+from .company_boards import Ashby, Greenhouse, Lever, Recruitee, SmartRecruiters, Workable, Workday
 from .keyed_apis import Adzuna, Jooble, USAJobs
 from .remote_boards import Arbeitnow, Himalayas, Jobicy, RemoteOK, Remotive, WeWorkRemotely
 
@@ -20,6 +21,8 @@ ALL_SOURCES: dict[str, JobSource] = {
         LinkedIn(),
         Dice(),
         ClearanceJobs(),
+        GoogleJobs(),
+        BuiltIn(),
         Himalayas(),
         Remotive(),
         RemoteOK(),
@@ -32,6 +35,7 @@ ALL_SOURCES: dict[str, JobSource] = {
         Workable(),
         Recruitee(),
         SmartRecruiters(),
+        Workday(),
         USAJobs(),
         Adzuna(),
         Jooble(),

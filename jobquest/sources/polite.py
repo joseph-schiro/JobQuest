@@ -72,7 +72,7 @@ def json_script(html_text: str, element_id: str) -> object | None:
 
 def jsonld_job(html_text: str) -> dict | None:
     """The schema.org JobPosting embedded in a job page, if any."""
-    for m in re.finditer(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', html_text, re.S):
+    for m in re.finditer(r'<script[^>]*type="application/ld(?:\+|&#x2B;)json"[^>]*>(.*?)</script>', html_text, re.S):  # some sites escape the +
         try:
             data = json.loads(m.group(1))
         except ValueError:
