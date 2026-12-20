@@ -1,5 +1,5 @@
-.chest-card { --rc: var(--gold); display: flex; gap: 16px; align-items: center; border-color: color-mix(in srgb, var(--rc) 50%, var(--border)); background: radial-gradient(360px 120px at 0% 50%, color-mix(in srgb, var(--rc) 18%, transparent), transparent 70%), linear-gradient(135deg, #261c4a, #171030); }
-.chest-btn { flex: none; width: 76px; height: 76px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--rc) 60%, var(--border)); background: radial-gradient(circle, var(--panel-3), var(--deep)e); cursor: pointer; display: grid; place-items: center; }
+.chest-card { --rc: var(--gold); display: flex; gap: 16px; align-items: center; border-color: color-mix(in srgb, var(--rc) 50%, var(--border)); background: radial-gradient(360px 120px at 0% 50%, color-mix(in srgb, var(--rc) 18%, transparent), transparent 70%), var(--feature-bg); }
+.chest-btn { flex: none; width: 76px; height: 76px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--rc) 60%, var(--border)); background: radial-gradient(circle, var(--panel-3), var(--deep)); cursor: pointer; display: grid; place-items: center; }
 .chest-btn:disabled { cursor: default; opacity: 1; }
 .chest-card.open .chest-btn { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 55%, transparent); }
 .chest-art { font-size: 2.6rem; display: inline-block; }

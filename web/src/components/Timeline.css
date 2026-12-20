@@ -1,0 +1,72 @@
+/* The application timeline (dates on a job), closing a job kindly, and the interview debrief. */
+.tl { display: flex; flex-direction: column; gap: 10px; }
+.tl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tl-head h3 { margin: 0; }
+.tl-empty { margin: 0; }
+.tl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tl-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-bg); }
+.tl-item.interview { border-left: 3px solid var(--accent); }
+.tl-item.due { background: var(--soft, var(--panel-3)); }
+.tl-icon { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--panel-3); color: var(--accent); }
+.tl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-text strong { font-weight: 600; }
+.tl-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tl-actions .icon-btn { color: var(--faint); }
+.tl-history { list-style: none; margin: 4px 0 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 6px; border-left: 2px solid var(--border); }
+.tl-history li { display: flex; gap: 8px; align-items: baseline; padding-left: 10px; font-size: 0.86rem; color: var(--muted); }
+.tl-history li .icon { flex: none; position: relative; top: 2px; color: var(--faint); }
+.tl-history b { color: var(--text); font-weight: 600; }
+.tl-note { color: var(--faint); white-space: pre-line; }
+.tl-form { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-3); }
+.tl-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.tl-row .field { flex: 1 1 140px; }
+.tl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.tl-move { margin-top: 6px; align-items: center; }
+.tl-move input { width: auto; }
+
+.tl-modal { width: min(560px, 100%); }
+.tl-modal h3 { margin: 0; }
+.tl-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.tl-reason { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-bg); color: var(--text); cursor: pointer; font: inherit; }
+.tl-reason:hover { border-color: var(--accent); }
+.tl-reason.on { border-color: var(--accent); background: var(--soft, var(--panel-3)); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tl-feel { display: flex; gap: 8px; flex-wrap: wrap; }
+.tl-feel-btn { flex: 1 1 120px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-bg); color: var(--text); cursor: pointer; font: inherit; font-weight: 600; }
+.tl-feel-btn.on { border-color: var(--accent); background: var(--soft, var(--panel-3)); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+.tl-care { display: flex; flex-direction: column; gap: 12px; }
+.tl-care-line { display: flex; gap: 14px; align-items: flex-start; }
+.tl-care-line > :first-child { flex: none; }
+.tl-care-line h3 { margin: 4px 0 6px; font-size: 1.15rem; }
+.tl-care-line p { margin: 0; line-height: 1.55; }
+.tl-xp { margin: 0; color: var(--accent); font-weight: 600; }
+.tl-plan { padding: 10px 14px; border-radius: 12px; background: var(--info-bg, var(--panel-3)); border: 1px solid var(--info-border, var(--border)); display: flex; flex-direction: column; gap: 4px; }
+.tl-plan p { margin: 0; font-weight: 600; color: var(--info-text, var(--text)); }
+.tl-plan.ask { gap: 8px; align-items: flex-start; }
+.tl-plan.ask .field { width: 100%; }
+.tl-reflect textarea { width: 100%; margin: 8px 0; }
+.tl-steps ul { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+
+/* Home: Coming up */
+.coming-up h3 { margin: 0 0 6px; }
+.cu-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cu-list li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--border); }
+.cu-list li:first-child { border-top: 0; }
+.cu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cu-text button.linkish { text-align: left; font-weight: 600; color: var(--text); }
+.cu-when { font-size: 0.82rem; color: var(--muted); }
+.cu-when.soon { color: var(--accent); font-weight: 600; }
+.cu-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Applications board: the next date on a card, and why a closed job closed */
+.card-date { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--muted); padding: 0 2px; }
+.card-date.soon { color: var(--accent); font-weight: 600; }
+.card-date.due { color: var(--warn); font-weight: 600; }
+.close-chip { font-size: 0.76rem; color: var(--faint); padding: 0 2px; }
+
+@media (max-width: 560px) {
+  .tl-item { flex-wrap: wrap; }
+  .tl-actions { width: 100%; justify-content: flex-start; padding-left: 42px; }
+  .cu-list li { flex-wrap: wrap; }
+  .cu-actions { width: 100%; justify-content: flex-start; }
+}

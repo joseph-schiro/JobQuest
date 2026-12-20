@@ -295,9 +295,35 @@ export type JobCard = {
   duplicate_count: number
   glance: Glance
   skip_reason?: string | null // screened out by something the user told Bramble
+  applied_at?: string | null
+  close_reason?: CloseReason | null
+  next_event?: JobEvent | null // the next interview or reminder (Applications board only)
+}
+export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
+export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
+export type JobEventKind = 'interview' | 'followup' | 'thanks' | 'applied' | 'interviewing' | 'offer' | 'closed' | 'reopened' | 'heard_back'
+export type JobEvent = { id: number; job_id: number; kind: JobEventKind; at: string; title: string; note: string; detail: string; done: boolean }
+export type AgendaItem = JobEvent & { job_title: string; job_company: string }
+export type Agenda = {
+  items: AgendaItem[]
+  quiet: { job_id: number; job_title: string; job_company: string; days: number }[]
+  past_interviews: AgendaItem[]
+}
+export type Care = {
+  reason: CloseReason
+  label: string
+  title: string
+  body: string
+  plan: string
+  ask_plan: boolean
+  steps: string[]
+  reflect: boolean
+  job: string
+  count_line?: string
 }
 export type LegitSignal = { key: string; label: string; points: number; status: 'good' | 'bad' | 'neutral'; detail: string }
 export type JobDetail = JobCard & {
+  events: JobEvent[]
   description: string
   apply_url: string | null
   tags: string[] | null
@@ -402,6 +428,7 @@ export type Settings = {
   squire_cover_letter: 'if_asked' | 'always' | 'never'
   squire_autopilot: boolean
   squire_autopilot_min_fit: number
+  setback_plan: string
 }
 
 export type SquireField = { label: string; kind: string; required: boolean; value: string; source: string; note: string; options: string[] }
@@ -653,6 +680,20 @@ export const api = {
     request<{ by_stage: Record<string, number>; by_status: Record<string, number>; unseen: number; total: number; journey: Record<'scouted' | 'reviewed' | 'passed' | 'claimed' | 'applied' | 'interviews' | 'offers', number> }>('GET', '/api/jobs/stats'),
   job: (id: number) => request<JobDetail>('GET', `/api/jobs/${id}`),
   setStatus: (id: number, status: UserStatus) => request<{ ok: boolean; reward: Reward }>('POST', `/api/jobs/${id}/status`, { status }),
+  agenda: () => request<Agenda>('GET', '/api/tracker/agenda'),
+  addInterview: (jobId: number, body: { at: string; kind: InterviewKind; with_whom?: string; note?: string }) =>
+    request<{ event: JobEvent; moved: boolean; reward: Reward }>('POST', `/api/tracker/jobs/${jobId}/interview`, body),
+  addReminder: (jobId: number, at: string, title = '') => request<JobEvent>('POST', `/api/tracker/jobs/${jobId}/reminder`, { at, title }),
+  updateEvent: (id: number, changes: Partial<Pick<JobEvent, 'at' | 'title' | 'note' | 'detail' | 'done'>>) =>
+    request<JobEvent>('PATCH', `/api/tracker/events/${id}`, changes),
+  deleteEvent: (id: number) => request<{ ok: boolean }>('DELETE', `/api/tracker/events/${id}`),
+  debrief: (id: number, feeling: 'great' | 'okay' | 'rough', note = '') =>
+    request<{ event: JobEvent; reward: Reward }>('POST', `/api/tracker/events/${id}/debrief`, { feeling, note }),
+  calendarUrl: (id: number) => `/api/tracker/events/${id}/calendar`,
+  closeJob: (jobId: number, reason: CloseReason, note = '') => request<{ reward: Reward; care: Care }>('POST', `/api/tracker/jobs/${jobId}/close`, { reason, note }),
+  keepWaiting: (jobId: number) => request<JobEvent>('POST', `/api/tracker/jobs/${jobId}/keep-waiting`),
+  reflect: (jobId: number, text: string) => request<{ ok: boolean }>('POST', `/api/tracker/jobs/${jobId}/reflect`, { text }),
+  setSetbackPlan: (plan: string) => request<{ plan: string }>('PUT', '/api/tracker/setback-plan', { plan }),
   setNotes: (id: number, notes: string) => request<{ ok: boolean }>('PUT', `/api/jobs/${id}/notes`, { notes }),
   makeBrief: (id: number) => request<{ brief: JobBrief }>('POST', `/api/jobs/${id}/brief`),
   decide: (id: number, action: 'claim' | 'pass' | 'undo', reason?: PassReason) =>

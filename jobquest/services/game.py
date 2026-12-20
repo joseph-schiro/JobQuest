@@ -43,6 +43,9 @@ XP_TABLE: dict[str, int] = {
     "resume_built": 40,
     "scout_taught": 0,  # marker for the "Good Dog" achievement
     "energy_checkin": 5,
+    "rejection_logged": 25,  # a real answer: facing it counts
+    "loop_closed": 10,  # closed a quiet or finished application
+    "interview_logged": 10,  # wrote down how an interview went
     "status_interviewing": 150,
     "status_offer": 500,
     "quest_complete": 0,  # amount varies per quest
@@ -65,7 +68,8 @@ DAILY_CAPS: dict[str, int] = {
     "scout_taught": 1,
 }
 # Rewarded once per job, ever: un-saving and re-saving (or undo in the Hunt) can't farm XP.
-ONCE_PER_JOB = {"job_saved", "job_applied", "status_interviewing", "status_offer", "hunt_decision", "boss_defeated", "followup_sent", "resume_forged"}
+ONCE_PER_JOB = {"job_saved", "job_applied", "status_interviewing", "status_offer", "hunt_decision", "boss_defeated", "followup_sent", "resume_forged",
+                "rejection_logged", "loop_closed"}
 
 # Early levels come quickly and each brings a new title: early wins matter most when you're burned out.
 LEVEL_TITLES = [
@@ -164,6 +168,8 @@ ACHIEVEMENTS = [
     AchievementDef("speak_up", "Speak Up", "Answer an interview call out loud", "🎙️"),
     AchievementDef("fresh_ink", "Fresh Ink", "Build or update your resume with Mossworth", "🐸"),
     AchievementDef("good_dog", "Good Dog", "Teach Bramble what to skip", "🐕"),
+    AchievementDef("still_standing", "Still Standing", "Log a rejection, and keep going", "🌱"),
+    AchievementDef("closure", "Closure", "Close 5 applications that ran their course", "📪"),
 ]
 
 
@@ -353,9 +359,10 @@ def _touch_streak(state: GameState, d: date) -> None:
 
 
 def _check_weekly_goal(s, state: GameState, d: date, result: dict) -> None:  # type: ignore[no-untyped-def]
-    from .profile import get_or_create
+    from ..models import Profile
 
-    goal = int((get_or_create().preferences or {}).get("weekly_goal", 3))
+    profile = s.get(Profile, 1)  # same session: opening another one to create the row would wait on this one's write lock
+    goal = int(((profile.preferences if profile else None) or {}).get("weekly_goal", 3))
     week_start = (d - timedelta(days=d.weekday())).isoformat()
     applied = s.scalar(
         select(func.count()).select_from(XPEvent).where(XPEvent.kind == "job_applied", XPEvent.day >= week_start)
@@ -408,6 +415,8 @@ def _check_achievements(s, state: GameState, kind: str) -> list[dict]:  # type: 
         "speak_up": lambda: _count(s, "boss_call_voice") >= 1,
         "fresh_ink": lambda: _count(s, "resume_built") >= 1,
         "good_dog": lambda: _count(s, "scout_taught") >= 1,
+        "still_standing": lambda: _count(s, "rejection_logged") >= 1,
+        "closure": lambda: _count(s, "rejection_logged") + _count(s, "loop_closed") >= 5,
         "weekly_goal": lambda: (
             s.scalar(
                 select(func.count())

@@ -95,6 +95,8 @@ class Job(Base):
     status_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
     pass_reason: Mapped[str | None] = mapped_column(String(32))  # why it was passed in the Hunt
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # first moved to Applied (services/tracker.py)
+    close_reason: Mapped[str | None] = mapped_column(String(16))  # rejected | no_reply | withdrew | filled | declined | other
     seen: Mapped[bool] = mapped_column(Boolean, default=False)
 
 

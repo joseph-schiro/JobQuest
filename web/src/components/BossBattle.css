@@ -1,5 +1,5 @@
 .boss-intro { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; }
-.boss { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border-color: rgba(248, 113, 113, 0.45); background: radial-gradient(400px 140px at 0% 50%, rgba(248, 113, 113, 0.16), transparent 70%), linear-gradient(135deg, #2a1830, #171030); }
+.boss { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border-color: rgba(248, 113, 113, 0.45); background: radial-gradient(400px 140px at 0% 50%, rgba(248, 113, 113, 0.16), transparent 70%), var(--feature-bg); }
 .boss.defeated { border-color: var(--gold); background: radial-gradient(400px 140px at 0% 50%, rgba(245, 192, 74, 0.2), transparent 70%), var(--feature-bg); }
 .boss-emoji { font-size: 3.4rem; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 20px; background: var(--deep); border: 2px solid rgba(248, 113, 113, 0.5); animation: crest-bob 2.2s ease-in-out infinite; flex: none; }
 .boss-emoji.idle { border-color: var(--border); }

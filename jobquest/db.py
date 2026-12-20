@@ -51,6 +51,8 @@ ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("jobs", "brief", "JSON"),
     ("jobs", "pass_reason", "VARCHAR(32)"),
     ("interview_preps", "calls", "JSON"),
+    ("jobs", "applied_at", "DATETIME"),
+    ("jobs", "close_reason", "VARCHAR(16)"),
 ]
 
 
@@ -67,7 +69,7 @@ def add_missing_columns(target: Engine) -> list[str]:
 
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
-    from .services import builder, forge, interview, scout  # noqa: F401  (their tables)
+    from .services import builder, forge, interview, scout, tracker  # noqa: F401  (their tables)
     from .services.squire import store as _squire_store  # noqa: F401
 
     config.ensure_dirs()

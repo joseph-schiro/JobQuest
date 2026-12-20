@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Page } from '../App'
 import { api, timeAgo, type Energy, type GameSummary, type JobCard as Job, type Status } from '../api'
+import { ComingUp } from '../components/ComingUp'
 import { DailyChest } from '../components/DailyChest'
 import { Icon } from '../components/Icon'
 import { PowerIntro } from '../components/Power'
@@ -13,10 +14,12 @@ export function Hub({
   status,
   game,
   feed,
+  onOpenJob,
   onGo,
   refreshGame,
   setGame,
   firstName,
+  version,
 }: {
   status: Status
   game: GameSummary | null
@@ -26,6 +29,7 @@ export function Hub({
   refreshGame: () => void
   setGame: (g: GameSummary) => void
   firstName?: string
+  version: number
 }) {
   const toast = useToast()
   const [chestShowing, setChestShowing] = useState(false) // keep the chest up while its result shows
@@ -123,6 +127,8 @@ export function Hub({
             )}
           </div>
         </section>
+
+        <ComingUp onOpenJob={onOpenJob} version={version} />
 
         {game && game.energy == null && !game.rested_today && (
           <section className="panel energy">

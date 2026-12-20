@@ -3,6 +3,9 @@ import { api, type JobCard as Job, type UserStatus } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
+import { CloseFlow } from '../components/Timeline'
+import { dayDiff, parseUtc, whenWord } from '../components/when'
+import '../components/Timeline.css'
 
 const COLUMNS: { status: Exclude<UserStatus, null | 'hidden'>; title: string }[] = [
   { status: 'saved', title: 'Saved' },
@@ -27,6 +30,7 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
   const [jobs, setJobs] = useState<Job[]>([])
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [journey, setJourney] = useState<Record<string, number> | null>(null)
+  const [closing, setClosing] = useState<Job | null>(null)
 
   useEffect(() => {
     api.jobs('tracker').then(setJobs)
@@ -34,6 +38,10 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
   }, [version])
 
   const move = async (id: number, status: UserStatus) => {
+    if (status === 'closed') {
+      const job = jobs.find((j) => j.id === id)
+      if (job && job.user_status !== 'closed') return setClosing(job) // ask what happened first
+    }
     setJobs((js) => js.map((j) => (j.id === id ? { ...j, user_status: status, status_updated_at: new Date().toISOString() } : j)))
     await api.setStatus(id, status)
     onChanged()
@@ -49,7 +57,7 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
       <header className="page-head">
         <div>
           <h1>Applications</h1>
-          <p>Drag a card to the next column as things move along. Anything quiet for a week gets a follow-up nudge.</p>
+          <p>Drag a card to the next column as things move along. You’ll get a reminder to follow up a week after you apply.</p>
         </div>
         <AddJobButton className="btn" onAdded={(id) => (onChanged(), onOpenJob(id))} />
       </header>
@@ -75,8 +83,9 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
               </h3>
               {items.map((j) => (
                 <div key={j.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', String(j.id))} className="col" style={{ gap: 4 }}>
-                  {isStale(j) && <span className="stale">Time to follow up?</span>}
+                  {j.next_event ? <NextDate event={j.next_event} /> : isStale(j) && <span className="stale">Time to follow up?</span>}
                   <JobCard job={j} compact onOpen={() => onOpenJob(j.id)} />
+                  {j.user_status === 'closed' && j.close_reason && <span className="close-chip">{CLOSED[j.close_reason]}</span>}
                 </div>
               ))}
               {items.length === 0 && <div className="board-empty">{col.status === 'saved' ? 'Jobs you keep land here' : 'Nothing yet'}</div>}
@@ -84,6 +93,19 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
           )
         })}
       </div>
+
+      {closing && (
+        <CloseFlow
+          job={closing}
+          onDone={(closed) => {
+            setClosing(null)
+            if (closed) {
+              api.jobs('tracker').then(setJobs)
+              onChanged()
+            }
+          }}
+        />
+      )}
 
       {journey && (
         <details className="more">
@@ -101,5 +123,26 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
         </details>
       )}
     </div>
+  )
+}
+
+const CLOSED: Record<string, string> = {
+  rejected: 'They said no',
+  no_reply: 'No reply',
+  withdrew: 'You withdrew',
+  filled: 'Filled or pulled',
+  declined: 'You declined',
+  other: 'Closed',
+}
+
+function NextDate({ event }: { event: NonNullable<Job['next_event']> }) {
+  const at = parseUtc(event.at)
+  const due = event.kind !== 'interview' && at.getTime() < Date.now()
+  const soon = event.kind === 'interview' && dayDiff(at) <= 1
+  return (
+    <span className={`card-date ${due ? 'due' : soon ? 'soon' : ''}`}>
+      <Icon name={event.kind === 'interview' ? 'calendar' : 'bell'} size={13} />
+      {event.kind === 'interview' ? whenWord(event.at) : due ? `${event.title}: due` : `${event.title}, ${whenWord(event.at, false).toLowerCase()}`}
+    </span>
   )
 }

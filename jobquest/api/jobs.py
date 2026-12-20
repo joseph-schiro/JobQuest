@@ -14,7 +14,7 @@ from ..db import session_scope
 from ..llm.priority import priority
 from ..models import Job, Profile, XPEvent
 from ..services import brief as briefs
-from ..services import followup, forge, game, interview, letters, manual
+from ..services import followup, forge, game, interview, letters, manual, tracker
 from ..services.scanner import rarity, scanner
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -52,6 +52,8 @@ def _card(job: Job, letter_count: int = 0) -> dict:
         "seen": job.seen,
         "duplicate_count": job.duplicate_count,
         "glance": briefs.glance(briefs.brief_for(job)),
+        "applied_at": job.applied_at,
+        "close_reason": job.close_reason,
         "skip_reason": next((n.split(": ", 1)[1] for n in job.prefilter_notes or [] if n.startswith("Bramble: ")), None)
         if job.stage == "skipped" else None,
     }
@@ -70,6 +72,11 @@ def list_jobs(view: Literal["feed", "tracker", "hidden", "rejected"] = "feed", l
         ).order_by(Job.seen, Job.match_score.desc(), Job.ready_at.desc())
     elif view == "tracker":
         stmt = stmt.where(Job.user_status.in_(TRACKED)).order_by(Job.status_updated_at.desc())
+        with session_scope() as s:
+            cards = [_card(j) for j in s.scalars(stmt.limit(limit))]
+        upcoming = tracker.next_for([c["id"] for c in cards])
+        counts = letters.counts_by_job()
+        return [{**c, "letter_count": counts.get(c["id"], 0), "next_event": upcoming.get(c["id"])} for c in cards]
     elif view == "hidden":
         stmt = stmt.where(Job.user_status == "hidden").order_by(Job.status_updated_at.desc())
     else:  # jobs screened out after AI review or by something the user told Bramble, for transparency
@@ -146,11 +153,13 @@ def decide(job_id: int, body: Decision) -> dict:
         if job is None:
             raise HTTPException(404, "Job not found")
         job.seen = True
+        old = job.user_status
         if body.action == "undo":
             job.user_status, job.pass_reason = None, None
         else:
             job.user_status = "saved" if body.action == "claim" else "hidden"
             job.pass_reason = body.reason if body.action == "pass" else None
+        tracker.status_changed(s, job, old, job.user_status)
         job.status_updated_at = datetime.now(timezone.utc)
     reward: dict = {}
     if body.action != "undo":
@@ -223,6 +232,7 @@ def get_job(job_id: int) -> dict:
             "stage_error": job.stage_error,
             "brief": briefs.brief_for(job),
         }
+        data["events"] = tracker.events_for(job.id)
         profile = s.get(Profile, 1)
         analysis = (profile.analysis if profile else None) or {}
         gaps = (job.match_detail or {}).get("gaps") or []
@@ -245,8 +255,10 @@ def set_status(job_id: int, change: StatusChange) -> dict:
         job = s.get(Job, job_id)
         if job is None:
             raise HTTPException(404, "Job not found")
+        old = job.user_status
         job.user_status = change.status
         job.status_updated_at = datetime.now(timezone.utc)
+        tracker.status_changed(s, job, old, change.status)
     reward = {}
     kind = STATUS_XP.get(change.status or "")
     if kind:
@@ -454,6 +466,7 @@ def followup_sent(job_id: int) -> dict:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         job.notes = ((job.notes or "") + f"\n[{stamp}] Sent a follow-up email.").strip()
         job.status_updated_at = datetime.now(timezone.utc)  # quiet timer restarts
+    tracker.followed_up(job_id)
     return {"ok": True, "reward": game.award("followup_sent", job_id=job_id)}
 
 

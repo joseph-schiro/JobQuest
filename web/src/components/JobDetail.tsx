@@ -9,6 +9,8 @@ import { Forge } from './Forge'
 import { Icon } from './Icon'
 import { Raven } from './Raven'
 import { ScoutSprite } from './Scout'
+import { CloseFlow, JobTimeline } from './Timeline'
+import { parseUtc, whenWord } from './when'
 import { useToast } from './Toasts'
 import { legitClass, sourceLabel } from './JobCard'
 import { JobBrief, PostingText } from './JobBrief'
@@ -49,6 +51,9 @@ export function JobDetail({
   const [reading, setReading] = useState(false)
   const [briefError, setBriefError] = useState<string | null>(null)
   const [askApplied, setAskApplied] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [askWhen, setAskWhen] = useState(false)
+  const [addDate, setAddDate] = useState<'interview' | null>(null)
   const asked = useRef(false)
 
   // Fetch only when the job changes. (Depending on onClose, a new function every parent render,
@@ -116,11 +121,23 @@ export function JobDetail({
       else if (res.reward?.xp_gained) sfx.claim()
     }
     if (status === 'applied') setAskApplied(false)
-    if (status === 'interviewing') setTab('interview')
+    if (status === 'interviewing') {
+      setTab('interview')
+      if (!job?.events.some((e) => e.kind === 'interview' && !e.done)) setAskWhen(true)
+    }
+    refreshJob()
     onChanged()
     if (status === 'hidden') onClose()
   }
+  const openDates = (adding: 'interview' | null = null) => {
+    setAddDate(adding)
+    setTab('notes')
+    setAskWhen(false)
+  }
 
+  const nextEvent = job?.events
+    .filter((e) => ['interview', 'followup', 'thanks'].includes(e.kind) && !e.done)
+    .sort((a, b) => parseUtc(a.at).getTime() - parseUtc(b.at).getTime())[0]
   const quietDays = job?.status_updated_at ? Math.floor((Date.now() - new Date(job.status_updated_at + (/[Z+]/.test(job.status_updated_at.slice(-6)) ? '' : 'Z')).getTime()) / 86400000) : null
   const waiting = job?.user_status === 'applied' || job?.user_status === 'interviewing'
   const refreshJob = () =>
@@ -184,8 +201,8 @@ export function JobDetail({
                 ))}
               </div>
               <div className="jd-step-extra">
-                <button className={`linkish ${job.user_status === 'closed' ? 'on' : ''}`} onClick={() => setStatus(job.user_status === 'closed' ? null : 'closed')}>
-                  {job.user_status === 'closed' ? 'Reopen' : 'Mark closed'}
+                <button className={`linkish ${job.user_status === 'closed' ? 'on' : ''}`} onClick={() => (job.user_status === 'closed' ? setStatus(null) : setClosing(true))}>
+                  {job.user_status === 'closed' ? 'Reopen' : 'Close it'}
                 </button>
                 <button className="linkish" onClick={() => setStatus('hidden')}>
                   Not for me
@@ -195,6 +212,31 @@ export function JobDetail({
                 </button>
               </div>
             </div>
+
+            {nextEvent && (
+              <button className="jd-next" onClick={() => openDates()}>
+                <Icon name={nextEvent.kind === 'interview' ? 'calendar' : 'bell'} size={15} />
+                <span>
+                  <b>{nextEvent.title}</b> · {nextEvent.kind === 'interview' ? whenWord(nextEvent.at) : whenWord(nextEvent.at, false)}
+                </span>
+              </button>
+            )}
+            {job.user_status === 'closed' && job.close_reason && (
+              <div className="faint small">Closed: {CLOSED_LABEL[job.close_reason]}.</div>
+            )}
+
+            {askWhen && (
+              <div className="jd-note">
+                <span>When is the interview? JobQuest will remind you the day before and an hour before.</span>
+                <span className="spacer" />
+                <button className="btn sm primary" onClick={() => openDates('interview')}>
+                  Add the date
+                </button>
+                <button className="btn sm ghost" onClick={() => setAskWhen(false)}>
+                  Not yet
+                </button>
+              </div>
+            )}
 
             {job.skip_reason && (
               <div className="jd-note">
@@ -248,13 +290,13 @@ export function JobDetail({
                   ['letter', 'Cover letter'],
                   ['interview', 'Interview'],
                   ['posting', 'Posting'],
-                  ['notes', 'Notes'],
+                  ['notes', 'Dates & notes'],
                 ] as [Tab, string][]
               ).map(([key, label]) => (
                 <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
                   {label}
                   {key === 'letter' && job.letter_count > 0 && <span className="tab-count">{job.letter_count}</span>}
-                  {key === 'notes' && job.notes && <span className="dot" />}
+                  {key === 'notes' && (job.notes || nextEvent) && <span className="dot" />}
                 </button>
               ))}
             </div>
@@ -368,8 +410,13 @@ export function JobDetail({
 
             {tab === 'notes' && (
               <section className="panel">
+                <JobTimeline key={addDate ?? 'none'} job={job} startAdding={addDate} onChanged={() => (refreshJob(), onChanged())} />
+              </section>
+            )}
+            {tab === 'notes' && (
+              <section className="panel">
                 <h3>Your notes</h3>
-                <textarea rows={6} value={notes} placeholder="Recruiter name, follow-up date, how it went…" onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (job.notes ?? '') && api.setNotes(job.id, notes).then(onChanged)} />
+                <textarea rows={6} value={notes} placeholder="Recruiter name, what they asked, anything worth remembering…" onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (job.notes ?? '') && api.setNotes(job.id, notes).then(onChanged)} />
                 <div className="row" style={{ marginTop: 6 }}>
                   <span className="faint small">Saved when you click away. Stays on this computer.</span>
                   <span className="spacer" />
@@ -379,9 +426,30 @@ export function JobDetail({
             )}
           </div>
         )}
+        {closing && job && (
+          <CloseFlow
+            job={job}
+            onDone={(closed) => {
+              setClosing(false)
+              if (closed) {
+                refreshJob()
+                onChanged()
+              }
+            }}
+          />
+        )}
       </aside>
     </div>
   )
+}
+
+const CLOSED_LABEL: Record<string, string> = {
+  rejected: 'they said no',
+  no_reply: 'never heard back',
+  withdrew: 'you withdrew',
+  filled: 'the job was filled or pulled',
+  declined: 'you turned down the offer',
+  other: 'something else',
 }
 
 export function Gauge({ label, value, cls, size = 64 }: { label: string; value: number | null; cls: string; size?: number }) {

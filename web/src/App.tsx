@@ -100,6 +100,7 @@ function Shell() {
       setVersion((v) => v + 1)
     }
     if (e.type === 'xp') refreshGame()
+    if (e.type === 'tracker') setVersion((v) => v + 1)
     if (e.type === 'profile') {
       refreshProfile()
       refreshStatus()
@@ -189,7 +190,7 @@ function Shell() {
         <div className={`page-wrap page-${page}`}>
           {/* Keyed by page: a crash on one page doesn't lock you out of the others. */}
           <ErrorBoundary key={page}>
-            {page === 'hub' && <Hub status={status} game={game} feed={feed} onOpenJob={setOpenJob} onGo={go} refreshGame={refreshGame} setGame={setGame} firstName={firstName} />}
+            {page === 'hub' && <Hub status={status} game={game} feed={feed} onOpenJob={setOpenJob} onGo={go} refreshGame={refreshGame} setGame={setGame} firstName={firstName} version={version} />}
             {page === 'hunt' && <Hunt feed={feed} status={status} skills={skills} drawerOpen={openJob != null} onOpenJob={setOpenJob} onChanged={onJobChanged} onGo={go} />}
             {page === 'loot' && <Loot feed={feed} onOpenJob={setOpenJob} version={version} />}
             {page === 'quests' && <QuestLog onOpenJob={setOpenJob} version={version} onChanged={onJobChanged} />}

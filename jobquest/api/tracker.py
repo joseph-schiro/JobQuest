@@ -1,0 +1,143 @@
+"""The application timeline: interviews, reminders, and closing a job kindly (services/tracker.py)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field
+
+from .. import settings
+from ..services import game, tracker
+
+router = APIRouter(prefix="/api/tracker", tags=["tracker"])
+
+
+@router.get("/agenda")
+def agenda() -> dict:
+    return tracker.agenda()
+
+
+@router.get("/jobs/{job_id}/events")
+def events(job_id: int) -> list[dict]:
+    return tracker.events_for(job_id)
+
+
+class InterviewBody(BaseModel):
+    at: datetime
+    kind: Literal["phone", "video", "onsite", "assessment", "other"] = "video"
+    with_whom: str = Field(default="", max_length=120)
+    note: str = Field(default="", max_length=4000)
+
+
+@router.post("/jobs/{job_id}/interview")
+def add_interview(job_id: int, body: InterviewBody) -> dict:
+    try:
+        return tracker.add_interview(job_id, body.at, body.kind, body.with_whom, body.note)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+class ReminderBody(BaseModel):
+    at: datetime
+    title: str = Field(default="", max_length=200)
+    kind: Literal["followup", "thanks"] = "followup"
+
+
+@router.post("/jobs/{job_id}/reminder")
+def add_reminder(job_id: int, body: ReminderBody) -> dict:
+    try:
+        return tracker.add_reminder(job_id, body.at, body.title, body.kind)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+class EventChange(BaseModel):
+    at: datetime | None = None
+    title: str | None = Field(default=None, max_length=200)
+    note: str | None = Field(default=None, max_length=4000)
+    detail: str | None = None
+    done: bool | None = None
+
+
+@router.patch("/events/{event_id}")
+def update_event(event_id: int, body: EventChange) -> dict:
+    try:
+        return tracker.update_event(event_id, body.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.delete("/events/{event_id}")
+def delete_event(event_id: int) -> dict:
+    tracker.delete_event(event_id)
+    return {"ok": True}
+
+
+class HowItWent(BaseModel):
+    feeling: Literal["great", "okay", "rough"]
+    note: str = Field(default="", max_length=4000)
+
+
+@router.post("/events/{event_id}/debrief")
+def debrief(event_id: int, body: HowItWent) -> dict:
+    """After an interview: how it felt, plus anything worth remembering. Marks it done and queues a thank-you."""
+    label = {"great": "Went well", "okay": "Went okay", "rough": "Was rough"}[body.feeling]
+    note = f"{label}." + (f" {body.note.strip()}" if body.note.strip() else "")
+    try:
+        event = tracker.update_event(event_id, {"done": True, "note": note})
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    reward = game.award("interview_logged", job_id=event["job_id"])
+    return {"event": event, "reward": reward}
+
+
+@router.get("/events/{event_id}/calendar")
+def calendar(event_id: int) -> Response:
+    try:
+        body, name = tracker.ics(event_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return Response(body, media_type="text/calendar", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class CloseBody(BaseModel):
+    reason: Literal["rejected", "no_reply", "withdrew", "filled", "declined", "other"]
+    note: str = Field(default="", max_length=4000)
+
+
+@router.post("/jobs/{job_id}/close")
+def close(job_id: int, body: CloseBody) -> dict:
+    try:
+        return tracker.close(job_id, body.reason, body.note)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/jobs/{job_id}/keep-waiting")
+def keep_waiting(job_id: int) -> dict:
+    try:
+        return tracker.keep_waiting(job_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+class ReflectBody(BaseModel):
+    text: str = Field(max_length=4000)
+
+
+@router.post("/jobs/{job_id}/reflect")
+def reflect(job_id: int, body: ReflectBody) -> dict:
+    tracker.reflect(job_id, body.text)
+    return {"ok": True}
+
+
+class PlanBody(BaseModel):
+    plan: str = Field(max_length=1000)
+
+
+@router.put("/setback-plan")
+def setback_plan(body: PlanBody) -> dict:
+    settings.update({"setback_plan": body.plan.strip()})
+    return {"plan": body.plan.strip()}
