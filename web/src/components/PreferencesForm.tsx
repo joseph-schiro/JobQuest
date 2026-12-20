@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { Analysis, Preferences } from '../api'
+import { useEffect, useState } from 'react'
+import { api, type Analysis, type PayRange, type Preferences } from '../api'
 import { TagInput, ToggleChips } from './TagInput'
 
 const WORK_MODES = [
@@ -96,6 +96,7 @@ export function PreferencesForm({
               placeholder="e.g. 85000"
               onChange={(e) => set('min_salary', e.target.value ? Number(e.target.value) : null)}
             />
+            <PayHint />
           </label>
         </div>
         {onsite && (
@@ -150,5 +151,20 @@ export function PreferencesForm({
         </button>
       </div>
     </form>
+  )
+}
+
+/** Typical pay among the jobs JobQuest found that fit you, so the minimum isn't a guess. */
+function PayHint() {
+  const [range, setRange] = useState<PayRange | null>(null)
+  useEffect(() => {
+    api.payRange().then((r) => setRange(r.range)).catch(() => undefined)
+  }, [])
+  if (!range) return null
+  const k = (n: number) => `$${Math.round(n / 1000)}k`
+  return (
+    <span className="hint pay-hint">
+      Jobs like yours typically pay {k(range.low)} to {k(range.high)} a year (the middle half of {range.count} listings JobQuest has seen with pay).
+    </span>
   )
 }

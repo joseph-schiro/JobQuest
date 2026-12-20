@@ -176,6 +176,14 @@ def apply_email(body: EmailApply) -> dict:
         raise HTTPException(404, str(exc)) from exc
 
 
+@router.get("/pay")
+def pay() -> dict:
+    """Typical pay among jobs that fit you (the middle half), once enough of them list pay."""
+    from ..services import insights
+
+    return {"range": insights.pay_range()}
+
+
 @router.get("/numbers")
 def numbers() -> dict:
     """What's getting replies: rates by source, fit and tailoring, from the user's own applications."""

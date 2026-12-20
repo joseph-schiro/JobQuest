@@ -108,3 +108,55 @@ def _note(total: int, apps: list[dict]) -> str:
     if replied == 0:
         return "No replies yet. That's common, and it's about timing and volume more than about you. Tailoring for great-fit jobs tends to help most."
     return "Replies are what the market sends back, not a grade on you. Lean into whatever's working best below."
+
+
+# ----- pay for jobs like yours -----
+
+MIN_LISTINGS = 8  # fewer listings with pay than this: no range (it would mislead)
+
+
+def annual(value: float | None) -> float | None:
+    """Listings mix hourly, monthly and yearly pay without saying which. Small numbers are hourly, middling ones
+    monthly; anything that still lands outside a plausible yearly salary is left out."""
+    if not value or value <= 0:
+        return None
+    yearly = value * 2080 if value < 200 else value * 12 if value < 15_000 else value
+    return yearly if 20_000 <= yearly <= 600_000 else None
+
+
+def _job_pay(job: Job) -> float | None:
+    pay = ((job.brief or {}).get("pay") or {}) if isinstance(job.brief, dict) else {}
+    currency = (pay.get("currency") or "USD").upper()
+    if currency not in ("USD", "", "US$", "$"):
+        return None
+    lo, hi = annual(job.salary_min), annual(job.salary_max)
+    if lo and hi:
+        return (lo + hi) / 2 if hi >= lo else None
+    return lo or hi
+
+
+def pay_range() -> dict | None:
+    """The middle half of pay among jobs like yours (a fit score of 55%+, or a strong match on your skills and roles
+    before the AI looked), once enough of them list pay."""
+    with session_scope() as s:
+        like_yours = (Job.match_score >= 55) | (Job.prefilter_score >= 40)
+        jobs = list(s.scalars(select(Job).where(like_yours, Job.stage != "duplicate", (Job.salary_min.isnot(None)) | (Job.salary_max.isnot(None)))))
+        values = sorted(v for v in (_job_pay(j) for j in jobs) if v)
+    if len(values) < MIN_LISTINGS:
+        return None
+
+    def at(q: float) -> int:
+        return int(round(values[min(len(values) - 1, int(q * (len(values) - 1) + 0.5))] / 1000) * 1000)
+
+    return {"count": len(values), "low": at(0.25), "median": at(0.5), "high": at(0.75)}
+
+
+def compare_pay(job: Job, rng: dict | None) -> dict | None:
+    """Where one job's listed pay sits against the range: below, typical or above."""
+    if rng is None:
+        return None
+    pay = _job_pay(job)
+    if pay is None:
+        return None
+    where = "below" if pay < rng["low"] else "above" if pay > rng["high"] else "typical"
+    return {"where": where, "pay": int(round(pay / 1000) * 1000), **rng}

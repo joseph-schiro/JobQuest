@@ -14,7 +14,7 @@ from ..db import session_scope
 from ..llm.priority import priority
 from ..models import Job, Profile, XPEvent
 from ..services import brief as briefs
-from ..services import followup, forge, game, ghost, interview, letters, manual, people, tracker
+from ..services import followup, forge, game, ghost, insights, interview, letters, manual, people, tracker
 from ..services.scanner import rarity, scanner
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -236,6 +236,7 @@ def get_job(job_id: int) -> dict:
         data["events"] = tracker.events_for(job.id)
         data["ghost"] = ghost.assess(job)
         data["people"] = people.at_company(job.company)
+        data["pay_compare"] = insights.compare_pay(job, insights.pay_range())
         data["tailored"] = s.scalar(select(forge.TailoredResume.id).where(forge.TailoredResume.job_id == job.id)) is not None
         profile = s.get(Profile, 1)
         analysis = (profile.analysis if profile else None) or {}

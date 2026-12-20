@@ -345,6 +345,12 @@ export function JobDetail({
                     </div>
                   </section>
                 )}
+                {job.pay_compare && (
+                  <p className={`jd-pay small ${job.pay_compare.where}`}>
+                    Pay: {job.pay_compare.where === 'typical' ? 'about typical' : job.pay_compare.where === 'above' ? 'above typical' : 'below typical'} for jobs like yours
+                    (most pay ${Math.round(job.pay_compare.low / 1000)}k to ${Math.round(job.pay_compare.high / 1000)}k).
+                  </p>
+                )}
                 <JobBrief brief={job.brief} checks={job.brief_checks} skills={skills} reading={reading} flags={(l?.signals ?? []).filter((s) => s.status === 'bad').map((s) => `${s.label}: ${s.detail}`)} />
                 {briefError && <div className="faint small">The AI summary isn’t available right now ({briefError}). Showing the quick version.</div>}
 
