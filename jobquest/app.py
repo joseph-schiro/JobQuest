@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, settings
-from .api import builder, desktop, jobs, letters, ollama, profile, realm, scout, squire, system, tracker
+from .api import builder, desktop, jobs, letters, ollama, people, profile, realm, scout, squire, system, tracker
 from .db import init_db
 from .events import bus
 from .services import letters as letter_service
@@ -59,7 +59,7 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     for router in (system.router, profile.router, jobs.router, letters.router, ollama.router, desktop.router, realm.router, squire.router,
-                   scout.router, builder.router, tracker.router):
+                   scout.router, builder.router, tracker.router, people.router):
         app.include_router(router)
 
     assets = config.STATIC_DIR / "assets"

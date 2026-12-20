@@ -331,6 +331,21 @@ export type Numbers = {
   tailoring: { tailored: Rate; plain: Rate } | null
   note: string
 }
+export type Person = {
+  id: number
+  name: string
+  company: string
+  role: string
+  how: 'friend' | 'coworker' | 'school' | 'recruiter' | 'met' | 'other'
+  how_label: string
+  email: string
+  link: string
+  notes: string
+  last_contact: string | null
+  next_contact: string | null
+}
+export type PersonAsk = 'referral' | 'intro' | 'checkin' | 'thanks'
+type PersonFields = Pick<Person, 'name' | 'company' | 'role' | 'how' | 'email' | 'link' | 'notes'> & { next_contact?: string | null }
 export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
@@ -341,6 +356,7 @@ export type Agenda = {
   items: AgendaItem[]
   quiet: { job_id: number; job_title: string; job_company: string; days: number }[]
   past_interviews: AgendaItem[]
+  people: Person[]
 }
 export type Care = {
   reason: CloseReason
@@ -357,6 +373,7 @@ export type Care = {
 export type LegitSignal = { key: string; label: string; points: number; status: 'good' | 'bad' | 'neutral'; detail: string }
 export type JobDetail = JobCard & {
   events: JobEvent[]
+  people: Person[]
   tailored: boolean
   description: string
   apply_url: string | null
@@ -728,6 +745,15 @@ export const api = {
     request<{ event: JobEvent; reward: Reward }>('POST', `/api/tracker/events/${id}/debrief`, { feeling, note }),
   calendarUrl: (id: number) => `/api/tracker/events/${id}/calendar`,
   closeJob: (jobId: number, reason: CloseReason, note = '') => request<{ reward: Reward; care: Care }>('POST', `/api/tracker/jobs/${jobId}/close`, { reason, note }),
+  people: () => request<Person[]>('GET', '/api/people'),
+  peopleAt: (company: string) => request<Person[]>('GET', `/api/people/at?company=${encodeURIComponent(company)}`),
+  addPerson: (p: PersonFields) => request<Person>('POST', '/api/people', p),
+  updatePerson: (id: number, p: PersonFields) => request<Person>('PUT', `/api/people/${id}`, p),
+  deletePerson: (id: number) => request<{ ok: boolean }>('DELETE', `/api/people/${id}`),
+  personContacted: (id: number, checkBackDays: number | null) =>
+    request<{ person: Person; reward: Reward }>('POST', `/api/people/${id}/contacted`, { check_back_days: checkBackDays }),
+  draftToPerson: (id: number, ask: PersonAsk, jobId?: number) =>
+    request<{ subject: string; body: string; ai: boolean }>('POST', `/api/people/${id}/draft`, { ask, job_id: jobId ?? null }),
   numbers: () => request<Numbers>('GET', '/api/tracker/numbers'),
   readEmail: (text: string) => request<EmailRead>('POST', '/api/tracker/email/read', { text }),
   applyEmail: (body: { job_id: number; kind: Exclude<EmailKind, 'rejection'>; summary: string; interview_at?: string | null; interview_kind?: string; with_whom?: string; to_do?: string }) =>

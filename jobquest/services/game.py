@@ -46,6 +46,7 @@ XP_TABLE: dict[str, int] = {
     "rejection_logged": 25,  # a real answer: facing it counts
     "loop_closed": 10,  # closed a quiet or finished application
     "interview_logged": 10,  # wrote down how an interview went
+    "reached_out": 15,  # messaged someone you know
     "status_interviewing": 150,
     "status_offer": 500,
     "quest_complete": 0,  # amount varies per quest
@@ -66,6 +67,7 @@ DAILY_CAPS: dict[str, int] = {
     "boss_call": 2,
     "resume_built": 1,
     "scout_taught": 1,
+    "reached_out": 3,
 }
 # Rewarded once per job, ever: un-saving and re-saving (or undo in the Hunt) can't farm XP.
 ONCE_PER_JOB = {"job_saved", "job_applied", "status_interviewing", "status_offer", "hunt_decision", "boss_defeated", "followup_sent", "resume_forged",
@@ -169,6 +171,7 @@ ACHIEVEMENTS = [
     AchievementDef("fresh_ink", "Fresh Ink", "Build or update your resume with Mossworth", "🐸"),
     AchievementDef("good_dog", "Good Dog", "Teach Bramble what to skip", "🐕"),
     AchievementDef("still_standing", "Still Standing", "Log a rejection, and keep going", "🌱"),
+    AchievementDef("well_connected", "Well Connected", "Reach out to 3 people you know", "📇"),
     AchievementDef("closure", "Closure", "Close 5 applications that ran their course", "📪"),
 ]
 
@@ -416,6 +419,7 @@ def _check_achievements(s, state: GameState, kind: str) -> list[dict]:  # type: 
         "fresh_ink": lambda: _count(s, "resume_built") >= 1,
         "good_dog": lambda: _count(s, "scout_taught") >= 1,
         "still_standing": lambda: _count(s, "rejection_logged") >= 1,
+        "well_connected": lambda: _count(s, "reached_out") >= 3,
         "closure": lambda: _count(s, "rejection_logged") + _count(s, "loop_closed") >= 5,
         "weekly_goal": lambda: (
             s.scalar(
@@ -554,6 +558,7 @@ RECAP_WORDS: list[tuple[str, str, str]] = [
     ("job_viewed", "read a job posting", "read {n} job postings"),
     ("scout_taught", "taught Bramble what to skip", "taught Bramble what to skip"),
     ("path_step", "took a step on your path", "took {n} steps on your path"),
+    ("reached_out", "reached out to someone you know", "reached out to {n} people you know"),
 ]
 
 

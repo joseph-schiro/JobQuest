@@ -413,7 +413,9 @@ def agenda(days: int = 14) -> dict:
             job = s.get(Job, e.job_id)
             if job is not None and job.user_status not in ("closed", "hidden"):
                 how_did_it_go.append({**as_dict(e), "job_title": job.title, "job_company": job.company})
-    return {"items": items, "quiet": sorted(quiet, key=lambda q: -q["days"])[:5], "past_interviews": how_did_it_go[:5]}
+    from .people import due as people_due
+
+    return {"items": items, "quiet": sorted(quiet, key=lambda q: -q["days"])[:5], "past_interviews": how_did_it_go[:5], "people": people_due()[:5]}
 
 
 def keep_waiting(job_id: int) -> dict:

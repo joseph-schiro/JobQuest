@@ -1,0 +1,15 @@
+/* People you know */
+.people { display: flex; flex-direction: column; gap: 10px; }
+.ppl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ppl-list li { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid var(--border); }
+.ppl-list li:first-child { border-top: 0; }
+.ppl-avatar { flex: none; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; color: var(--accent); background: var(--soft, var(--panel-3)); }
+.ppl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ppl-text strong { font-weight: 600; }
+.ppl-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.jd-know { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--info-border, var(--border)); background: var(--info-bg, var(--panel-3)); color: var(--info-text, var(--text)); }
+.cu-who { font-weight: 600; }
+@media (max-width: 560px) {
+  .ppl-list li { flex-wrap: wrap; }
+  .ppl-actions { width: 100%; padding-left: 44px; justify-content: flex-start; }
+}

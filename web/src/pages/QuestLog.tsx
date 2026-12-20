@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
 import { Numbers } from '../components/Numbers'
 import { PasteEmail } from '../components/PasteEmail'
+import { PeopleSection } from '../components/People'
 import { CloseFlow } from '../components/Timeline'
 import { dayDiff, parseUtc, whenWord } from '../components/when'
 
@@ -113,6 +114,15 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
           }}
         />
       )}
+
+      <details className="more">
+        <summary>
+          People you know <Icon name="chevron" size={16} />
+        </summary>
+        <div className="panel" style={{ marginTop: 8 }}>
+          <PeopleSection />
+        </div>
+      </details>
 
       {journey && (
         <details className="more">

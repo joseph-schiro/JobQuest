@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { api, type Agenda, type AgendaItem } from '../api'
+import { api, type Agenda, type AgendaItem, type Person } from '../api'
 import { useServerEvents } from '../events'
 import { sfx } from '../game/sfx'
 import { Icon } from './Icon'
+import { PersonMessage } from './People'
 import { CloseFlow, DebriefDialog } from './Timeline'
 import { useToast } from './Toasts'
 import { dayDiff, dayPhrase, inDays, parseUtc, whenWord } from './when'
@@ -16,6 +17,7 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
   const [debrief, setDebrief] = useState<AgendaItem | null>(null)
   const [closing, setClosing] = useState<{ id: number; title: string; company: string } | null>(null)
   const [tick, setTick] = useState(0)
+  const [writing, setWriting] = useState<Person | null>(null)
 
   useEffect(() => {
     api.agenda().then(setAgenda).catch(() => undefined)
@@ -26,8 +28,8 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
   const refresh = () => setTick((t) => t + 1)
 
   if (!agenda) return null
-  const { items, quiet, past_interviews: past } = agenda
-  if (!items.length && !quiet.length && !past.length) return null
+  const { items, quiet, past_interviews: past, people } = agenda
+  if (!items.length && !quiet.length && !past.length && !people.length) return null
 
   return (
     <section className="panel coming-up">
@@ -94,6 +96,23 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
             </li>
           )
         })}
+        {people.map((p) => (
+          <li key={`ppl${p.id}`}>
+            <Icon name="users" size={18} />
+            <div className="cu-text">
+              <span className="cu-who">Check in with {p.name}</span>
+              <span className="cu-when">{[p.role, p.company].filter(Boolean).join(' at ') || p.how_label}</span>
+            </div>
+            <div className="cu-actions">
+              <button className="btn sm" onClick={() => setWriting(p)}>
+                Write
+              </button>
+              <button className="btn sm ghost" onClick={() => api.personContacted(p.id, null).then(refresh)}>
+                <Icon name="check" size={14} /> Done
+              </button>
+            </div>
+          </li>
+        ))}
         {quiet.map((q) => (
           <li key={`q${q.job_id}`}>
             <Icon name="mail" size={18} />
@@ -121,6 +140,7 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
           </li>
         ))}
       </ul>
+      {writing && <PersonMessage person={writing} onDone={() => (setWriting(null), refresh())} />}
       {debrief && <DebriefDialog event={debrief} onDone={() => (setDebrief(null), refresh())} />}
       {closing && <CloseFlow job={closing} initialReason="no_reply" onDone={() => (setClosing(null), refresh())} />}
     </section>

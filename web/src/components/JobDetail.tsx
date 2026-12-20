@@ -9,6 +9,7 @@ import { Forge } from './Forge'
 import { Icon } from './Icon'
 import { Raven } from './Raven'
 import { ScoutSprite } from './Scout'
+import { PeopleSection, PersonMessage } from './People'
 import { CloseFlow, JobTimeline } from './Timeline'
 import { parseUtc, whenWord } from './when'
 import { useToast } from './Toasts'
@@ -54,6 +55,7 @@ export function JobDetail({
   const [closing, setClosing] = useState(false)
   const [askWhen, setAskWhen] = useState(false)
   const [addDate, setAddDate] = useState<'interview' | null>(null)
+  const [writeTo, setWriteTo] = useState<Detail['people'][number] | null>(null)
   const asked = useRef(false)
 
   // Fetch only when the job changes. (Depending on onClose, a new function every parent render,
@@ -223,6 +225,18 @@ export function JobDetail({
             )}
             {job.user_status === 'closed' && job.close_reason && (
               <div className="faint small">Closed: {CLOSED_LABEL[job.close_reason]}.</div>
+            )}
+
+            {job.people.length > 0 && (job.user_status === 'saved' || job.user_status == null) && (
+              <div className="jd-know">
+                <span>
+                  You know <b>{job.people.map((p) => p.name).join(', ')}</b> at {job.company}. A referral is often the fastest way in.
+                </span>
+                <span className="spacer" />
+                <button className="btn sm" onClick={() => setWriteTo(job.people[0])}>
+                  <Icon name="mail" size={14} /> Write to {job.people[0].name.split(' ')[0]}
+                </button>
+              </div>
             )}
 
             {job.ghost && !['applied', 'interviewing', 'offer', 'closed'].includes(job.user_status ?? '') && (
@@ -433,6 +447,11 @@ export function JobDetail({
             )}
             {tab === 'notes' && (
               <section className="panel">
+                <PeopleSection company={job.company} job={job} />
+              </section>
+            )}
+            {tab === 'notes' && (
+              <section className="panel">
                 <h3>Your notes</h3>
                 <textarea rows={6} value={notes} placeholder="Recruiter name, what they asked, anything worth remembering…" onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (job.notes ?? '') && api.setNotes(job.id, notes).then(onChanged)} />
                 <div className="row" style={{ marginTop: 6 }}>
@@ -444,6 +463,7 @@ export function JobDetail({
             )}
           </div>
         )}
+        {writeTo && job && <PersonMessage person={writeTo} job={job} onDone={() => (setWriteTo(null), refreshJob())} />}
         {closing && job && (
           <CloseFlow
             job={job}
