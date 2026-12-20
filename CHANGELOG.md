@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.9.0: Meet Bramble and Mossworth
+
+### Tell your job scout what's off
+- **Bramble**, a tracker hound, does the searching now (he's in the sidebar corner while he's out
+  looking). When New jobs brings back the wrong kind of job, **tell him in plain words**: "some of
+  these want too much experience, or COBOL. I don't want that." He turns it into a short list of
+  changes and changes nothing until you say yes (untick any you don't want).
+- **He remembers.** Skills, words in the title, companies or levels to skip, and "no more than N years
+  of experience asked" are checked in code on every search. Matching jobs leave New jobs right away
+  and show under Matches → Screened out with the reason, and the fit check is told too. Forget a rule
+  and those jobs come back.
+- He can change your preferences too (pay, places, work modes, roles) and your path: "I'd like to move
+  toward data analytics" has Mumblewick map a new path.
+- "Tell Bramble" is on New jobs and Matches, after you pass on a job, in every job's details, and in
+  Profile → Job preferences. Without an AI he still understands simple requests ("no COBOL", "nothing
+  over 5 years"), and you can add a rule by hand.
+
+### Build or update your resume with Mossworth
+- **No resume, or an old one?** Mossworth, a frog scribe, asks easy questions one at a time (your
+  jobs, what you did, school, skills) and writes the resume as you talk, live on the page beside the
+  chat. One follow-up question per job draws out a detail that makes it stronger.
+- **Talk or type.** *Call Mossworth* turns it into a voice call: he asks out loud, with captions and a
+  lip-synced frog, and listens (your browser's own speech service, as with the interview call).
+- **Only your words.** A bullet with a number or a tool you never mentioned is held back (shown, off,
+  with why). Skills he only guessed are offered, not ticked. Click any line to change it.
+- **An old resume** is read in seconds: your jobs and bullets are copied exactly, then he asks what's
+  changed (still there? a new job since?) and can tidy your bullet points without adding anything.
+- Download a clean Word file, or make it your JobQuest resume (the Forge can then tailor it in place
+  for each job). Find him on setup's resume step and in Profile.
+
+### Smaller things
+- Bramble's chat and the resume builder pause background AI work while they're open, so answers come
+  quickly.
+- Setup's progress bar uses plain words (no more "Oracle" or "Character").
+- Reading a text or PDF resume: an email address on its own line under your name no longer gets joined
+  to the line above.
+- New achievements: *Fresh Ink* and *Good Dog*.
+
 ## 0.8.0: Calm and in control
 
 ### You decide how hard the AI works

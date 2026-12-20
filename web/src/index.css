@@ -212,7 +212,7 @@ details.more > summary:hover { color: var(--text); }
 .chip.toggle { cursor: pointer; user-select: none; }
 .chip.toggle.on { background: rgba(139, 92, 246, 0.25); border-color: var(--accent); }
 
-input[type='text'], input[type='number'], input[type='password'], input[type='url'], select, textarea {
+input[type='text'], input[type='number'], input[type='password'], input[type='url'], input[type='email'], input[type='tel'], select, textarea {
   width: 100%; background: var(--well); border: var(--border-w) solid var(--border); color: var(--text);
   border-radius: 10px; padding: 9px 12px; font: inherit;
 }

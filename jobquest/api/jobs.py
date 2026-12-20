@@ -394,15 +394,17 @@ async def interview_call_ask(job_id: int, body: CallQuestionBody) -> dict:
 
 class CallHoldBody(BaseModel):
     seconds: int = Field(default=90, ge=0, le=180)
+    warm: bool = True  # also load the model now (a call or the resume builder); a quick chat only holds
 
 
 @router.post("/interview/call/hold")
 async def interview_call_hold(body: CallHoldBody) -> dict:
-    """Pause background AI work while a mock call is ringing or live (the page renews this every minute)."""
+    """Pause background AI work while someone is in a live session: a mock call, the resume builder or a chat with
+    Bramble (the page renews this every minute)."""
     if body.seconds:
         starting = not priority.held()
         priority.hold(body.seconds)
-        provider = llm.get_provider("interactive") if starting else None
+        provider = llm.get_provider("interactive") if starting and body.warm else None
         if provider is not None:
             _warming.add(task := asyncio.create_task(provider.warm()))  # load the model while the phone rings
             task.add_done_callback(_warming.discard)

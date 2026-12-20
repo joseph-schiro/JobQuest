@@ -72,3 +72,5 @@
 .path-teaser { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
 .top-skills h4 { margin: 0 0 8px; font-family: var(--body); font-size: 0.76rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
 .sheet-full { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.build-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.build-row > div { min-width: 200px; flex: 1; }

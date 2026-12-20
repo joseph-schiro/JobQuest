@@ -1,0 +1,44 @@
+.frog-svg, .frog-scene { display: block; overflow: visible; }
+.frog-svg { flex-shrink: 0; }
+.frog-scene { width: 100%; height: 100%; }
+.frog-svg g, .frog-svg path, .frog-svg circle, .frog-svg ellipse, .frog-svg rect,
+.frog-scene g, .frog-scene path, .frog-scene circle, .frog-scene ellipse, .frog-scene rect { transform-box: fill-box; }
+
+.fg-body { transform-origin: 50% 100%; animation: fg-breathe 4.4s ease-in-out infinite; }
+.fg-head { transform-origin: 50% 100%; transition: transform 0.35s ease; }
+.fg-throat { transform-origin: 50% 0%; animation: fg-throat 4.4s ease-in-out infinite; }
+.fg-lids path { transform-origin: 50% 100%; transform: scaleY(0); animation: fg-blink 6s infinite; }
+.fg-pupils { transition: transform 0.3s ease; }
+.fg-quill { transform-origin: 0% 100%; }
+.fg-ink { stroke-dasharray: 30; stroke-dashoffset: 30; }
+.fg-sparkle path { opacity: 0; transform-origin: 50% 50%; }
+
+/* the mouth follows --mouth (0..1), set from the speech */
+.fg-mouth-open { transform-origin: 50% 0%; transform: scaleY(calc(0.02 + var(--mouth, 0) * 0.98)); transition: transform 0.07s linear; }
+.fg-tongue { transform-origin: 50% 100%; opacity: calc(var(--mouth, 0) * 1.4); transition: opacity 0.07s linear; }
+.fg-smile { opacity: calc(1 - var(--mouth, 0) * 1.8); transition: opacity 0.07s linear; }
+
+.fg-talking .fg-head { animation: fg-talk 2.6s ease-in-out infinite; }
+.fg-listening .fg-head { transform: rotate(-6deg); }
+.fg-listening .fg-pupils { transform: translate(-1.5px, 1px); }
+.fg-writing .fg-pupils { transform: translate(-3px, 3px); }
+.fg-writing .fg-head { transform: rotate(4deg) translateY(1px); }
+.fg-writing .fg-quill { animation: fg-scribble 0.5s ease-in-out infinite; }
+.fg-writing .fg-ink { animation: fg-ink 1.6s linear infinite; }
+.fg-happy .fg-body, .fg-happy .fg-head { animation: fg-hop 0.75s ease-out; }
+.fg-happy .fg-sparkle path { animation: fg-sparkle 1.1s ease-out; }
+.fg-happy .fg-sparkle path:nth-child(2) { animation-delay: 0.15s; }
+
+@keyframes fg-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012, 0.99); } }
+@keyframes fg-throat { 0%, 70%, 100% { transform: scaleY(1); } 80% { transform: scaleY(1.6); } }
+@keyframes fg-blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
+@keyframes fg-talk { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 65% { transform: rotate(1.5deg); } }
+@keyframes fg-scribble { 0%, 100% { transform: rotate(0) translate(0, 0); } 50% { transform: rotate(-8deg) translate(-2px, 1px); } }
+@keyframes fg-ink { 0% { stroke-dashoffset: 30; } 70%, 100% { stroke-dashoffset: 0; } }
+@keyframes fg-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-8px); } 70% { transform: translateY(1px); } }
+@keyframes fg-sparkle { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(0.6) rotate(40deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .frog-svg *, .frog-scene * { animation: none !important; }
+}
+:root.calm .frog-svg .fg-body, :root.calm .frog-svg .fg-throat, :root.calm .frog-scene .fg-body, :root.calm .frog-scene .fg-throat { animation: none !important; }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { PowerIntro } from '../components/Power'
 import { api, type Preferences, type Profile } from '../api'
+import { ResumeBuilder } from '../builder/ResumeBuilder'
+import { FrogSprite } from '../builder/Frog'
 import { AIWizard } from '../components/wizard/AIWizard'
 import { CharacterSheet } from '../components/CharacterSheet'
 import { PreferencesForm } from '../components/PreferencesForm'
@@ -151,7 +153,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
 
 function Steps({ step }: { step: Step }) {
   const order: Step[] = ['welcome', 'ai', 'resume', 'analyzing', 'reveal', 'prefs']
-  const labels = ['Welcome', 'Oracle', 'Resume', 'Analysis', 'Character', 'Preferences']
+  const labels = ['Welcome', 'Your AI', 'Resume', 'Reading', 'About you', 'Preferences']
   const idx = order.indexOf(step)
   return (
     <ol className="steps">
@@ -168,6 +170,7 @@ function ResumeUpload({ profile, onUploaded, onBack }: { profile: Profile; onUpl
   const [drag, setDrag] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [building, setBuilding] = useState<'new' | 'continue' | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
   const upload = async (file: File | undefined) => {
@@ -207,9 +210,20 @@ function ResumeUpload({ profile, onUploaded, onBack }: { profile: Profile; onUpl
         <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={(e) => upload(e.target.files?.[0])} />
       </div>
       {error && <div className="error-box" style={{ marginTop: 12 }}>{error}</div>}
+      <div className="build-offer">
+        <FrogSprite size={58} />
+        <div>
+          <strong>No resume, or an old one?</strong>
+          <p className="muted small">Mossworth the frog asks a few easy questions and writes one with you. You can talk or type.</p>
+        </div>
+        <button className="btn" onClick={() => setBuilding('continue')}>
+          Build one with Mossworth
+        </button>
+      </div>
       <div className="row" style={{ marginTop: 18 }}>
         <button className="btn ghost" onClick={onBack}>← Back</button>
       </div>
+      {building && <ResumeBuilder start={building} onClose={() => setBuilding(null)} onUsed={onUploaded} />}
     </section>
   )
 }

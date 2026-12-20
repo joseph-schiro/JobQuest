@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type GameSummary, type Profile } from '../api'
+import { ResumeBuilder } from '../builder/ResumeBuilder'
+import { FrogSprite } from '../builder/Frog'
 import { CharacterSheet } from '../components/CharacterSheet'
 import { classIcon } from '../components/Hud'
 import { Icon } from '../components/Icon'
 import { PathPanel } from '../components/PathPanel'
 import { PreferencesForm } from '../components/PreferencesForm'
+import { ScoutSprite } from '../components/Scout'
 import { useToast } from '../components/Toasts'
+import { openScout, SCOUT_NAME } from '../game/scout'
 import { sfx } from '../game/sfx'
 import { AVATARS } from './Tavern'
 
@@ -14,7 +18,12 @@ type Tab = 'sheet' | 'path' | 'prefs'
 /** Profile: what JobQuest knows about you, where you want to go, and what you're looking for. */
 export function Character({ profile, avatar, onChanged, onSettings, game }: { profile: Profile; game: GameSummary | null; avatar: string; theme: string; onChanged: () => void; onSettings: () => void }) {
   const [tab, setTab] = useState<Tab>(() => (window.location.hash === '#path' ? 'path' : 'sheet'))
+  const [building, setBuilding] = useState<'new' | 'update' | 'continue' | null>(null)
+  const [draftWaiting, setDraftWaiting] = useState(false)
   const toast = useToast()
+  useEffect(() => {
+    api.builder().then((r) => setDraftWaiting(!!r.draft)).catch(() => undefined)
+  }, [building])
 
   const upload = async (file?: File) => {
     if (!file) return
@@ -79,6 +88,33 @@ export function Character({ profile, avatar, onChanged, onSettings, game }: { pr
               Read it again
             </button>
           </section>
+          <section className="panel build-row">
+            <FrogSprite size={44} />
+            <div>
+              <strong>{draftWaiting ? 'Your resume with Mossworth is waiting' : profile.has_resume ? 'Resume out of date?' : 'No resume yet?'}</strong>
+              <div className="faint small">
+                {draftWaiting
+                  ? 'Pick up where you left off.'
+                  : profile.has_resume
+                    ? 'Mossworth the frog reads it, asks what’s changed, and updates it with you.'
+                    : 'Mossworth the frog asks a few easy questions and writes one with you.'}
+              </div>
+            </div>
+            <span className="spacer" />
+            <button className="btn sm" onClick={() => setBuilding(draftWaiting ? 'continue' : profile.has_resume ? 'update' : 'new')}>
+              {draftWaiting ? 'Continue' : profile.has_resume ? 'Update it with Mossworth' : 'Build one with Mossworth'}
+            </button>
+          </section>
+          {building && (
+            <ResumeBuilder
+              start={building}
+              onClose={() => setBuilding(null)}
+              onUsed={() => {
+                toast('Resume saved', 'JobQuest is reading your new resume now.')
+                onChanged()
+              }}
+            />
+          )}
 
           {profile.analysis && (
             <>
@@ -129,6 +165,7 @@ export function Character({ profile, avatar, onChanged, onSettings, game }: { pr
         </>
       )}
 
+      {tab === 'prefs' && profile.preferences && <ScoutRemembers />}
       {tab === 'prefs' && profile.preferences && (
         <PreferencesForm
           initial={profile.preferences}
@@ -142,5 +179,30 @@ export function Character({ profile, avatar, onChanged, onSettings, game }: { pr
         />
       )}
     </div>
+  )
+}
+
+/** What Bramble, the job scout, has been told to skip: managed in his chat, pointed to from the preferences. */
+function ScoutRemembers() {
+  const [count, setCount] = useState<number | null>(null)
+  useEffect(() => {
+    api.scout().then((s) => setCount(s.lessons.length)).catch(() => undefined)
+  }, [])
+  return (
+    <section className="panel build-row">
+      <ScoutSprite size={44} />
+      <div>
+        <strong>{count ? `${SCOUT_NAME} remembers ${count} thing${count === 1 ? '' : 's'} to skip` : `Easier: just tell ${SCOUT_NAME}`}</strong>
+        <div className="faint small">
+          {count
+            ? 'Things you told your job scout, like skills you don’t want or too many years asked. They apply on top of these settings.'
+            : 'Your job scout understands plain words, like “no COBOL” or “too much experience”, and remembers them.'}
+        </div>
+      </div>
+      <span className="spacer" />
+      <button className="btn sm" onClick={() => openScout()}>
+        Talk to {SCOUT_NAME}
+      </button>
+    </section>
   )
 }

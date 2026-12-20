@@ -77,7 +77,9 @@ export function ScoutSprite({ mood = 'idle', size = 48, title }: { mood?: ScoutM
       </g>
       <g className="sc-think">
         <circle cx="96" cy="22" r="11" fill="#fff" stroke="#c9ced6" strokeWidth="1.2" />
-        <text x="96" y="27" textAnchor="middle" fontSize="15" fontWeight="700" fill="#5a6575" fontFamily="system-ui, sans-serif">?</text>
+        <text x="96" y="27" textAnchor="middle" fontSize="15" fontWeight="700" fill="#5a6575" fontFamily="system-ui, sans-serif">
+          ?
+        </text>
       </g>
       <g className="sc-sparkle" fill="#f2c14e">
         <path d="M22 30 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
@@ -120,6 +122,7 @@ export function ScoutPanel() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [cheer, setCheer] = useState(false)
+  const [view, setView] = useState<'chat' | 'memory'>('chat')
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
@@ -127,6 +130,7 @@ export function ScoutPanel() {
   useEffect(() => {
     return onOpenScout((r) => {
       setOpen(true)
+      setView('chat')
       setJob(r.job ?? null)
       if (r.text) setText(r.text)
       setError(null)
@@ -139,12 +143,22 @@ export function ScoutPanel() {
     const t = window.setTimeout(() => input.current?.focus(), 120)
     return () => window.clearTimeout(t)
   }, [open, refresh])
+  // While the chat is open, background AI work waits, so his answers come quickly. (The model loads only when asked.)
+  useEffect(() => {
+    if (!open) return
+    void api.interviewCallHold(90, false).catch(() => undefined)
+    const id = window.setInterval(() => void api.interviewCallHold(90, false).catch(() => undefined), 45000)
+    return () => {
+      window.clearInterval(id)
+      void api.interviewCallHold(0).catch(() => undefined)
+    }
+  }, [open])
   useServerEvents((e) => {
     if (open && e.type === 'scout') void refresh()
   })
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [state?.messages.length, busy, open])
+  }, [state?.messages.length, busy, open, view])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -182,7 +196,7 @@ export function ScoutPanel() {
     if (!(await run(() => api.scoutChat(words, job?.id)))) setText(words)
   }
   const decide = async (m: ScoutMessage, apply: boolean, keep: number[]) => {
-    if (await run(() => api.scoutDecide(m.id, apply ? 'apply' : 'decline', keep)) && apply) setCheer(true)
+    if ((await run(() => api.scoutDecide(m.id, apply ? 'apply' : 'decline', keep))) && apply) setCheer(true)
   }
   const messages = state?.messages ?? []
   const lessons = state?.lessons ?? []
@@ -202,40 +216,20 @@ export function ScoutPanel() {
           </button>
         </header>
 
-        <div className="sc-scroll">
-          <div className="sc-msgs" aria-live="polite">
-            <Bubble mood="idle">{SCOUT_INTRO}</Bubble>
-            {messages.map((m) =>
-              m.who === 'you' ? (
-                <div key={m.id} className="sc-msg you">
-                  <p>{m.text}</p>
-                </div>
-              ) : (
-                <Bubble key={m.id}>
-                  <p>{m.text}</p>
-                  {m.proposal && <Proposal message={m} busy={busy} onDecide={(apply, keep) => decide(m, apply, keep)} />}
-                </Bubble>
-              ),
-            )}
-            {busy && (
-              <Bubble mood="sniffing">
-                <span className="sc-dots" aria-label={`${SCOUT_NAME} is thinking`}>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </Bubble>
-            )}
-            {error && <div className="error-box small">{error}</div>}
-            <div ref={end} />
-          </div>
+        <div className="seg sc-views" role="tablist">
+          <button role="tab" aria-selected={view === 'chat'} className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>
+            Chat
+          </button>
+          <button role="tab" aria-selected={view === 'memory'} className={view === 'memory' ? 'on' : ''} onClick={() => setView('memory')}>
+            What he remembers{lessons.length ? ` (${lessons.length})` : ''}
+          </button>
+        </div>
 
-          <details className="more sc-memory">
-            <summary>
-              What {SCOUT_NAME} remembers ({lessons.length}) <Icon name="chevron" size={16} />
-            </summary>
+        {view === 'memory' ? (
+          <div className="sc-scroll">
+            <p className="faint small sc-memory-intro">{SCOUT_NAME} checks every job against these, on every search. Forget one and the jobs it screened out come back.</p>
             {lessons.length === 0 ? (
-              <p className="faint small">Nothing yet. Tell me what to skip and it shows up here, where you can take it back any time.</p>
+              <p className="faint small">Nothing yet. Tell me what to skip in the chat, or add a rule here.</p>
             ) : (
               <ul className="sc-lessons">
                 {lessons.map((l) => (
@@ -244,70 +238,102 @@ export function ScoutPanel() {
               </ul>
             )}
             <AddRule onAdd={(kind, value) => run(() => api.scoutAddLesson(kind, value))} />
-          </details>
-        </div>
-
-        <div className="sc-compose">
-          {job && (
-            <div className="sc-context">
-              About <strong>{job.title}</strong>
-              {job.company ? ` at ${job.company}` : ''}
-              <button className="icon-btn" onClick={() => setJob(null)} aria-label="Not about this job">
-                <Icon name="close" size={14} />
-              </button>
-            </div>
-          )}
-          <div className="sc-quick">
-            {QUICK_ASKS.map((q) => (
-              <button
-                key={q.label}
-                className="chip toggle"
-                onClick={() => {
-                  setText(q.text)
-                  window.setTimeout(() => {
-                    const el = input.current
-                    if (el) {
-                      el.focus()
-                      el.setSelectionRange(q.text.length, q.text.length)
-                    }
-                  }, 0)
-                }}
-              >
-                {q.label}
-              </button>
-            ))}
+            {error && <div className="error-box small">{error}</div>}
           </div>
-          <form
-            className="sc-form"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void send()
-            }}
-          >
-            <textarea
-              ref={input}
-              rows={2}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  void send()
-                }
+        ) : (
+          <div className="sc-scroll">
+            <div className="sc-msgs" aria-live="polite">
+              <Bubble mood="idle">{SCOUT_INTRO}</Bubble>
+              {messages.map((m) =>
+                m.who === 'you' ? (
+                  <div key={m.id} className="sc-msg you">
+                    <p>{m.text}</p>
+                  </div>
+                ) : (
+                  <Bubble key={m.id}>
+                    <p>{m.text}</p>
+                    {m.proposal && <Proposal message={m} busy={busy} onDecide={(apply, keep) => decide(m, apply, keep)} />}
+                  </Bubble>
+                ),
+              )}
+              {busy && (
+                <Bubble mood="sniffing">
+                  <span className="sc-dots" aria-label={`${SCOUT_NAME} is thinking`}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </Bubble>
+              )}
+              {error && <div className="error-box small">{error}</div>}
+              <div ref={end} />
+            </div>
+          </div>
+        )}
+
+        {view === 'chat' && (
+          <div className="sc-compose">
+            {job && (
+              <div className="sc-context">
+                About <strong>{job.title}</strong>
+                {job.company ? ` at ${job.company}` : ''}
+                <button className="icon-btn" onClick={() => setJob(null)} aria-label="Not about this job">
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
+            <div className={`sc-quick ${text.trim() ? 'hidden' : ''}`}>
+              {QUICK_ASKS.map((q) => (
+                <button
+                  key={q.label}
+                  className="chip toggle"
+                  onClick={() => {
+                    setText(q.text)
+                    window.setTimeout(() => {
+                      const el = input.current
+                      if (el) {
+                        el.focus()
+                        el.setSelectionRange(q.text.length, q.text.length)
+                      }
+                    }, 0)
+                  }}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+            <form
+              className="sc-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void send()
               }}
-              placeholder={`Tell ${SCOUT_NAME} what’s off about the jobs…`}
-              aria-label={`Message to ${SCOUT_NAME}`}
-            />
-            <button className="btn primary" disabled={busy || !text.trim()}>
-              Send
-            </button>
-          </form>
-          {state && !state.ai && (
-            <p className="faint small sc-noai">
-              No AI is set up, so I only understand simple things like “no COBOL” or “nothing over 5 years”. You can also add a rule under What {SCOUT_NAME} remembers.
-            </p>
-          )}
-        </div>
+            >
+              <textarea
+                ref={input}
+                rows={2}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    void send()
+                  }
+                }}
+                placeholder={`Tell ${SCOUT_NAME} what’s off about the jobs…`}
+                aria-label={`Message to ${SCOUT_NAME}`}
+              />
+              <button className="btn primary" disabled={busy || !text.trim()}>
+                Send
+              </button>
+            </form>
+            {state && !state.ai && (
+              <p className="faint small sc-noai">
+                No AI is set up, so I only understand simple things like “no COBOL” or “nothing over 5 years”. You can also add a rule under What he remembers.
+              </p>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   )

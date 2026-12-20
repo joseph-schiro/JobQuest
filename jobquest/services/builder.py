@@ -452,7 +452,8 @@ async def reply(provider: llm.LLMProvider | None, draft: dict, payload: dict) ->
         if not basics.title:
             said.append("Sorry, I didn't catch the job title. What did they call your role?")
             return _finish(draft, said)
-        new = {"title": basics.title, "company": basics.company, "location": basics.location, "start": "", "end": "", "notes": "", "bullets": [], "asked": False}
+        new = {"title": tidy_case(basics.title), "company": tidy_case(basics.company), "location": basics.location, "start": "", "end": "", "notes": "",
+               "bullets": [], "asked": False}  # fmt: skip
         dates = parse_dates(text) or ((basics.start, basics.end or "") if basics.start else None)
         if dates:
             new["start"], new["end"] = _fmt_point(dates[0]), _fmt_point(dates[1]) if dates[1] else ""
@@ -503,6 +504,7 @@ async def reply(provider: llm.LLMProvider | None, draft: dict, payload: dict) ->
     elif name == "job_more" and job is not None:
         if text:
             job["notes"] = f"{job['notes']}\n{text}"[:5000]
+            job["followup"] = {"q": step.get("question") or "", "a": text[:1000]}
             written = await write_bullets(provider, job, data["target"])
             job["bullets"] = _bullets(written.bullets, job["notes"])
             said.append("Perfect, that helps.")
@@ -569,8 +571,8 @@ async def reply(provider: llm.LLMProvider | None, draft: dict, payload: dict) ->
             school = await parse_education(provider, text)
             for e in school.education:
                 if e.school or e.degree:
-                    data["education"].append(e.model_dump())
-            data["certifications"] = list(dict.fromkeys([*data["certifications"], *[c for c in school.certifications if c]]))
+                    data["education"].append({"school": tidy_case(e.school), "degree": tidy_case(e.degree), "year": e.year.strip()})
+            data["certifications"] = list(dict.fromkeys([*data["certifications"], *[tidy_case(c) for c in school.certifications if c.strip()]]))
             said.append("Wonderful, I've added that.")
         _after_education(draft, said)
         await _offer_skills(provider, draft)
@@ -613,15 +615,40 @@ def _finish(draft: dict, said: list[str]) -> dict:
     return _save(draft)
 
 
-def _words(data: dict) -> str:
-    """Everything they've said or written about themselves: the only facts the AI may use."""
+def _said(data: dict) -> str:
+    """What they told Mossworth (or wrote on their old resume) and nothing the AI wrote: what skills are checked against."""
     parts = [data.get("target", "")]
     for job in data["jobs"]:
-        parts += [job.get("title", ""), job.get("company", ""), job.get("location", ""), job.get("notes", "")]
-        parts += [b["text"] for b in job.get("bullets", []) if b.get("on")]
+        parts += [job.get("title", ""), job.get("company", ""), job.get("location", "")]
+        parts += [job["notes"]] if job.get("notes") else [b["text"] for b in job.get("bullets", [])]
     parts += [f"{e.get('degree', '')} {e.get('school', '')}" for e in data["education"]]
     parts += data["certifications"] + data["skills"]
     return "\n".join(p for p in parts if p)
+
+
+def _words(data: dict) -> str:
+    """The facts a summary may use: what they said, plus the bullets already checked against it."""
+    return "\n".join([_said(data), *[b["text"] for j in data["jobs"] for b in j.get("bullets", []) if b.get("on")]])
+
+
+_SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"}
+
+
+def tidy_case(text: str) -> str:
+    """'high school diploma' -> 'High School Diploma'. Words that already have capitals ('BS', 'iPhone') stay as typed."""
+    out = []
+    for i, word in enumerate(text.strip().split()):
+        if word != word.lower() or not word[:1].isalpha() or (i and word in _SMALL_WORDS):
+            out.append(word)
+        else:
+            out.append(word[:1].upper() + word[1:])
+    return " ".join(out)
+
+
+def _years_label(years: float | None) -> str:
+    if years is None:
+        return "unknown"
+    return f"about {round(years)}" if years >= 2 else f"{years:g}"
 
 
 _SUFFIXES = ("ings", "ing", "ers", "er", "ed", "es", "ments", "ment", "ions", "ion", "s", "ly")
@@ -647,8 +674,9 @@ def skill_shown(skill: str, words: str) -> bool:
 
 async def _offer_skills(provider: llm.LLMProvider | None, draft: dict) -> None:
     data = draft["data"]
-    words = _words({**data, "skills": []})
-    found = await find_skills(provider, words) if provider else []
+    words = _said({**data, "skills": []})
+    certs = {c.lower() for c in data["certifications"]}
+    found = [s for s in (await find_skills(provider, words) if provider else []) if s.lower() not in certs]
     literal = [s for s in found if skill_shown(s, words)]
     ideas = [s for s in found if s not in literal]
     data["skills"] = list(dict.fromkeys([*data["skills"], *literal]))[:24]
@@ -662,7 +690,7 @@ async def _write_summary(provider: llm.LLMProvider | None, draft: dict, wish: st
     years = years_of(data["jobs"])
     facts = "\n".join([
         f"Wants next: {data.get('target') or 'not sure yet'}",
-        f"Years worked (measured): {years if years is not None else 'unknown'}",
+        f"Years worked (measured): {_years_label(years)}",
         "Jobs: " + "; ".join(f"{j.get('title')} at {j.get('company')} ({j.get('start')} to {j.get('end')})" for j in data["jobs"]) if data["jobs"] else "Jobs: none yet",
         "What they did: " + " | ".join(b["text"] for j in data["jobs"] for b in j.get("bullets", []) if b.get("on")),
         "Education: " + "; ".join(f"{e.get('degree')} {e.get('school')}".strip() for e in data["education"]),
@@ -672,7 +700,7 @@ async def _write_summary(provider: llm.LLMProvider | None, draft: dict, wish: st
     result = await provider.complete_json(
         prompts.system("builder_summary"), prompts.render("builder_summary", facts=facts, wish=wish.strip()[:400] or "none"), Summary, max_tokens=700, quick=True
     )
-    source = f"{_words(data)}\n{wish}\n{years or ''}"
+    source = f"{_words(data)}\n{wish}\n{years or ''} {round(years) if years else ''}"
     sentences = re.split(r"(?<=[.!?])\s+", result.summary.strip())
     kept = [s for s in sentences if s and not check_line(s, source)]
     data["summary"] = " ".join(kept)
@@ -700,12 +728,20 @@ async def write_bullets(provider: llm.LLMProvider | None, job: dict, target: str
         prompts.system("builder_bullets"),
         prompts.render("builder_bullets", job=_job_name(job), dates=f"{job.get('start') or '?'} to {job.get('end') or '?'}",
                        tense="present tense (they still work there)" if current else "past tense", said=(job.get("notes") or "")[:4000],
-                       target=target or "not sure yet", task="Reword these existing bullets more clearly. Same facts, nothing added, no follow-up question." if tidy else
-                       "Write the bullets, and one follow-up question."),  # fmt: skip
+                       target=target or "not sure yet", followup=_followup_block(job),
+                       task="Reword these existing bullets more clearly. Same facts, nothing added, no follow-up question." if tidy else
+                       "Write the bullets, and one follow-up question." if not job.get("followup") else "Write the bullets. No more questions."),  # fmt: skip
         Bullets,
         max_tokens=900,
         quick=True,
     )
+
+
+def _followup_block(job: dict) -> str:
+    f = job.get("followup") or {}
+    if not f.get("a"):
+        return ""
+    return f'THEIR ANSWER TO YOUR QUESTION "{f.get("q", "")}": "{f["a"]}"\nThis is the most specific thing they told you: put it in the bullet it belongs to.'
 
 
 async def parse_education(provider: llm.LLMProvider | None, text: str) -> Schooling:
@@ -722,6 +758,96 @@ async def find_skills(provider: llm.LLMProvider, words: str) -> list[str]:
     return [s.strip()[:60] for s in result.skills if 1 < len(s.strip()) <= 60][:16]
 
 
+class Part(BaseModel):
+    n: int = 0
+    title: Text = ""
+    company: Text = ""
+    location: Text = ""
+    school: Text = ""
+    degree: Text = ""
+
+
+class Parts(BaseModel):
+    items: list[Part] = Field(default_factory=list)
+
+
+_GLYPH = re.compile(r"^\s*[•●○◦▪■□➢➤►✓✔*\-–·]\s*")
+_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+
+
+def outline_resume(text: str) -> dict:
+    """The old resume's parts, found in code (the same line reader the Forge uses): each job's heading lines, dates and
+    bullets, the school and certificate lines, skills, summary and headline. Everything is copied, nothing reworded."""
+    from .resume import section_heading
+
+    out: dict = {"headline": "", "summary": [], "jobs": [], "schools": [], "certifications": [], "skills": []}
+    section: str | None = None
+    job: dict | None = None
+    waiting: list[str] = []  # a title line just above the next job's dates
+    for i, line in enumerate(forge_docx.read_text_lines(text)):
+        raw = line.text.replace("\t", "  ").strip()
+        plain = _GLYPH.sub("", raw).strip()
+        if line.kind == "heading":
+            found = section_heading(line.text)
+            keys = found[1] if found else []
+            section = next((k for k in ("experience", "education", "certifications", "skills", "summary") if k in keys), "extra" if found else section)
+            job, waiting = None, []
+            continue
+        if line.kind in ("name", "contact"):
+            if 0 < i <= 3 and not forge_docx._CONTACT.search(raw) and not out["headline"] and 2 <= len(raw.split()) <= 10 and section is None:
+                out["headline"] = raw
+            continue
+        if section == "experience":
+            if line.kind == "role":
+                job = {"header": [*waiting, plain], "dates": parse_dates(line.text), "bullets": []}
+                waiting = []
+                out["jobs"].append(job)
+            elif job is not None and line.kind == "bullet":
+                job["bullets"].append(plain)
+            elif job is not None and not job["bullets"] and len(job["header"]) < 3 and len(plain.split()) < 12:
+                job["header"].append(plain)  # the company or place under the dates line
+            elif len(plain.split()) < 12:
+                waiting = [*waiting, plain][-2:]
+            elif job is not None:
+                job["bullets"].append(plain)
+        elif section == "education" and plain:
+            last = out["schools"][-1] if out["schools"] else ""
+            if last and not _YEAR.search(plain) and _YEAR.search(last) and last.count(" · ") < 2:
+                out["schools"][-1] = f"{last} · {plain}"  # "B.S. Information Systems 2021" then "University of Vermont"
+            else:
+                out["schools"].append(plain)
+        elif section == "certifications" and plain:
+            out["certifications"].append(plain)
+        elif section == "skills" and plain:
+            items = forge_docx._list_items(plain.split(":", 1)[-1]) if line.kind == "list" or re.search(r"[,|•·;]", plain) else [plain]
+            out["skills"] += [x.strip() for x in items if x.strip()]
+        elif section == "summary" and plain:
+            out["summary"].append(plain)
+    return out
+
+
+def _split_heading(text: str) -> dict:
+    """Without an AI: 'Title — Company, City, ST' / 'Title | Company | City' / 'Title at Company'."""
+    rest = timeline.RANGE_RE.sub("", text)
+    parts = [x.strip(" ,|–—-") for x in re.split(r"\s+[|–—]\s+|\s+-\s+|\s{2,}| at |·", rest) if x.strip(" ,|–—-")]
+    if len(parts) == 1 and "," in parts[0]:
+        parts = [x.strip() for x in parts[0].split(",") if x.strip()]
+    if len(parts) == 2 and (m := re.match(r"^(.*?),\s*([A-Za-z .]+,\s*[A-Z]{2})$", parts[1])):
+        parts = [parts[0], m.group(1), m.group(2)]  # "Lakeside Hospital, Burlington, VT"
+    elif len(parts) >= 3 and re.fullmatch(r"[A-Z]{2}", parts[-1]):
+        parts = [*parts[:-2], f"{parts[-2]}, {parts[-1]}"]
+    return {"title": parts[0] if parts else "", "company": parts[1] if len(parts) > 1 else "", "location": ", ".join(parts[2:])}
+
+
+async def _label(provider: llm.LLMProvider, jobs: list[str], schools: list[str]) -> dict[int, Part]:
+    """One small AI call: split each job heading into title, employer and place, and each school line into degree and school."""
+    if not jobs and not schools:
+        return {}
+    listing = "\n".join([f"[{n}] job: {t}" for n, t in enumerate(jobs, 1)] + [f"[{n}] school: {t}" for n, t in enumerate(schools, len(jobs) + 1)])
+    result = await provider.complete_json(prompts.system("builder_parts"), prompts.render("builder_parts", lines=listing), Parts, max_tokens=1500, quick=True)
+    return {p.n: p for p in result.items}
+
+
 async def import_resume(provider: llm.LLMProvider | None, text: str, data: dict) -> dict:
     """Their current resume, copied into the builder's shape. Nothing reworded; anything not found in the text is dropped."""
     found = extract_contact(text)
@@ -729,8 +855,37 @@ async def import_resume(provider: llm.LLMProvider | None, text: str, data: dict)
     for key in ("name", "email", "phone"):
         contact[key] = contact.get(key) or found[key]
     contact["links"] = contact.get("links") or found["links"]
-    if provider is None:
-        return data
+    parts = outline_resume(text)
+    if not parts["jobs"] and provider is not None:
+        return await _import_with_ai(provider, text, data)  # a layout the line reader can't follow: the slow, careful way
+    source = _tokens(text)
+    headings = [" · ".join(j["header"]) for j in parts["jobs"]]
+    try:
+        labels = await _label(provider, headings, parts["schools"]) if provider else {}
+    except llm.LLMError:
+        labels = {}
+    for n, (job, heading) in enumerate(zip(parts["jobs"], headings), 1):
+        guess = _split_heading(heading)
+        label = labels.get(n)
+        pick = {k: getattr(label, k) if label and getattr(label, k) and _tokens(getattr(label, k)) <= source else guess[k] for k in ("title", "company", "location")}
+        start, end = job["dates"] or ("", "")
+        data["jobs"].append({**pick, "start": start, "end": end if end != start or not start else end, "notes": "",
+                             "bullets": [{"text": b, "on": True, "flag": ""} for b in job["bullets"]], "asked": True})  # fmt: skip
+    for n, line in enumerate(parts["schools"], len(headings) + 1):
+        label = labels.get(n)
+        year = (_YEAR.findall(line) or [""])[-1]
+        if label and (label.degree or label.school) and _overlap(f"{label.degree} {label.school}", source) >= 0.99:
+            data["education"].append({"school": label.school, "degree": label.degree, "year": year})
+        else:
+            data["education"].append({"school": "", "degree": _YEAR.sub("", line).strip(" ,|–—-"), "year": year})
+    data["certifications"] = parts["certifications"][:12]
+    data["skills"] = list(dict.fromkeys(parts["skills"]))[:24]
+    data["summary"] = " ".join(parts["summary"])[:1500]
+    data["headline"] = parts["headline"]
+    return data
+
+
+async def _import_with_ai(provider: llm.LLMProvider, text: str, data: dict) -> dict:
     result = await provider.complete_json(prompts.system("builder_import"), prompts.render("builder_import", resume=text[:12000]), Imported, max_tokens=5000)
     source = _tokens(text)
     for job in result.jobs:

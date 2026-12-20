@@ -553,6 +553,33 @@ export type TailoredResume = {
   created_at: string
 }
 
+export type BuilderBullet = { text: string; on: boolean; flag: string }
+export type BuilderJob = { title: string; company: string; location: string; start: string; end: string; notes?: string; bullets: BuilderBullet[]; asked?: boolean }
+export type BuilderSchool = { school: string; degree: string; year: string }
+export type BuilderData = {
+  contact: Contact
+  target: string
+  headline: string
+  summary: string
+  jobs: BuilderJob[]
+  education: BuilderSchool[]
+  certifications: string[]
+  skills: string[]
+  skill_ideas: string[]
+}
+export type BuilderInput = { kind: 'contact' | 'text' | 'choices' | 'skills' | 'summary' | 'done'; placeholder?: string; skip?: string; choices?: string[]; long?: boolean }
+export type ResumeDraft = {
+  id: number
+  mode: 'new' | 'update'
+  status: string
+  data: BuilderData
+  step: { name: string; job?: number; question?: string }
+  chat: { who: 'frog' | 'you'; text: string }[]
+  input: BuilderInput
+  years: number | null
+}
+export type BuilderReply = { text?: string; choice?: string; contact?: Contact; skills?: string[] }
+
 export type ScoutChangeKind =
   | 'avoid_skill'
   | 'avoid_title'
@@ -639,7 +666,7 @@ export const api = {
   makeInterview: (id: number) => request<{ prep: InterviewPrep }>('POST', `/api/jobs/${id}/interview`),
   interviewCallReact: (id: number, index: number, answer: string, earlier: string, allowFollowUp: boolean) =>
     request<{ reaction: string; follow_up: string }>('POST', `/api/jobs/${id}/interview/call/react`, { index, answer, earlier, allow_follow_up: allowFollowUp }),
-  interviewCallHold: (seconds: number) => request<{ held: boolean }>('POST', '/api/jobs/interview/call/hold', { seconds }),
+  interviewCallHold: (seconds: number, warm = true) => request<{ held: boolean }>('POST', '/api/jobs/interview/call/hold', { seconds, warm }),
   interviewCallAsk: (id: number, question: string) => request<{ answer: string }>('POST', `/api/jobs/${id}/interview/call/ask`, { question }),
   interviewCallFinish: (id: number, body: { mode: 'voice' | 'text'; seconds: number; transcript: { who: string; text: string; at: number }[]; results: { index: number; question: string; score: number | null }[] }) =>
     request<{ prep: InterviewPrep; reward: Reward }>('POST', `/api/jobs/${id}/interview/call/finish`, body),
@@ -674,6 +701,13 @@ export const api = {
   squireAddAnswer: (question: string, answer: string) => request<{ answers: SquireAnswer[] }>('POST', '/api/squire/answers', { question, answer }),
   squireEditAnswer: (id: number, question: string, answer: string) => request<{ answers: SquireAnswer[] }>('PUT', `/api/squire/answers/${id}`, { question, answer }),
   squireDeleteAnswer: (id: number) => request<{ answers: SquireAnswer[] }>('DELETE', `/api/squire/answers/${id}`),
+  builder: () => request<{ draft: ResumeDraft | null; ai: boolean }>('GET', '/api/builder'),
+  builderStart: (mode: 'new' | 'update') => request<{ draft: ResumeDraft }>('POST', '/api/builder/start', { mode }),
+  builderReply: (body: BuilderReply) => request<{ draft: ResumeDraft }>('POST', '/api/builder/reply', body),
+  builderEdit: (data: Omit<BuilderData, 'target' | 'skill_ideas'>) => request<{ draft: ResumeDraft }>('PUT', '/api/builder/data', data),
+  builderDiscard: () => request<{ draft: null }>('DELETE', '/api/builder'),
+  builderUse: () => request<{ ok: boolean; filename: string }>('POST', '/api/builder/use'),
+  builderDocxUrl: '/api/builder/docx',
   scout: () => request<ScoutState>('GET', '/api/scout'),
   scoutChat: (text: string, jobId?: number | null) => request<ScoutState>('POST', '/api/scout/chat', { text, job_id: jobId ?? null }),
   scoutDecide: (id: number, action: 'apply' | 'decline', keep?: number[]) => request<ScoutState>('POST', `/api/scout/proposals/${id}`, { action, keep }),

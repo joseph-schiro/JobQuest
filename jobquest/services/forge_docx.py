@@ -580,13 +580,14 @@ _TEXT_LABEL = re.compile(rf"^(?:[{_BULLETS}]\s*)?([A-Z][^:.!?]{{1,40}}:)\s")
 
 
 def _merge_wrapped(rows: list[str]) -> list[str]:
-    """PDF text breaks long lines; a line that starts in lowercase carries on the one before it."""
+    """PDF text breaks long lines; a line that starts in lowercase carries on the one before it (an email address
+    or link on its own line doesn't)."""
     out: list[str] = []
     for raw in rows:
         line = raw.strip()
         if not line:
             continue
-        if out and line[:1].islower() and section_heading(out[-1]) is None:
+        if out and line[:1].islower() and section_heading(out[-1]) is None and not _CONTACT.search(line):
             out[-1] = f"{out[-1]} {line}"
         else:
             out.append(line)

@@ -82,7 +82,7 @@ export function taskFor(line: string | null | undefined): WizardTask {
   if (t.includes('fine print') || t.includes('brief')) return 'brief'
   if (t.includes('investigating') || t.includes('legit')) return 'check'
   if (t.includes('sizing up')) return 'fit'
-  if (t.includes('scouting') || t.includes('scan') || t.includes('sorting the loot')) return 'scan'
+  if (t.includes('searching') || t.includes('ready to search') || t.includes('sorting new jobs') || t.includes('scan')) return 'scan'
   if (t.includes('resume') || t.includes('stats') || t.includes('guild')) return 'analyze'
   return 'generic'
 }

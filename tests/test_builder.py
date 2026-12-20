@@ -143,36 +143,62 @@ def test_without_ai_the_words_are_kept(monkeypatch):
 
 
 class FakeImporter:
+    """Labels job and school lines; the full-resume import is only for layouts the line reader can't follow."""
+
     model = "fake"
     name = "fake"
 
+    def __init__(self):
+        self.asked = []
+
     async def complete_json(self, system, prompt, model, max_tokens=0, **kwargs):
+        self.asked.append(model.__name__)
+        if model is builder.Parts:
+            return model(items=[builder.Part(n=1, title="Stocker", company="Walmart", location="Reno, NV"),
+                                builder.Part(n=2, degree="High School Diploma", school="Reno High School")])  # fmt: skip
         assert model is builder.Imported
         return model(
-            summary="Dependable stocker with an eye for detail.",
-            jobs=[
-                builder.ImportedJob(title="Stocker", company="Walmart", start="June 2019", end="Present", bullets=["Unloaded trucks and stocked shelves overnight", "Won employee of the month twice and saved millions"]),
-                builder.ImportedJob(title="Astronaut", company="NASA", start="2010", end="2012", bullets=["Went to space"]),
-            ],
+            jobs=[builder.ImportedJob(title="Stocker", company="Walmart", start="June 2019", end="Present", bullets=["Unloaded trucks overnight", "Saved millions"]),
+                  builder.ImportedJob(title="Astronaut", company="NASA", start="2010", end="2012", bullets=["Went to space"])],
             skills=["Pallet jack", "Teleportation"],
-        )
+        )  # fmt: skip
+
+
+RESUME = """Jordan Example
+Night Stocker
+jordan@example.com | 555-010-2233
+SUMMARY
+Dependable stocker with an eye for detail and a steady pace on long overnight shifts.
+EXPERIENCE
+Stocker, Walmart, Reno, NV  June 2019 - Present
+- Unloaded trucks and stocked shelves overnight for a busy grocery department
+- Trained three new hires on the pallet jack and safe lifting
+EDUCATION
+High School Diploma, Reno High School, 2018
+SKILLS
+Pallet jack, Inventory counts, Forklift
+"""
 
 
 def test_update_reads_the_old_resume_without_rewording(monkeypatch):
-    resume = ("Jordan Example\njordan@example.com | 555-010-2233\nSUMMARY\nDependable stocker with an eye for detail.\nEXPERIENCE\n"
-              "Stocker, Walmart, June 2019 - Present\n• Unloaded trucks and stocked shelves overnight\nSKILLS\nPallet jack, Inventory\n") * 2  # fmt: skip
     with session_scope() as s:
         profile = s.get(Profile, 1) or Profile(id=1)
-        profile.resume_text = resume
+        profile.resume_text = RESUME
         s.merge(profile)
     monkeypatch.setattr(builder, "_known_contact", lambda: {"name": "", "email": "", "phone": "", "location": "", "links": []})
-    draft = asyncio.run(builder.start(FakeImporter(), "update"))
+    fake = FakeImporter()
+    draft = asyncio.run(builder.start(fake, "update"))
+    assert fake.asked == ["Parts"]  # one small labelling call, not a rewrite of the whole resume
     data = draft["data"]
     assert data["contact"]["name"] == "Jordan Example" and data["contact"]["email"] == "jordan@example.com"
-    assert [j["title"] for j in data["jobs"]] == ["Stocker"]  # NASA isn't in the resume
-    assert [b["text"] for b in data["jobs"][0]["bullets"]] == ["Unloaded trucks and stocked shelves overnight"]
-    assert data["jobs"][0]["start"] == "Jun 2019" and data["jobs"][0]["end"] == "Present"
-    assert data["skills"] == ["Pallet jack"] and data["summary"] == "Dependable stocker with an eye for detail."
+    assert data["headline"] == "Night Stocker"
+    assert data["summary"] == "Dependable stocker with an eye for detail and a steady pace on long overnight shifts."
+    job = data["jobs"][0]
+    assert (job["title"], job["company"], job["location"], job["start"], job["end"]) == ("Stocker", "Walmart", "Reno, NV", "Jun 2019", "Present")
+    assert [b["text"] for b in job["bullets"]] == ["Unloaded trucks and stocked shelves overnight for a busy grocery department",
+                                                  "Trained three new hires on the pallet jack and safe lifting"]  # fmt: skip
+    assert data["education"] == [{"school": "Reno High School", "degree": "High School Diploma", "year": "2018"}]
+    assert data["skills"] == ["Pallet jack", "Inventory counts", "Forklift"]
     assert "I've read your resume" in draft["chat"][0]["text"]
     draft = _reply(None, contact={"name": "Jordan Example"})
     draft = _reply(None, choice="Not sure yet")
@@ -183,6 +209,28 @@ def test_update_reads_the_old_resume_without_rewording(monkeypatch):
     draft = _reply(None, choice="Yes")
     assert draft["step"] == {"name": "job_title", "job": 0} and "new job" in draft["chat"][-1]["text"]
     builder.discard()
+
+
+def test_update_without_ai_splits_headings_itself(monkeypatch):
+    with session_scope() as s:
+        profile = s.get(Profile, 1) or Profile(id=1)
+        profile.resume_text = RESUME
+        s.merge(profile)
+    monkeypatch.setattr(builder, "_known_contact", lambda: {"name": "", "email": "", "phone": "", "location": "", "links": []})
+    data = asyncio.run(builder.start(None, "update"))["data"]
+    job = data["jobs"][0]
+    assert (job["title"], job["company"], job["location"]) == ("Stocker", "Walmart", "Reno, NV")
+    assert data["education"][0]["year"] == "2018"
+    builder.discard()
+
+
+def test_a_layout_without_dates_falls_back_to_the_careful_ai_import(monkeypatch):
+    text = "Jordan Example\njordan@example.com\nI have stocked shelves at Walmart for years and I am good with a pallet jack. " * 3
+    data = asyncio.run(builder.import_resume(FakeImporter(), text, builder.blank()))
+    assert [j["title"] for j in data["jobs"]] == []  # "Stocker" isn't written in this text, so nothing is invented
+    text2 = "Jordan Example\nStocker at Walmart\nUnloaded trucks overnight\nKept the aisles clear and safe.\n" * 2
+    data = asyncio.run(builder.import_resume(FakeImporter(), text2, builder.blank()))
+    assert [j["title"] for j in data["jobs"]] == ["Stocker"] and [b["text"] for b in data["jobs"][0]["bullets"]] == ["Unloaded trucks overnight"]
 
 
 def test_edits_from_the_page(monkeypatch):

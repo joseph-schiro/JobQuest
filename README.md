@@ -14,6 +14,10 @@ for each step, streaks that forgive a missed day, and a "rest day" button that c
 - ⚡ **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
   gentle mode on battery, and a pause while you game. A live meter shows what it's doing.
 - 🃏 **New jobs**: one card at a time with the essentials; swipe (or press ← →) to keep or pass.
+- 🐕 **Bramble, your job scout**: wrong kind of jobs coming back? Tell him in plain words ("too much
+  experience, no COBOL") and he remembers, on every search.
+- 🐸 **Mossworth builds your resume**: no resume, or an old one? He asks easy questions (typed, or as a
+  voice call) and writes it with you, only from your own words.
 - 📋 **Job briefs**: every posting boiled down to boxes: pay, where, schedule, level, must-haves
   (checked against your skills), nice-to-haves, duties, tools, perks, deal-breakers. The full
   posting is one tab away, cleanly formatted.
@@ -169,10 +173,46 @@ scoring knows the goal too, so it credits jobs that move you along and shows a �
 
 ## Mumblewick, the wizard
 
-Everything the AI does is done by Mumblewick the Mostly Wise: reading postings, writing letters,
-forging resumes, summoning interview bosses, planning paths. He lives in the sidebar showing what
+Mumblewick the Mostly Wise does the AI's reading and writing: reviewing postings, writing letters,
+forging resumes, summoning interview bosses, planning paths. (Bramble the hound does the searching, and
+Mossworth the frog builds resumes with you.) He lives in the sidebar showing what
 he's working on, appears wherever a spell is in progress, and tells a quip if you click him. Settings
 → Display sets how chatty he is (chatty, some, quiet). Calm mode keeps him still.
+
+## Bramble, the job scout
+
+Bramble the tracker hound does the searching (the sidebar corner shows him while he's out). If the jobs
+he brings back aren't right, open **Tell Bramble** (New jobs, Matches, any job's details, or after you
+pass on a job) and say what's off in your own words. He proposes changes in plain language, with how
+many waiting jobs each would clear, and nothing changes until you press *Do it*.
+
+| You say | He remembers |
+|---|---|
+| "too much experience" | Skip jobs asking for more than your years + 2 (he says the number; correct him) |
+| "no COBOL" / "I don't have a CCNA" | Skip jobs that *require* it (a "nice to have" mention only lowers the score) |
+| "no sales jobs" / "nothing senior" | Skip titles with that word / at that level |
+| "skip Acme" | Skip that company |
+| "prefer small teams" | A note the fit check weighs |
+| "only remote, nothing under 60k" | Changes your preferences |
+| "I want to get into data analytics" | Has Mumblewick plan a new path |
+
+Rules are checked in code on every search, clear matching jobs from New jobs at once (see Matches →
+Screened out, each with its reason), and are passed to the fit check. *What he remembers* lists them
+with your own words; *Forget* brings the jobs back. Code: `jobquest/services/scout.py`.
+
+## Mossworth, the resume builder
+
+For anyone with no resume, or an old one: setup's resume step (*Build one with Mossworth*) or Profile
+(*Update it with Mossworth*). Mossworth the frog asks one easy question at a time: your contact details,
+the work you want, each job (title and place, dates, a normal day, one follow-up question), school and
+certificates, skills, and a summary. The resume fills in live beside the chat, and every line can be
+clicked and changed. *Call Mossworth* does the same as a voice call, with captions.
+
+Honesty works like the Forge's: a bullet with a number or a named tool you never said is held back and
+shown with the reason; skills only the AI suggested are offered, never ticked for you. An old resume is
+read in code in seconds (jobs, dates and bullets copied exactly); Mossworth then asks what's changed.
+The result downloads as a clean Word file, or becomes your JobQuest resume so the Forge can tailor it
+in place. Code: `jobquest/services/builder.py`, `web/src/builder/`.
 
 ## The Squire (application helper)
 

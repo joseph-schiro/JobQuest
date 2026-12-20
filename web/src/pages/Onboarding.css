@@ -23,3 +23,9 @@
 .reveal-banner { text-align: center; margin-bottom: 18px; }
 .reveal-banner .small { letter-spacing: 0.3em; color: var(--gold); }
 .onboard-power { width: 100%; max-width: 760px; margin: 18px auto 0; }
+
+/* No resume? Mossworth builds one */
+.build-offer { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 12px; text-align: left; }
+.build-offer p { margin: 2px 0 0; }
+.build-offer .btn { margin-left: auto; white-space: nowrap; }
+@media (max-width: 560px) { .build-offer { flex-wrap: wrap; } .build-offer .btn { margin-left: 0; width: 100%; } }
