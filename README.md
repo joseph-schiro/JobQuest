@@ -13,6 +13,16 @@ for each step, streaks that forgive a missed day, and a "rest day" button that c
   on Home, and details only when you ask for them. Playful looks are one click away.
 - ⚡ **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
   gentle mode on battery, and a pause while you game. A live meter shows what it's doing.
+- 🗓️ **Applications that remember for you**: follow-up reminders after you apply, interview dates with
+  reminders and a calendar file, thank-you notes afterwards, and *Coming up* on Home. Paste an
+  employer's email and JobQuest updates the right application.
+- 🌱 **Kind on the hard days**: closing a job asks what happened; a rejection gets a kind word, your
+  own plan for a day like this, and XP for facing it. A private journal, an end-of-day wrap, and a
+  week of days you showed up instead of a streak to break.
+- 👻 **Ghost-job hints, your numbers, typical pay**: old and reposted listings flagged with reasons,
+  what's getting replies, and what jobs like yours pay.
+- 🤝 **People and offers**: who you know at each company, with a referral ask drafted from your notes;
+  offers compared side by side, with a polite *ask for more* email.
 - 🃏 **New jobs**: one card at a time with the essentials; swipe (or press ← →) to keep or pass.
 - 🐕 **Bramble, your job scout**: wrong kind of jobs coming back? Tell him in plain words ("too much
   experience, no COBOL") and he remembers, on every search.
@@ -213,6 +223,43 @@ shown with the reason; skills only the AI suggested are offered, never ticked fo
 read in code in seconds (jobs, dates and bullets copied exactly); Mossworth then asks what's changed.
 The result downloads as a clean Word file, or becomes your JobQuest resume so the Forge can tailor it
 in place. Code: `jobquest/services/builder.py`, `web/src/builder/`.
+
+## Applications: dates, people and offers
+
+**Dates.** Moving a job to Applied schedules a follow-up reminder a week later (and one more after that).
+Interviews get a day and time from a job's *Dates & notes* tab, a desktop reminder the day before and an
+hour before, and a calendar file. After the interview, *How did it go?* saves how it felt and what to
+remember, and a thank-you reminder appears; its *Draft it* writes the note from those notes (or a plain
+template without an AI). Home's *Coming up* lists interviews, due reminders, people to check in with,
+and applications quiet for 30 days. Code: `jobquest/services/tracker.py`.
+
+**Got an email?** Paste a reply from an employer on Applications. The job is matched in code (company
+and title words), the local AI (or phrase rules) says what kind of reply it is, and you confirm before
+anything changes. Only a one-line summary is kept. Code: `jobquest/services/inbox.py`.
+
+**Closing a job** asks what happened. Rejections earn XP and show a short recovery card with your own
+plan for a hard day (Journal → *Your plan for a hard day*), plus a private note and a few gentle next
+steps. Without an AI, everything here still works with templates.
+
+**People you know** are matched to jobs by company name; a message (referral ask, a question about the
+company, a hello, a thank-you) is drafted from your notes about them. **Offers** keep the details, show
+the pay against typical pay for jobs like yours, add the decision deadline to the calendar, compare side
+by side, and draft a counter-offer from your figure and reasons. Code: `jobquest/services/people.py`,
+`jobquest/services/offers.py`.
+
+**Your numbers** (Applications → *Your numbers so far*): reply and interview rates and the typical wait,
+by source, fit and tailoring (`jobquest/services/insights.py`). **Ghost-job hints** come from the
+posting's age, JobQuest's own memory of reposts, talent-pool wording, and companies that ignored you
+before; they're hints with reasons, never filters (`jobquest/services/ghost.py`).
+
+## On hard days
+
+- **Journal** (More → Journal): a five-day *write it out* series, one step a day, modeled on the
+  expressive-writing study with laid-off engineers (Spera, Buhrfeind and Pennebaker, 1994); a daily
+  question; and prompts for the moment. Private: never scored and never sent to an AI.
+- **The end-of-day wrap** on Home (in the evening, or once today's goals are done): what you did in
+  plain words, permission to stop, and tomorrow's first step, picked tonight.
+- **A week of showing up**: days you were active and days you rested, Monday to Sunday. Nothing to break.
 
 ## The Squire (application helper)
 
@@ -423,6 +470,8 @@ Credential Manager and the browser never sees it.
 - The Squire's details, answer book, resume file and confirmation screenshots stay in that folder too;
   they're only typed into the application forms you send. Its browser profile
   (`squire-browser`) keeps any logins you make on employer sites, separate from your own browser.
+- The journal is never sent to any AI. A pasted employer email goes only to the AI you set up (or is
+  read with simple rules), and only a one-line summary of it is kept.
 - The server listens on `127.0.0.1` only and rejects requests from other websites (host and origin
   checks), so pages open in your browser can't talk to it.
 

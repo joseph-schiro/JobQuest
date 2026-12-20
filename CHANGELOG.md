@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.10.0: The long game
+
+### Your applications remember the dates for you
+- **Apply, and the follow-up is scheduled.** A reminder to follow up arrives a week after you apply (and
+  one more a week later, then it's up to them). Done, Later, or *Draft it* for a ready-to-edit email.
+- **Interviews get a date.** Add one from a job's *Dates & notes* tab (or JobQuest asks when you move a
+  job to Interviewing). You get a desktop reminder the day before and an hour before, a calendar file
+  for Outlook, Google or your phone, and afterwards a quick *How did it go?* that saves your notes and
+  queues a **thank-you note**, drafted from what you wrote down.
+- **Coming up** on Home: interviews in the next two weeks, reminders that are due, people to check in
+  with, and applications that have gone quiet for a month ("No word in 34 days. That's on them, not
+  you.") with *Close it* or *Keep waiting*.
+- **Got an email?** (Applications): paste a reply from an employer and JobQuest works out which
+  application it's about and what changed: a rejection, an interview invite (with the date, if it
+  says one), a next step, an offer, or a "we got your application". Nothing changes until you say so.
+
+### Kinder on the hard days
+- **Closing a job asks what happened**: they said no, never heard back, I withdrew, filled, I turned
+  down an offer. A rejection earns XP for facing it, and a short, kind moment from Mumblewick instead
+  of silence, with your own **plan for a day like this** ("When I get a no, I will...", written once),
+  a private "what would you tell a friend?" note, and small things to do next (or take the rest of the
+  day off). No confetti over bad news.
+- **A private journal** (More → Journal): a five-day *write it out* series (based on a study where
+  laid-off workers who wrote like this found jobs sooner), a gentle question each day, and prompts for
+  the moment: after a rejection, before an interview, after good news. Never scored, never sent to an AI.
+- **Gentler days on Home**: today's goals in plain words, each linking to where you do it. The streak
+  line is now a week of days you showed up and rested (a quiet day is just a day). In the evening,
+  Home recaps what you did, says the search is off duty, and lets you pick **tomorrow's first step**,
+  which greets you in the morning. With nothing new to review, Home offers one tiny step on your best
+  saved job.
+- **Applying, one small step at a time**: saved jobs list four small steps (read the must-haves,
+  tailor your resume, a cover letter if they ask, send it), saying which are optional.
+
+### Smarter about the market
+- **Ghost-job hints**: listings that are months old, keep getting reposted, read like a "talent pool",
+  or come from a company that never replied to you before get a gentle *Maybe a ghost job* note with
+  the reasons. Nothing is hidden.
+- **Your numbers** (Applications): reply and interview rates, the typical wait for a reply, and what's
+  getting replies by where the job came from, how well it fit, and whether you tailored your resume.
+  Small numbers say they're too early to read much into.
+- **Typical pay for jobs like yours**, from listings JobQuest has seen: shown under your minimum-salary
+  preference, and on each job (below, about or above typical).
+
+### People and offers
+- **People you know** (Applications, and each job's *Dates & notes*): friends, former coworkers,
+  recruiters. Jobs at a company where you know someone say so, with a one-click message: a gentle
+  referral ask, "what's it like there?", a hello, or a thank-you, written from your notes. Sending it
+  can set a check-in reminder.
+- **Offers**: note what was offered, see it against typical pay, put the decision deadline on the
+  calendar, line up offers side by side, and draft a polite *ask for more* email from your own figure
+  and reasons.
+
+### Smaller things
+- The daily chest and interview boss cards are readable in the Calm look (the title was dark on dark).
+- Date and time fields match the other fields; the Applications board fits a 1366-pixel-wide screen.
+- New achievements: *Still Standing*, *Closure* and *Well Connected*.
+
 ## 0.9.0: Meet Bramble and Mossworth
 
 ### Tell your job scout what's off
