@@ -97,7 +97,9 @@ DEFAULTS: dict[str, Any] = {
     "power_away_full": True,  # full power while nobody's using the computer
     "power_away_minutes": 10,
     "power_battery_low": True,  # low power on battery
-    "power_pause_fullscreen": True,  # background AI waits while a game, video or presentation is full-screen
+    "power_pause_fullscreen": True,
+    "power_pause_gpu": True,  # also go quiet while another app keeps an NVIDIA graphics card busy
+    "power_snooze_until": "",  # ISO time, or "forever": JobQuest paused by the user  # background AI waits while a game, video or presentation is full-screen
     "power_explained": False,  # the user has seen what local AI costs and picked a level
     # Kindness (services/tracker.py, services/wellbeing.py)
     "setback_plan": "",  # "When I get a rejection, I will...": written by the user, shown back on hard days

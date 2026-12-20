@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0: Out of your way
+
+- **Completely quiet while you game.** The moment a game or video goes full-screen (including games
+  in a borderless window), JobQuest stops everything: no AI work, no job searches, no pop-ups, and the
+  AI model is unloaded from memory at once, so your graphics card is all yours. Before, the model could
+  hold its memory for up to half an hour after its last job.
+- **Windowed games too**: on NVIDIA graphics cards, JobQuest also goes quiet while another app keeps
+  the card busy.
+- **Only when I'm away**: a new power choice that does no AI work at all while you're at the computer
+  and catches up once you step away.
+- **Pause JobQuest** for an hour, three hours, or until you turn it back on, from the power panel or
+  the tray menu.
+- The power panel says in plain words what's happening ("PotatoPlease is full-screen, so JobQuest has
+  stopped and let go of its memory") and is reorganized: while you're using the computer,
+  automatically, and take a break.
+- The voices put their model away after ten idle minutes, and whenever JobQuest goes quiet.
+- Measured: while quiet, JobQuest uses about 0.4% of one processor core.
+
 ## 0.12.0: The big job sites
 
 - **Google Jobs**: Google's job search gathers listings from LinkedIn, Indeed, Glassdoor, ZipRecruiter,

@@ -36,13 +36,23 @@ class Tray:
                 pystray.MenuItem("Open JobQuest", self._open, default=True),
                 pystray.MenuItem("Review new jobs", self._hunt),
                 pystray.MenuItem("Scan now", self._scan),
-                pystray.MenuItem("Pause scanning", self._toggle_pause, checked=lambda _: self._paused()),
+                pystray.MenuItem(
+                    "Pause JobQuest",
+                    pystray.Menu(
+                        pystray.MenuItem("For 1 hour", self._snooze(60)),
+                        pystray.MenuItem("For 3 hours", self._snooze(180)),
+                        pystray.MenuItem("Until I turn it back on", self._snooze(-1)),
+                        pystray.Menu.SEPARATOR,
+                        pystray.MenuItem("Resume now", self._snooze(0), enabled=lambda _: bool(self._setting("power_snooze_until"))),
+                    ),
+                ),
                 pystray.MenuItem(
                     "AI power",
                     pystray.Menu(
                         pystray.MenuItem("Low: slower, leaves your PC free", self._power("low"), checked=lambda _: self._setting("power_mode") == "low", radio=True),
                         pystray.MenuItem("Balanced", self._power("balanced"), checked=lambda _: self._setting("power_mode") == "balanced", radio=True),
                         pystray.MenuItem("Full: fastest, for when you're away", self._power("full"), checked=lambda _: self._setting("power_mode") == "full", radio=True),
+                        pystray.MenuItem("Only while I'm away from the computer", self._power("away"), checked=lambda _: self._setting("power_mode") == "away", radio=True),
                         pystray.Menu.SEPARATOR,
                         pystray.MenuItem("Full power while I'm away", self._toggle_away, checked=lambda _: bool(self._setting("power_away_full"))),
                     ),
@@ -72,9 +82,6 @@ class Tray:
     def notify(self, title: str, message: str) -> None:
         self.icon.notify(message[:250], title[:60])
 
-    def _paused(self) -> bool:
-        return bool(self._setting("paused"))
-
     def _setting(self, key: str) -> object:
         if not self.ready:
             return None  # nothing to ask yet; avoids stalling the tray while the server boots
@@ -93,6 +100,15 @@ class Tray:
 
         return choose
 
+    def _snooze(self, minutes: int) -> Callable[..., None]:
+        """Pause everything (no AI, no searches, model memory let go), or resume with 0."""
+
+        def choose(*_: object) -> None:
+            _api("PUT", "/api/power", json={"snooze_minutes": minutes})
+            self.refresh_menu()
+
+        return choose
+
     def _toggle_away(self, *_: object) -> None:
         _api("PUT", "/api/power", json={"away_full": not self._setting("power_away_full")})
         self.refresh_menu()
@@ -106,8 +122,6 @@ class Tray:
     def _scan(self, *_: object) -> None:
         _api("POST", "/api/scan")
 
-    def _toggle_pause(self, *_: object) -> None:
-        _api("PUT", "/api/settings", json={"paused": not self._paused()})
 
     def _quit(self, *_: object) -> None:
         self.icon.stop()

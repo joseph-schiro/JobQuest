@@ -14,6 +14,7 @@ import io
 import logging
 import os
 import threading
+import time
 import wave
 from typing import Any
 
@@ -53,6 +54,7 @@ class Voices:
         self._loading: threading.Thread | None = None
         self.state = "idle"  # idle | loading | ready | error | missing
         self.error: str | None = None
+        self.last_used = 0.0  # time.monotonic() of the last line spoken
 
     @staticmethod
     def installed() -> bool:
@@ -91,6 +93,7 @@ class Voices:
             for key, c in CHARACTERS.items():  # fetch each character's voice now, not mid-call
                 tts.synth("Hello.", voice=chosen.get(key) or c["voice"])
             self._tts = tts
+            self.last_used = time.monotonic()
             self.state = "ready"
             log.info("Character voices ready")
         except Exception as exc:  # no internet on first run, an old CPU without AVX2, ...
@@ -118,6 +121,7 @@ class Voices:
         with self._lock:
             pcm = self._tts.synth(text.strip()[:1200], voice=name)
             rate = int(self._tts.sample_rate)
+            self.last_used = time.monotonic()
         samples = np.clip(np.asarray(pcm, dtype=np.float32), -1.0, 1.0)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
@@ -126,6 +130,22 @@ class Voices:
             w.setframerate(rate)
             w.writeframes((samples * 32767).astype("<i2").tobytes())
         return buf.getvalue()
+
+
+    IDLE_UNLOAD = 10 * 60  # seconds without speaking before the model leaves memory
+
+    def unload(self) -> None:
+        """Put the model away (about 200 MB of memory comes back). It reloads in a few seconds when next needed."""
+        if self.state != "ready":
+            return
+        with self._lock:
+            self._tts = None
+            self.state = "idle"
+        log.info("Character voices put away")
+
+    def unload_if_idle(self) -> None:
+        if self.state == "ready" and time.monotonic() - self.last_used > self.IDLE_UNLOAD:
+            self.unload()
 
 
 voices = Voices()

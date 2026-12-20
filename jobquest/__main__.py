@@ -168,7 +168,7 @@ def main() -> None:
         from .events import notifier
 
         def on_settings_change(changes: dict[str, Any]) -> None:
-            if "paused" in changes:  # e.g. paused from the web UI: keep the tray checkmark in sync
+            if changes.keys() & {"power_mode", "power_away_full", "power_snooze_until"}:  # changed in the web UI: keep the tray in sync
                 tray.refresh_menu()
 
         settings.on_change(on_settings_change)

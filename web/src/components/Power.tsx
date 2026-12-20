@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Power, PowerChanges, PowerKey } from '../api'
-import { LEVEL_INFO, LEVELS, powerStatus, usePower } from '../game/power'
+import { LEVEL_INFO, LEVELS, MODES, powerStatus, quietLine, usePower } from '../game/power'
 import { isSearching, SCOUT_NAME } from '../game/scout'
 import { Icon } from './Icon'
 import { ScoutSprite } from './Scout'
@@ -18,16 +18,30 @@ export function PowerBars({ level, size = 'md' }: { level: PowerKey; size?: 'sm'
   )
 }
 
-/** Pick a level, plus the automatic switches. Shared by the sidebar pop-over, Settings and setup. */
+/** How JobQuest uses the computer: the level while you're at it, the automatic quiet times, and a pause button.
+ *  Shared by the sidebar pop-over, Settings and setup. */
 export function PowerControls({ power, onChange, stack = false, live = true }: { power: Power; onChange: (c: PowerChanges) => unknown; stack?: boolean; live?: boolean }) {
   const set = (c: PowerChanges) => void onChange({ ...c, explained: true })
+  const quiet = quietLine(power)
   return (
     <div className={`power-controls ${stack ? 'stack' : ''}`}>
+      {quiet && (
+        <div className={`power-quiet ${power.pause_reason}`} role="status">
+          <Icon name={power.pause_reason === 'waiting' ? 'moon' : 'pause'} size={16} />
+          <span>{quiet}</span>
+          {power.pause_reason === 'snoozed' && (
+            <button className="btn sm" onClick={() => set({ snooze_minutes: 0 })}>
+              Resume now
+            </button>
+          )}
+        </div>
+      )}
+      <div className="power-label">While you’re using the computer</div>
       <div className="power-options" role="radiogroup" aria-label="AI power">
-        {LEVELS.map((k) => (
+        {MODES.map((k) => (
           <button key={k} role="radio" aria-checked={power.mode === k} className={`power-option ${power.mode === k ? 'on' : ''}`} onClick={() => set({ mode: k })}>
             <span className="power-option-head">
-              <PowerBars level={k} />
+              {k === 'away' ? <Icon name="moon" size={15} /> : <PowerBars level={k} />}
               <strong>{LEVEL_INFO[k].title}</strong>
               {power.mode === k && <Icon name="check" size={16} className="power-check" />}
             </span>
@@ -35,14 +49,33 @@ export function PowerControls({ power, onChange, stack = false, live = true }: {
           </button>
         ))}
       </div>
+      <div className="power-label">Automatically</div>
       <div className="power-switches">
         <label className="power-switch">
-          <input type="checkbox" checked={power.away_full} onChange={(e) => set({ away_full: e.target.checked })} />
+          <input type="checkbox" checked={power.pause_fullscreen} onChange={(e) => set({ pause_fullscreen: e.target.checked })} />
           <span>
-            <strong>Full power while I’m away</strong>
-            <small>After {power.away_minutes} minutes without the mouse or keyboard.</small>
+            <strong>Go completely quiet during games and full-screen video</strong>
+            <small>The moment a game or video goes full-screen, JobQuest stops all work and the AI lets go of its memory, so your graphics card is all yours.</small>
           </span>
         </label>
+        {power.gpu_watch && (
+          <label className="power-switch">
+            <input type="checkbox" checked={power.pause_gpu} onChange={(e) => set({ pause_gpu: e.target.checked })} />
+            <span>
+              <strong>Also when another app is working the graphics card hard</strong>
+              <small>Catches games in a window, video editing and the like.</small>
+            </span>
+          </label>
+        )}
+        {power.mode !== 'away' && (
+          <label className="power-switch">
+            <input type="checkbox" checked={power.away_full} onChange={(e) => set({ away_full: e.target.checked })} />
+            <span>
+              <strong>Full power while I’m away</strong>
+              <small>After {power.away_minutes} minutes without the mouse or keyboard.</small>
+            </span>
+          </label>
+        )}
         {power.battery && (
           <label className="power-switch">
             <input type="checkbox" checked={power.battery_low} onChange={(e) => set({ battery_low: e.target.checked })} />
@@ -52,14 +85,22 @@ export function PowerControls({ power, onChange, stack = false, live = true }: {
             </span>
           </label>
         )}
-        <label className="power-switch">
-          <input type="checkbox" checked={power.pause_fullscreen} onChange={(e) => set({ pause_fullscreen: e.target.checked })} />
-          <span>
-            <strong>Pause during games and full-screen video</strong>
-            <small>Background work waits until you’re done.</small>
-          </span>
-        </label>
       </div>
+      {power.pause_reason !== 'snoozed' && (
+        <div className="power-snooze">
+          <span className="power-label">Take a break</span>
+          <span className="small muted">Pause JobQuest:</span>
+          <button className="btn sm" onClick={() => set({ snooze_minutes: 60 })}>
+            1 hour
+          </button>
+          <button className="btn sm" onClick={() => set({ snooze_minutes: 180 })}>
+            3 hours
+          </button>
+          <button className="btn sm ghost" onClick={() => set({ snooze_minutes: -1 })}>
+            Until I turn it back on
+          </button>
+        </div>
+      )}
       {live && <PowerLive power={power} />}
     </div>
   )
@@ -69,13 +110,13 @@ export function PowerControls({ power, onChange, stack = false, live = true }: {
 export function PowerLive({ power }: { power: Power }) {
   const m = power.memory
   const inForce =
-    power.level !== power.mode ? ` Running at ${LEVEL_INFO[power.level].title} power right now (${power.reason === 'away' ? 'you’re away' : 'on battery'}).` : ''
+    power.reason && power.level !== power.mode ? ` Running at ${LEVEL_INFO[power.level].title} power right now (${power.reason === 'away' ? 'you’re away' : 'on battery'}).` : ''
   return (
     <p className="power-live small">
       <Icon name="info" size={15} />
       <span>
         {m && m.models.length
-          ? `The AI model is holding ${m.gb} GB of memory${m.vram_gb ? ` (${m.vram_gb} GB on your graphics card)` : ''}. It lets go a few minutes after its last job.`
+          ? `The AI model is holding ${m.gb} GB of memory${m.vram_gb ? ` (${m.vram_gb} GB on your graphics card)` : ''}. It lets go a few minutes after its last job, or at once when a game starts.`
           : 'No model is loaded right now, so the AI isn’t using any memory.'}
         {power.threads && power.cpu_threads ? ` It may use ${power.threads} of your ${power.cpu_threads} processor threads.` : ''}
         {inForce}
@@ -124,7 +165,7 @@ export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused
         {who}
         <span className="ai-dock-text">
           <span className="ai-dock-top">
-            <PowerBars level={power.level} size="sm" /> {LEVEL_INFO[power.level].title} power
+            {power.paused ? <Icon name="pause" size={13} /> : <PowerBars level={power.level} size="sm" />} {power.paused ? 'Quiet' : `${LEVEL_INFO[power.level].title} power`}
           </span>
           <small className={doing ? 'pulse' : ''}>{powerStatus(power, restLeft, doing)}</small>
         </span>
@@ -132,7 +173,7 @@ export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused
       {open && (
         <div className="power-pop" role="dialog" aria-label="AI power">
           <div className="power-pop-head">
-            <strong>How hard should the AI work?</strong>
+            <strong>How JobQuest uses your computer</strong>
             <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close">
               <Icon name="close" size={16} />
             </button>

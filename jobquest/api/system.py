@@ -53,7 +53,9 @@ async def get_power() -> dict:
 
 
 class PowerBody(BaseModel):
-    mode: Literal["low", "balanced", "full"] | None = None
+    mode: Literal["low", "balanced", "full", "away"] | None = None
+    pause_gpu: bool | None = None
+    snooze_minutes: int | None = Field(default=None, ge=-1, le=24 * 60)  # 0 resumes, -1 pauses until resumed
     away_full: bool | None = None
     away_minutes: int | None = Field(default=None, ge=1, le=240)
     battery_low: bool | None = None
@@ -63,7 +65,11 @@ class PowerBody(BaseModel):
 
 @router.put("/power")
 async def put_power(body: PowerBody) -> dict:
-    changes = {f"power_{key}": value for key, value in body.model_dump(exclude_none=True).items()}
+    data = body.model_dump(exclude_none=True)
+    snooze = data.pop("snooze_minutes", None)
+    if snooze is not None:
+        power.snooze(None if snooze < 0 else snooze)
+    changes = {f"power_{key}": value for key, value in data.items()}
     if changes:
         settings.update(changes)
         bus.publish("power", {})

@@ -18,6 +18,7 @@ from .api import builder, desktop, jobs, letters, journal, ollama, people, profi
 from .db import init_db
 from .events import bus
 from .services import letters as letter_service
+from .services import power
 from .services import profile as profile_service
 from .services.realm_sync import realm_sync
 from .services.scanner import scanner
@@ -32,12 +33,14 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     profile_service.recover_interrupted()
     letter_service.recover_interrupted()
     scanner.start()
+    watcher = asyncio.create_task(power.watch())  # quiet during games, and memory let go at once
     realm_sync.start()
     squire_runner.bind_main_loop(asyncio.get_running_loop())
     yield
     await asyncio.to_thread(squire_runner.shutdown)
     await realm_sync.stop()
     await scanner.stop()
+    watcher.cancel()
 
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")

@@ -113,10 +113,12 @@ class Scanner:
                 forced = self._scan_requested.is_set()
                 self._scan_requested.clear()
                 due = self.next_scan_at() is None or datetime.now(timezone.utc) >= self.next_scan_at()  # type: ignore[operator]
-                if (forced or (due and not settings.get("paused"))) and _profile_ready():
+                quiet = not power.searching_allowed()  # a game is up, or JobQuest is paused: the search waits
+                if (forced or (due and not settings.get("paused") and not quiet)) and _profile_ready():
                     await self.run_scan(forced=forced)
-                notifier.flush()
-                tracker.send_reminders()
+                if not power.current().app:  # no pop-ups over a full-screen game or video; they wait
+                    notifier.flush()
+                    tracker.send_reminders()
                 await asyncio.to_thread(updates.loop_check)
             except Exception:
                 log.exception("Scan loop error")

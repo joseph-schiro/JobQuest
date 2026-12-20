@@ -8,7 +8,7 @@ from jobquest import settings
 from jobquest.services import power
 
 DEFAULT_POWER = {"power_mode": "balanced", "power_away_full": True, "power_away_minutes": 10, "power_battery_low": True,
-                 "power_pause_fullscreen": True, "power_explained": False}  # fmt: skip
+                 "power_pause_fullscreen": True, "power_pause_gpu": True, "power_snooze_until": "", "power_explained": False}  # fmt: skip
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +16,8 @@ def quiet_computer(monkeypatch):
     """Plugged in, someone at the keyboard, nothing full-screen; settings back to defaults afterwards."""
     monkeypatch.setattr(power, "idle_seconds", lambda: 3.0)
     monkeypatch.setattr(power, "battery", lambda: {"plugged": True, "percent": 90})
-    monkeypatch.setattr(power, "fullscreen_busy", lambda: False)
+    monkeypatch.setattr(power, "fullscreen_app", lambda: None)
+    power._Watch.gpu_samples = []
     settings.update(DEFAULT_POWER)
     yield
     settings.update(DEFAULT_POWER)
@@ -39,11 +40,84 @@ def test_the_level_in_force_follows_the_pick_then_battery_then_being_away(monkey
     assert (power.current().level.key, power.current().reason) == ("full", "")  # already full: no special reason
 
 
-def test_a_full_screen_game_pauses_background_work(monkeypatch):
-    monkeypatch.setattr(power, "fullscreen_busy", lambda: True)
-    assert power.current().paused and power.current().pause_reason == "fullscreen"
+def test_a_full_screen_game_makes_jobquest_quiet(monkeypatch):
+    monkeypatch.setattr(power, "fullscreen_app", lambda: "RobloxPlayerBeta.exe")
+    state = power.current()
+    assert state.paused and state.pause_reason == "game" and state.app == "RobloxPlayerBeta.exe"
+    assert not power.searching_allowed(state)  # job searches wait too
     settings.update({"power_pause_fullscreen": False})
     assert not power.current().paused
+
+
+def test_a_busy_graphics_card_counts_only_when_it_stays_busy():
+    power._Watch.gpu_samples = [80]
+    assert not power.current().paused  # one busy moment isn't enough
+    power._Watch.gpu_samples = [80, 75]
+    assert power.current().pause_reason == "gpu"
+    power._Watch.gpu_samples = [80, 20]
+    assert not power.current().paused
+    power._Watch.gpu_samples = [80, 75]
+    settings.update({"power_pause_gpu": False})
+    assert not power.current().paused
+
+
+def test_pause_for_a_while_or_until_resumed():
+    power.snooze(60)
+    state = power.current()
+    assert state.pause_reason == "snoozed" and not power.searching_allowed(state)
+    assert power.snoozed_until() is not None
+    power.snooze(0)
+    assert not power.current().paused
+    power.snooze(None)
+    assert power.current().pause_reason == "snoozed"
+    power.snooze(0)
+
+
+def test_away_only_mode_waits_for_you_to_step_away(monkeypatch):
+    settings.update({"power_mode": "away"})
+    state = power.current()
+    assert state.pause_reason == "waiting" and power.searching_allowed(state)  # searches still queue up work
+    monkeypatch.setattr(power, "idle_seconds", lambda: 11 * 60.0)
+    state = power.current()
+    assert not state.paused and state.level.key == "full"
+
+
+def test_going_quiet_unloads_only_jobquests_models(monkeypatch):
+    import httpx
+
+    settings.update({"llm_provider": "ollama", "ollama_model": "gemma4:12b", "ollama_background_model": ""})
+    posted = []
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            return httpx.Response(200, json={"models": [{"name": "gemma4:12b"}, {"name": "someone-elses:7b"}]}, request=httpx.Request("GET", url))
+
+        async def post(self, url, json=None):
+            posted.append(json)
+            return httpx.Response(200, json={}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "AsyncClient", Client)
+    released = asyncio.run(power.release_memory())
+    assert released == ["gemma4:12b"] and posted == [{"model": "gemma4:12b", "keep_alive": 0}]
+
+
+def test_never_unloads_in_the_middle_of_a_call(monkeypatch):
+    from jobquest.llm.priority import priority
+
+    priority.hold(30)
+    try:
+        assert asyncio.run(power.release_memory()) == []
+    finally:
+        priority.release()
 
 
 def test_threads_per_level():
@@ -73,16 +147,16 @@ def test_turn_waits_out_a_full_screen_app(monkeypatch):
     pacer = power.Pacer()
     calls = {"n": 0}
 
-    def busy() -> bool:
+    def busy() -> str | None:
         calls["n"] += 1
-        return calls["n"] < 3  # the game closes after a couple of checks
+        return "game.exe" if calls["n"] < 3 else None  # the game closes after a couple of checks
 
     naps = []
 
     async def no_wait(seconds):
         naps.append(seconds)
 
-    monkeypatch.setattr(power, "fullscreen_busy", busy)
+    monkeypatch.setattr(power, "fullscreen_app", busy)
     monkeypatch.setattr(power.asyncio, "sleep", no_wait)
     asyncio.run(pacer.turn())
     assert naps == [15, 15] and pacer.activity == "working"

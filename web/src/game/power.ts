@@ -1,14 +1,32 @@
 // The AI power level, kept fresh for the meter (see components/Power.tsx and services/power.py).
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Power, type PowerChanges, type PowerKey } from '../api'
+import { api, type Power, type PowerChanges, type PowerKey, type PowerMode } from '../api'
 import { useServerEvents } from '../events'
 
 export const LEVELS: PowerKey[] = ['low', 'balanced', 'full']
 
-export const LEVEL_INFO: Record<PowerKey, { title: string; line: string }> = {
-  low: { title: 'Low', line: 'Takes breaks and leaves most of your computer free. Slower.' },
+export const MODES: PowerMode[] = ['low', 'balanced', 'full', 'away']
+
+export const LEVEL_INFO: Record<PowerMode, { title: string; line: string }> = {
+  low: { title: 'Low', line: 'Works slowly, with long breaks. Leaves most of your computer free.' },
   balanced: { title: 'Balanced', line: 'A steady pace with short breaks.' },
   full: { title: 'Full', line: 'As fast as it can go. Best when you’re away from the computer.' },
+  away: { title: 'Only when I’m away', line: 'Nothing while you’re at the computer. Catches up once you step away.' },
+}
+
+function until(iso: string | null) {
+  if (!iso || iso === 'forever') return 'until you turn it back on'
+  const d = new Date(iso)
+  return `until ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+}
+
+/** Why JobQuest is quiet right now, in one sentence. */
+export function quietLine(p: Power) {
+  if (p.pause_reason === 'game') return `${p.app && p.app !== 'a full-screen app' ? p.app.replace(/\.exe$/i, '') : 'A game or video'} is full-screen, so JobQuest has stopped and let go of its memory.`
+  if (p.pause_reason === 'gpu') return 'Another app is working your graphics card hard, so JobQuest has stopped and let go of its memory.'
+  if (p.pause_reason === 'snoozed') return `Paused ${until(p.snoozed_until)}. Nothing runs, and the AI has let go of its memory.`
+  if (p.pause_reason === 'waiting') return 'Waiting for you to step away before doing any AI work.'
+  return ''
 }
 
 let lastKnown: Power | null = null // so a meter that opens later (the phone's More sheet) shows at once
@@ -50,7 +68,10 @@ function clock(seconds: number) {
 
 /** One plain line: what the AI is up to right now. */
 export function powerStatus(p: Power, restLeft: number, doing: string | null) {
-  if (p.paused) return 'Paused while a game or video is full-screen'
+  if (p.pause_reason === 'game') return 'Quiet while you game'
+  if (p.pause_reason === 'gpu') return 'Quiet: graphics card busy'
+  if (p.pause_reason === 'snoozed') return `Paused ${until(p.snoozed_until)}`
+  if (p.pause_reason === 'waiting' && !doing) return 'Waiting until you step away'
   if (doing) return doing
   if (p.activity === 'resting' && restLeft > 0) return `Resting · next job in ${clock(restLeft)}`
   if (p.reason === 'away') return 'Full power while you’re away'

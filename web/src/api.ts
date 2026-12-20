@@ -220,12 +220,17 @@ export type Status = {
   scrapers_ok?: boolean
 }
 export type PowerKey = 'low' | 'balanced' | 'full'
+export type PowerMode = PowerKey | 'away'
 export type Power = {
-  mode: PowerKey // what the user picked
+  mode: PowerMode // what the user picked (away: only while away from the computer)
   level: PowerKey // what's in force right now
   reason: '' | 'away' | 'battery'
-  paused: boolean
-  pause_reason: '' | 'fullscreen'
+  paused: boolean // quiet: no background AI, no searches, model memory let go
+  pause_reason: '' | 'game' | 'gpu' | 'snoozed' | 'waiting'
+  app: string // the full-screen program
+  snoozed_until: string | null // ISO time or "forever"
+  pause_gpu: boolean
+  gpu_watch: boolean // an NVIDIA card JobQuest can watch
   activity: 'idle' | 'working' | 'resting' | 'paused'
   rest_left: number
   threads: number | null
@@ -240,7 +245,7 @@ export type Power = {
   memory: { models: { name: string; gb: number; vram_gb: number }[]; gb: number; vram_gb: number } | null
   local: boolean // the AI runs on this computer (Ollama)
 }
-export type PowerChanges = Partial<Pick<Power, 'mode' | 'away_full' | 'away_minutes' | 'battery_low' | 'pause_fullscreen' | 'explained'>>
+export type PowerChanges = Partial<Pick<Power, 'mode' | 'away_full' | 'away_minutes' | 'battery_low' | 'pause_fullscreen' | 'pause_gpu' | 'explained'>> & { snooze_minutes?: number }
 export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary'
 export type UserStatus = 'saved' | 'applied' | 'interviewing' | 'offer' | 'closed' | 'hidden' | null
 export type Pay = { min: number | null; max: number | null; currency: string; period: string; text: string }
