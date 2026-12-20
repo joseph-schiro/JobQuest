@@ -362,7 +362,7 @@ export type JobDetail = JobCard & {
   brief: JobBrief
   brief_checks: { must_have: BriefCheck[]; nice_to_have: BriefCheck[] }
 }
-export type Quest = { key: string; title: string; description: string; progress: number; target: number; reward: number; done: boolean }
+export type Quest = { key: string; kind?: string; title: string; description: string; progress: number; target: number; reward: number; done: boolean }
 export type AchievementInfo = { key: string; title: string; description: string; icon: string; unlocked_at: string | null }
 export type GameSummary = {
   xp: number
@@ -381,6 +381,9 @@ export type GameSummary = {
   week: { xp: number; hunts: number; applications: number; interviews: number; quests: number; best_day: string | null }
   chest_opened: boolean
   bounties: Quest[]
+  days: { date: string; label: string; state: 'active' | 'rest' | 'quiet' | 'future'; today: boolean }[]
+  recap: string[]
+  plans: { today: string | null; tomorrow: string | null }
 }
 export type SourceInfo = {
   key: string
@@ -778,6 +781,7 @@ export const api = {
   /** A call to the realm itself, passed through the local backend (which adds the session token). */
   realm: <T,>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) => request<T>(method, `/api/realm/v1/${path}`, body),
   rest: () => request<Reward>('POST', '/api/game/rest'),
+  planTomorrow: (text: string) => request<GameSummary['plans']>('POST', '/api/game/plan', { text }),
   openChest: () => request<{ already: boolean; rarity: string; xp: number; tip: string }>('POST', '/api/game/chest'),
 }
 

@@ -96,6 +96,7 @@ DEFAULTS: dict[str, Any] = {
     "power_explained": False,  # the user has seen what local AI costs and picked a level
     # Kindness (services/tracker.py, services/wellbeing.py)
     "setback_plan": "",  # "When I get a rejection, I will...": written by the user, shown back on hard days
+    "day_plan": {},  # {"for": "YYYY-MM-DD", "text": "..."}: the first step someone picked for tomorrow
 }
 
 SECRET_NAMES = {"claude_api_key", "adzuna_app_key", "usajobs_api_key", "jooble_api_key", "realm_token"}

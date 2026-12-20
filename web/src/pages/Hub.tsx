@@ -36,6 +36,9 @@ export function Hub({
   const sc = status.scanner
   const waiting = feed.filter((j) => j.user_status == null)
   const best = waiting.reduce<Job | null>((b, j) => ((j.match_score ?? 0) > (b?.match_score ?? -1) ? j : b), null)
+  const saved = feed.filter((j) => j.user_status === 'saved')
+  const topSaved = saved.reduce<Job | null>((b, j) => ((j.match_score ?? 0) > (b?.match_score ?? -1) ? j : b), null)
+  const low = game?.energy === 'low'
 
   const energy = async (level: Energy) => {
     sfx.click()
@@ -69,13 +72,31 @@ export function Hub({
       <div className="home-main">
         <PowerIntro />
 
+        {game?.plans.today && !game.rested_today && (
+          <div className="plan-banner">
+            <Icon name="spark" size={16} />
+            <span>
+              Last night you picked a first step: <b>{game.plans.today}</b>
+            </span>
+          </div>
+        )}
+
         {/* The one thing to do next */}
         <section className="panel next-step">
           <span className="next-icon">
-            <Icon name={waiting.length ? 'cards' : feed.length ? 'check' : 'search'} size={24} />
+            <Icon name={waiting.length ? 'cards' : topSaved ? 'right' : feed.length ? 'check' : 'search'} size={24} />
           </span>
           <div className="next-text">
-            {waiting.length ? (
+            {!waiting.length && topSaved ? (
+              <>
+                <h2>One small step: {topSaved.title}</h2>
+                <p>
+                  {low
+                    ? `At ${topSaved.company}. Just open it and read the first few lines. That’s all today needs.`
+                    : `At ${topSaved.company}. Start tiny: open it and read only the requirements. Two minutes, then decide if you want to keep going.`}
+                </p>
+              </>
+            ) : waiting.length ? (
               <>
                 <h2>Review your new jobs</h2>
                 <p>{best ? `Best match: ${best.title} at ${best.company} (${best.match_score}% fit)` : `${waiting.length} waiting`}</p>
@@ -98,7 +119,16 @@ export function Hub({
             )}
           </div>
           <div className="next-actions">
-            {waiting.length ? (
+            {!waiting.length && topSaved ? (
+              <>
+                <button className="btn primary" onClick={() => onOpenJob(topSaved.id)}>
+                  Open it <Icon name="right" size={16} />
+                </button>
+                <button className="btn ghost" onClick={() => onGo('quests')}>
+                  {saved.length > 1 ? `All ${saved.length} saved` : 'Applications'}
+                </button>
+              </>
+            ) : waiting.length ? (
               <>
                 <button className="btn primary" onClick={() => onGo('hunt')}>
                   Start <Icon name="right" size={16} />
@@ -180,25 +210,36 @@ export function Hub({
               </p>
             ) : (
               <ul className="goals">
-                {game.quests.map((q) => (
-                  <li key={q.key} className={q.done ? 'done' : ''}>
-                    <span className="goal-check">{q.done && <Icon name="check" size={14} />}</span>
-                    <span className="goal-text">
-                      <span>{q.title}</span>
-                      {q.target > 1 && !q.done && (
-                        <small>
-                          {q.progress} of {q.target}
-                        </small>
-                      )}
-                    </span>
-                    <span className="goal-xp">+{q.reward} XP</span>
-                  </li>
-                ))}
+                {game.quests.map((q) => {
+                  const where = q.kind ? GOAL_PAGE[q.kind] : undefined
+                  return (
+                    <li key={q.key} className={q.done ? 'done' : ''}>
+                      <span className="goal-check">{q.done && <Icon name="check" size={14} />}</span>
+                      <span className="goal-text">
+                        {where && !q.done ? (
+                          <button className="linkish goal-go" onClick={() => onGo(where)}>
+                            {q.description}
+                          </button>
+                        ) : (
+                          <span>{q.description}</span>
+                        )}
+                        {q.target > 1 && !q.done && (
+                          <small>
+                            {q.progress} of {q.target}
+                          </small>
+                        )}
+                      </span>
+                      <span className="goal-xp">+{q.reward} XP</span>
+                    </li>
+                  )
+                })}
               </ul>
             )}
-            {game.streak > 1 && <p className="faint small streak">{game.streak} days in a row. Nice and steady.</p>}
+            <WeekDots days={game.days} />
           </section>
         )}
+
+        {game && <DayWrap game={game} onPlanned={refreshGame} />}
 
         {game && (!game.chest_opened || chestShowing) && <DailyChest onStart={() => setChestShowing(true)} onOpened={() => setChestShowing(false)} />}
       </div>
@@ -314,6 +355,91 @@ export function Hub({
       </details>
     </div>
   )
+}
+
+const GOAL_PAGE: Record<string, Page> = {
+  job_viewed: 'loot',
+  hunt_decision: 'hunt',
+  job_saved: 'hunt',
+  job_applied: 'quests',
+  note_added: 'quests',
+  letter_written: 'quests',
+  boss_hit: 'quests',
+}
+
+/** This week at a glance: days you showed up, rest days, quiet days. No streak to break, nothing to lose. */
+function WeekDots({ days }: { days: GameSummary['days'] }) {
+  const shown = days.filter((d) => d.state === 'active').length
+  const rested = days.filter((d) => d.state === 'rest').length
+  return (
+    <div className="week-dots" aria-label={`You showed up ${shown} days this week`}>
+      <div className="dots">
+        {days.map((d) => (
+          <span key={d.date} className={`wd ${d.state} ${d.today ? 'today' : ''}`} title={d.state === 'rest' ? 'Rest day' : d.state === 'active' ? 'You showed up' : d.state === 'future' ? '' : 'A quiet day'}>
+            <span className="wd-dot">{d.state === 'rest' ? <Icon name="moon" size={11} /> : d.state === 'active' ? <Icon name="check" size={11} /> : null}</span>
+            <small>{d.label}</small>
+          </span>
+        ))}
+      </div>
+      <span className="faint small">
+        {shown === 0 ? 'A fresh week.' : `You showed up ${shown} day${shown === 1 ? '' : 's'} this week${rested ? `, and rested ${rested}` : ''}.`}
+      </span>
+    </div>
+  )
+}
+
+const FIRST_STEPS = ['Apply to one saved job', 'Look at new jobs', 'Send a follow-up', 'Practice an interview', 'Just open JobQuest']
+
+/** The end of the day: what you did, permission to stop, and tomorrow's first step picked tonight. */
+function DayWrap({ game, onPlanned }: { game: GameSummary; onPlanned: () => void }) {
+  const [text, setText] = useState('')
+  const [editing, setEditing] = useState(false)
+  const allDone = game.quests.length > 0 && game.quests.every((q) => q.done)
+  const evening = new Date().getHours() >= 17
+  if (game.rested_today || !game.recap.length || !(allDone || evening)) return null
+  const save = async (value: string) => {
+    await api.planTomorrow(value)
+    setEditing(false)
+    onPlanned()
+  }
+  return (
+    <section className="panel day-wrap">
+      <h3>{allDone ? 'That’s today done' : 'Wrapping up the day'}</h3>
+      <p>Today you {listWords(game.recap)}.</p>
+      <p className="muted small">That’s enough. The search is off duty until tomorrow; JobQuest keeps watching for jobs while you rest.</p>
+      {game.plans.tomorrow && !editing ? (
+        <div className="plan-set">
+          <span className="faint small">Tomorrow you’ll start with</span>
+          <b>{game.plans.tomorrow}</b>
+          <button className="linkish small" onClick={() => setEditing(true)}>
+            Change
+          </button>
+        </div>
+      ) : (
+        <div className="plan-pick">
+          <span className="small">Pick tomorrow’s first step now, so tomorrow starts without deciding:</span>
+          <div className="plan-chips">
+            {FIRST_STEPS.map((s) => (
+              <button key={s} className="chip toggle" onClick={() => save(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <input type="text" value={text} placeholder="Or write your own" maxLength={200} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && text.trim() && save(text)} />
+            <button className="btn sm" disabled={!text.trim()} onClick={() => save(text)}>
+              Save
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function listWords(items: string[]) {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }
 
 function greeting(name?: string) {

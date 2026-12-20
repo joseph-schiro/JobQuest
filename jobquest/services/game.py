@@ -464,6 +464,7 @@ def summary() -> dict:
             quests.append(
                 {
                     "key": q.key,
+                    "kind": q.kind,
                     "title": q.title,
                     "description": q.description,
                     "progress": min(progress, q.target),
@@ -513,6 +514,9 @@ def summary() -> dict:
             "week": week_stats(d),
             "bounties": bounty_status(d),
             "chest_opened": _count_today(s, "daily_chest", day) > 0,
+            "days": week_days(d),
+            "recap": day_recap(d),
+            "plans": day_plans(d),
         }
 
 
@@ -532,6 +536,70 @@ def week_stats(d: date | None = None) -> dict:
         "quests": counts.get("quest_complete", 0),
         "best_day": date.fromisoformat(best[0]).strftime("%A") + f" (+{int(best[1])} XP)" if best and best[1] else None,
     }
+
+
+# The end-of-day wrap: what someone did today, in plain words (effort, never outcomes).
+RECAP_WORDS: list[tuple[str, str, str]] = [
+    ("job_applied", "sent an application", "sent {n} applications"),
+    ("rejection_logged", "faced a rejection", "faced {n} rejections"),
+    ("interview_logged", "wrote down how an interview went", "wrote down how {n} interviews went"),
+    ("followup_sent", "sent a follow-up", "sent {n} follow-ups"),
+    ("resume_forged", "tailored a resume", "tailored {n} resumes"),
+    ("letter_written", "drafted a cover letter", "drafted {n} cover letters"),
+    ("boss_call", "did a practice interview call", "did {n} practice interview calls"),
+    ("boss_hit", "practiced an interview answer", "practiced {n} interview answers"),
+    ("resume_built", "worked on your resume with Mossworth", "worked on your resume with Mossworth"),
+    ("loop_closed", "closed out an old application", "closed out {n} old applications"),
+    ("hunt_decision", "sorted a new job", "sorted {n} new jobs"),
+    ("job_viewed", "read a job posting", "read {n} job postings"),
+    ("scout_taught", "taught Bramble what to skip", "taught Bramble what to skip"),
+    ("path_step", "took a step on your path", "took {n} steps on your path"),
+]
+
+
+def day_recap(d: date | None = None) -> list[str]:
+    day = (d or today()).isoformat()
+    with session_scope() as s:
+        counts = dict(s.execute(select(XPEvent.kind, func.count()).where(XPEvent.day == day).group_by(XPEvent.kind)).all())
+    return [(one if counts[kind] == 1 else many.format(n=counts[kind])) for kind, one, many in RECAP_WORDS if counts.get(kind)]
+
+
+def week_days(d: date | None = None) -> list[dict]:
+    """Monday to Sunday: days you showed up, rest days, and quiet days. A quiet day is just a day, never a failure."""
+    d = d or today()
+    start = d - timedelta(days=d.weekday())
+    with session_scope() as s:
+        rows = s.execute(select(XPEvent.day, XPEvent.kind).where(XPEvent.day >= start.isoformat(), XPEvent.day <= d.isoformat())).all()
+    active = {day for day, kind in rows if kind != "rest_day"}
+    rest = {day for day, kind in rows if kind == "rest_day"}
+    out = []
+    for i in range(7):
+        day = start + timedelta(days=i)
+        iso = day.isoformat()
+        state = "future" if day > d else "rest" if iso in rest else "active" if iso in active else "quiet"
+        out.append({"date": iso, "label": day.strftime("%a")[:1] if i not in (1, 3) else day.strftime("%a")[:2], "state": state, "today": day == d})
+    return out
+
+
+def day_plans(d: date | None = None) -> dict:
+    """'Tomorrow I'll start with...': the plan made last night, and the one made tonight."""
+    from .. import settings
+
+    d = d or today()
+    plan = settings.get("day_plan") or {}
+    when = plan.get("for")
+    return {
+        "today": plan.get("text") if when == d.isoformat() else None,
+        "tomorrow": plan.get("text") if when == (d + timedelta(days=1)).isoformat() else None,
+    }
+
+
+def plan_tomorrow(text: str) -> dict:
+    from .. import settings
+
+    text = text.strip()[:200]
+    settings.update({"day_plan": {"for": (today() + timedelta(days=1)).isoformat(), "text": text} if text else {}})
+    return day_plans()
 
 
 def _count_today(s, kind: str, day: str) -> int:  # type: ignore[no-untyped-def]

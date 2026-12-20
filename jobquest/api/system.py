@@ -255,6 +255,16 @@ def open_chest() -> dict:
     return game.open_daily_chest()
 
 
+class PlanIn(BaseModel):
+    text: str = Field(default="", max_length=200)
+
+
+@router.post("/game/plan")
+def plan_tomorrow(body: PlanIn) -> dict:
+    """The end-of-day wrap: pick tomorrow's first step tonight, so tomorrow starts without deciding."""
+    return game.plan_tomorrow(body.text)
+
+
 @router.post("/game/rest")
 def rest_day() -> dict:
     return game.award("rest_day")
