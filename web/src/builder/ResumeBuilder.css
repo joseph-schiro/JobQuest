@@ -72,6 +72,7 @@ textarea.rp-field { width: 100%; resize: none; overflow: hidden; display: block;
 .rp-place { color: #555d68; }
 .rp-sep { color: #8a93a1; }
 .rp-dates { margin-left: auto; color: #555d68; display: inline-flex; gap: 4px; align-items: baseline; }
+.rp-dates .rp-field { min-width: 5ch; text-align: right; }
 .rp-job ul { margin: 4px 0 0; padding-left: 20px; }
 .rp-job li { position: relative; padding-right: 28px; margin: 1px 0; }
 .rp-job li.off .rp-field { color: #9aa3ae; text-decoration: line-through; }

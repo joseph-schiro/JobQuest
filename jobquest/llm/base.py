@@ -68,6 +68,8 @@ class LLMProvider(ABC):
             except (ValueError, ValidationError) as exc:
                 last_error = str(exc)[:600]
                 log.warning("Unparseable %s reply (%s): %r", model.__name__, last_error[:200], text[:300])
+                if _cut_off(text):
+                    quick = True  # a thinking model spent its budget reasoning: the retry skips the reasoning
                 full_prompt += (
                     f"\n\nYour previous reply could not be parsed ({last_error}). "
                     "Reply again with ONLY the valid JSON object."
@@ -77,6 +79,12 @@ class LLMProvider(ABC):
 
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _cut_off(text: str) -> bool:
+    """A JSON reply that starts but never ends: the output budget ran out mid-answer."""
+    body = _THINK_RE.sub("", text).strip()
+    return "{" in body and body.count("{") > body.count("}")
 
 
 def extract_json(text: str) -> dict:

@@ -12,7 +12,7 @@ from ..db import session_scope
 from ..events import bus
 from ..llm.priority import priority
 from ..models import Profile
-from ..schemas import CharacterSheet, Contact, Preferences, RoleResearch
+from ..schemas import CharacterSheet, Contact, Preferences, RoleResearch, Skill
 from . import game, resume, timeline
 
 log = logging.getLogger(__name__)
@@ -127,6 +127,7 @@ async def _analyze() -> None:
     if total_years is not None:  # measured in code; the model only says which jobs count as their field
         sheet.years_experience = total_years
         sheet.relevant_years = timeline.years_for(profile.resume_text or "", sheet.relevant_entries)
+    fill_gaps(sheet, profile.resume_text or "", profile.contact)
 
     if provider.supports_web:
         _set(analysis_progress="Researching the job market for your class…")
@@ -164,6 +165,18 @@ async def _analyze() -> None:
     if first_time:
         game.award("profile_created")
     bus.publish("profile", {"analysis_status": "done"})
+
+
+def fill_gaps(sheet: CharacterSheet, text: str, contact: dict | None) -> None:
+    """A local model sometimes comes back thin (a cut-off reply, then a short retry). The name and the skills the
+    resume itself lists are facts JobQuest can read on its own, so a sheet never ends up nameless or skill-less."""
+    if not sheet.name.strip() or sheet.name == "Adventurer":
+        sheet.name = (contact or {}).get("name") or resume.extract_contact(text)["name"] or sheet.name
+    if not sheet.skills:
+        from .builder import outline_resume
+
+        listed = list(dict.fromkeys(outline_resume(text)["skills"]))[:20]
+        sheet.skills = [Skill(name=name, level=5, evidence="Listed on your resume") for name in listed if 1 < len(name) <= 60]
 
 
 def default_preferences() -> Preferences:

@@ -246,3 +246,37 @@ def test_edits_from_the_page(monkeypatch):
     assert out["data"]["skills"] == ["Espresso", "Latte art"]
     assert out["years"] == 3.0
     builder.discard()
+
+
+def test_a_thin_character_sheet_gets_the_resumes_own_facts():
+    from jobquest.schemas import CharacterSheet
+    from jobquest.services import profile
+
+    sheet = CharacterSheet(character_class="Front Desk Cleric")  # what a short retry can come back with
+    profile.fill_gaps(sheet, RESUME, None)
+    assert sheet.name == "Jordan Example"
+    assert [s.name for s in sheet.skills] == ["Pallet jack", "Inventory counts", "Forklift"] and sheet.skills[0].level == 5
+    named = CharacterSheet(name="Adventurer", character_class="x")
+    profile.fill_gaps(named, RESUME, {"name": "Jordan Q. Example"})
+    assert named.name == "Jordan Q. Example"
+
+
+def test_a_cut_off_json_reply_is_retried_without_reasoning():
+    from jobquest.llm.base import LLMProvider
+
+    class Thinker(LLMProvider):
+        name = "fake"
+
+        def __init__(self):
+            self.quick = []
+
+        async def complete(self, system, prompt, *, max_tokens=4096, json_schema=None, web_research=False, quick=False):
+            self.quick.append(quick)
+            return '{"headline": "Calm and kind", "summary": "Cut off mid' if len(self.quick) == 1 else '{"headline": "Calm and kind", "summary": "Done."}'
+
+        async def health(self):
+            return True, "ok"
+
+    thinker = Thinker()
+    result = asyncio.run(thinker.complete_json("s", "p", builder.Summary))
+    assert result.summary == "Done." and thinker.quick == [False, True]
