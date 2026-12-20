@@ -347,6 +347,13 @@ export type Person = {
 export type PersonAsk = 'referral' | 'intro' | 'checkin' | 'thanks'
 type PersonFields = Pick<Person, 'name' | 'company' | 'role' | 'how' | 'email' | 'link' | 'notes'> & { next_contact?: string | null }
 export type PayRange = { count: number; low: number; median: number; high: number }
+export type JournalEntry = { id: number; day: string; prompt: string; kind: 'series' | 'prompt' | 'moment' | 'free'; step: number | null; text: string; created_at: string }
+export type JournalToday = {
+  series: { step: number; of: number; prompt: string } | null
+  series_done: number
+  daily: string
+  moment: { kind: 'interview' | 'rejection' | 'win'; prompt: string } | null
+}
 export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
@@ -757,6 +764,10 @@ export const api = {
   draftToPerson: (id: number, ask: PersonAsk, jobId?: number) =>
     request<{ subject: string; body: string; ai: boolean }>('POST', `/api/people/${id}/draft`, { ask, job_id: jobId ?? null }),
   payRange: () => request<{ range: PayRange | null }>('GET', '/api/tracker/pay'),
+  journal: () => request<{ entries: JournalEntry[]; today: JournalToday }>('GET', '/api/journal'),
+  writeJournal: (body: { text: string; prompt: string; kind: JournalEntry['kind']; step?: number }) => request<JournalEntry>('POST', '/api/journal', body),
+  editJournal: (id: number, text: string) => request<JournalEntry>('PUT', `/api/journal/${id}`, { text }),
+  deleteJournal: (id: number) => request<{ ok: boolean }>('DELETE', `/api/journal/${id}`),
   numbers: () => request<Numbers>('GET', '/api/tracker/numbers'),
   readEmail: (text: string) => request<EmailRead>('POST', '/api/tracker/email/read', { text }),
   applyEmail: (body: { job_id: number; kind: Exclude<EmailKind, 'rejection'>; summary: string; interview_at?: string | null; interview_kind?: string; with_whom?: string; to_do?: string }) =>

@@ -14,6 +14,7 @@ import { applyTheme } from './game/themes'
 import { Character } from './pages/Character'
 import { Hub } from './pages/Hub'
 import { Hunt } from './pages/Hunt'
+import { Journal } from './pages/Journal'
 import { Loot } from './pages/Loot'
 import { Onboarding } from './pages/Onboarding'
 import { QuestLog } from './pages/QuestLog'
@@ -21,7 +22,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { Squire } from './pages/Squire'
 import { Tavern } from './pages/Tavern'
 
-export type Page = 'hub' | 'hunt' | 'loot' | 'quests' | 'squire' | 'tavern' | 'character' | 'settings'
+export type Page = 'hub' | 'hunt' | 'loot' | 'quests' | 'journal' | 'squire' | 'tavern' | 'character' | 'settings'
 
 /** Four places for the everyday flow; the rest sits under "More". */
 const PAGES: { key: Page; label: string; icon: IconName; more?: boolean }[] = [
@@ -29,6 +30,7 @@ const PAGES: { key: Page; label: string; icon: IconName; more?: boolean }[] = [
   { key: 'hunt', label: 'New jobs', icon: 'cards' },
   { key: 'loot', label: 'Matches', icon: 'list' },
   { key: 'quests', label: 'Applications', icon: 'board' },
+  { key: 'journal', label: 'Journal', icon: 'pen', more: true },
   { key: 'squire', label: 'Auto-apply', icon: 'wand', more: true },
   { key: 'tavern', label: 'Friends', icon: 'users', more: true },
   { key: 'character', label: 'Profile', icon: 'user', more: true },
@@ -194,6 +196,7 @@ function Shell() {
             {page === 'hunt' && <Hunt feed={feed} status={status} skills={skills} drawerOpen={openJob != null} onOpenJob={setOpenJob} onChanged={onJobChanged} onGo={go} />}
             {page === 'loot' && <Loot feed={feed} onOpenJob={setOpenJob} version={version} />}
             {page === 'quests' && <QuestLog onOpenJob={setOpenJob} version={version} onChanged={onJobChanged} />}
+            {page === 'journal' && <Journal />}
             {page === 'squire' && <Squire onOpenJob={setOpenJob} />}
             {page === 'tavern' && <Tavern game={game} profile={profile} />}
             {page === 'character' && <Character profile={profile} game={game} avatar={status.avatar} theme={status.theme} onChanged={refreshAll} onSettings={() => go('settings')} />}

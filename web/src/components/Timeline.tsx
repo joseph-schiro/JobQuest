@@ -442,6 +442,15 @@ function CareCard({ care, reward, jobId, onDone }: { care: Care; reward: Reward;
           </details>
         ))}
 
+      {care.reason === 'rejected' && (
+        <p className="small" style={{ margin: 0 }}>
+          <a href="#journal" onClick={onDone}>
+            Write about it in your journal
+          </a>{' '}
+          <span className="faint">(private, never scored)</span>
+        </p>
+      )}
+
       {care.steps.length > 0 && (
         <div className="tl-steps">
           <span className="faint small">If you want something to do next</span>
