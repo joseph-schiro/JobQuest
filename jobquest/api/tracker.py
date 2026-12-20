@@ -174,3 +174,11 @@ def apply_email(body: EmailApply) -> dict:
         return inbox.apply(body.job_id, body.kind, body.summary, body.interview_at, body.interview_kind, body.with_whom, body.to_do)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/numbers")
+def numbers() -> dict:
+    """What's getting replies: rates by source, fit and tailoring, from the user's own applications."""
+    from ..services import insights
+
+    return insights.numbers()

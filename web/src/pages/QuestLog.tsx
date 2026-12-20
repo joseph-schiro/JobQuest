@@ -3,6 +3,7 @@ import { api, type JobCard as Job, type UserStatus } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
+import { Numbers } from '../components/Numbers'
 import { PasteEmail } from '../components/PasteEmail'
 import { CloseFlow } from '../components/Timeline'
 import { dayDiff, parseUtc, whenWord } from '../components/when'
@@ -118,6 +119,8 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
           <summary>
             Your numbers so far <Icon name="chevron" size={16} />
           </summary>
+          <Numbers version={version} />
+          <h4 className="journey-title">From found to offer</h4>
           <div className="journey" aria-label="Your numbers so far">
             {JOURNEY.map((step) => (
               <div key={step.key} className={`journey-step ${(journey[step.key] ?? 0) > 0 ? 'on' : ''}`} title={step.hint}>

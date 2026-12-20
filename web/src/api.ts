@@ -314,6 +314,23 @@ export type EmailRead = {
   to_do: string
   ai: boolean
 }
+export type NumbersRow = { label: string; sent: number; count: number; rate: number | null; interviews: number }
+type Rate = { sent: number; count: number; rate: number | null }
+export type Numbers = {
+  applied: number
+  early: boolean
+  replies: Rate
+  interviews: Rate
+  offers: number
+  rejections: number
+  no_reply: number
+  waiting: number
+  median_days_to_reply: number | null
+  by_source: NumbersRow[]
+  by_fit: NumbersRow[]
+  tailoring: { tailored: Rate; plain: Rate } | null
+  note: string
+}
 export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
@@ -710,6 +727,7 @@ export const api = {
     request<{ event: JobEvent; reward: Reward }>('POST', `/api/tracker/events/${id}/debrief`, { feeling, note }),
   calendarUrl: (id: number) => `/api/tracker/events/${id}/calendar`,
   closeJob: (jobId: number, reason: CloseReason, note = '') => request<{ reward: Reward; care: Care }>('POST', `/api/tracker/jobs/${jobId}/close`, { reason, note }),
+  numbers: () => request<Numbers>('GET', '/api/tracker/numbers'),
   readEmail: (text: string) => request<EmailRead>('POST', '/api/tracker/email/read', { text }),
   applyEmail: (body: { job_id: number; kind: Exclude<EmailKind, 'rejection'>; summary: string; interview_at?: string | null; interview_kind?: string; with_whom?: string; to_do?: string }) =>
     request<{ kind: string; moved?: boolean; reward?: Reward }>('POST', '/api/tracker/email/apply', body),
