@@ -61,7 +61,7 @@
   & .badge { background: var(--soft); color: var(--accent); font-weight: 650; }
   & .chip { background: var(--panel-3); border-color: transparent; }
   & .chip.toggle.on { background: var(--soft); border-color: var(--ring); }
-  & input[type='text'], & input[type='number'], & input[type='password'], & input[type='url'], & input[type='email'], & input[type='tel'], & select, & textarea { border-color: var(--btn-border); }
+  & input[type='text'], & input[type='number'], & input[type='password'], & input[type='url'], & input[type='email'], & input[type='tel'], & input[type='date'], & input[type='time'], & select, & textarea { border-color: var(--btn-border); }
   & input:focus, & select:focus, & textarea:focus { outline: 3px solid var(--ring); border-color: var(--accent); }
   & input[type='range'], & input[type='checkbox'], & input[type='radio'] { accent-color: var(--accent); }
   & .bar { height: 8px; border: 0; background: var(--deep); }

@@ -3,8 +3,11 @@ import { api, type JobCard as Job, type UserStatus } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
+import { PasteEmail } from '../components/PasteEmail'
 import { CloseFlow } from '../components/Timeline'
 import { dayDiff, parseUtc, whenWord } from '../components/when'
+
+const DEFAULT_FOLLOWUP = 'Follow up if you haven’t heard back'
 import '../components/Timeline.css'
 
 const COLUMNS: { status: Exclude<UserStatus, null | 'hidden'>; title: string }[] = [
@@ -59,7 +62,10 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
           <h1>Applications</h1>
           <p>Drag a card to the next column as things move along. You’ll get a reminder to follow up a week after you apply.</p>
         </div>
-        <AddJobButton className="btn" onAdded={(id) => (onChanged(), onOpenJob(id))} />
+        <div className="row">
+          <PasteEmail onChanged={() => (api.jobs('tracker').then(setJobs), onChanged())} className="btn ghost" />
+          <AddJobButton className="btn" onAdded={(id) => (onChanged(), onOpenJob(id))} />
+        </div>
       </header>
 
       <div className="board">
@@ -142,7 +148,7 @@ function NextDate({ event }: { event: NonNullable<Job['next_event']> }) {
   return (
     <span className={`card-date ${due ? 'due' : soon ? 'soon' : ''}`}>
       <Icon name={event.kind === 'interview' ? 'calendar' : 'bell'} size={13} />
-      {event.kind === 'interview' ? whenWord(event.at) : due ? `${event.title}: due` : `${event.title}, ${whenWord(event.at, false).toLowerCase()}`}
+      {event.kind === 'interview' ? whenWord(event.at) : due ? `${event.title === DEFAULT_FOLLOWUP ? 'Follow up' : event.title}: due` : `${event.title === DEFAULT_FOLLOWUP ? 'Follow up' : event.title} · ${whenWord(event.at, false)}`}
     </span>
   )
 }

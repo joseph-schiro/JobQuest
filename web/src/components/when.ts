@@ -49,3 +49,9 @@ export function inDays(days: number, hour = 9): string {
   d.setHours(hour, 0, 0, 0)
   return d.toISOString()
 }
+
+/** For the middle of a sentence: "today", "tomorrow", but "Tue, Jan 6" keeps its capitals. */
+export function dayPhrase(iso: string): string {
+  const word = dayWord(parseUtc(iso))
+  return ['Today', 'Tomorrow', 'Yesterday'].includes(word) ? word.toLowerCase() : word
+}

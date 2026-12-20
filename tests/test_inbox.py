@@ -1,0 +1,97 @@
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
+
+from jobquest import llm
+from jobquest.app import create_app
+from jobquest.db import session_scope
+from jobquest.models import Job
+from jobquest.services import inbox, tracker
+
+REJECTION = """Hi Morgan,
+
+Thank you for your interest in the Help Desk Technician position at Lakeside Credit Union and for taking the time to apply.
+After careful consideration, we have decided to move forward with other candidates whose experience more closely matches our needs.
+We wish you the best in your search.
+
+Lakeside Credit Union Talent Team"""
+INVITE = """Hello Morgan, thanks for applying to the IT Support Specialist role at Brightwave Analytics! We'd love to schedule a
+30-minute phone screen. Could you send me your availability for next week? Best, Priya (Recruiter, Brightwave)"""
+RECEIVED = "Thank you for applying to Orchard Health! We have received your application for Data Analyst and will be in touch."
+
+
+def add(company: str, title: str, status: str = "applied") -> int:
+    with session_scope() as s:
+        job = Job(source="test", external_id=f"in-{company}", url="https://example.com", title=title, company=company,
+                  description="x" * 300, dedupe_key=f"in-{company}", stage="ready", user_status=status)  # fmt: skip
+        s.add(job)
+        s.flush()
+        return job.id
+
+
+def test_rules_read_the_common_kinds():
+    assert inbox.guess_kind(REJECTION) == "rejection"
+    assert inbox.guess_kind(INVITE) == "interview"
+    assert inbox.guess_kind(RECEIVED) == "received"
+    assert inbox.guess_kind("We are pleased to extend an offer for the role.") == "offer"
+    assert inbox.guess_kind("Please complete the coding assessment within 5 days.") == "next_step"
+
+
+def test_matching_finds_the_company_even_with_other_jobs_tracked(monkeypatch):
+    monkeypatch.setattr(llm, "get_provider", lambda purpose="interactive": None)
+    lakeside = add("Lakeside Credit Union", "Help Desk Technician")
+    add("Brightwave Analytics", "IT Support Specialist")
+    add("Orchard Health", "Data Analyst", "saved")
+    read = asyncio.run(inbox.read(REJECTION))
+    assert read["kind"] == "rejection" and read["job_id"] == lakeside and not read["ai"]
+    assert read["job"]["company"] == "Lakeside Credit Union"
+
+
+def test_an_invite_without_a_time_moves_to_interviewing_with_a_reply_reminder():
+    job_id = add("Brightwave Two", "IT Support Specialist")
+    res = inbox.apply(job_id, "interview", "They'd like a phone screen", to_do="Send your availability")
+    assert res["moved"]
+    events = tracker.events_for(job_id)
+    assert any(e["kind"] == "followup" and e["title"] == "Send your availability" and not e["done"] for e in events)
+    assert any(e["kind"] == "heard_back" for e in events)
+
+
+def test_an_invite_with_a_time_puts_it_on_the_calendar():
+    job_id = add("Brightwave Three", "IT Support Specialist")
+    at = datetime.now(timezone.utc) + timedelta(days=4)
+    res = inbox.apply(job_id, "interview", "Phone screen Tuesday", interview_at=at, interview_kind="phone", with_whom="Priya")
+    assert res["event"]["title"] == "Phone call with Priya"
+
+
+def test_confirmation_marks_a_saved_job_applied():
+    job_id = add("Orchard Two", "Data Analyst", "saved")
+    inbox.apply(job_id, "received", "They got your application")
+    with session_scope() as s:
+        assert s.get(Job, job_id).user_status == "applied"
+
+
+def test_ai_reading_is_limited_to_tracked_jobs(monkeypatch):
+    job_id = add("Northwind Traders", "Support Analyst")
+
+    class Fake:
+        supports_web = False
+
+        async def complete_json(self, system, prompt, model, **kw):
+            assert "Northwind Traders" in prompt and "Today is" in prompt
+            return model(kind="interview", job_id=999999, summary="They want to talk Tuesday at 3.", interview_at="2031-03-04T15:00",
+                         interview_kind="video", with_whom="Sam (hiring manager)")  # fmt: skip
+
+    monkeypatch.setattr(llm, "get_provider", lambda purpose="interactive": Fake())
+    read = asyncio.run(inbox.read("Hi! Northwind Traders here about the Support Analyst role. Can we meet on video Tuesday at 3pm?"))
+    assert read["ai"] and read["kind"] == "interview"
+    assert read["job_id"] == job_id  # the made-up id was ignored; the code match stands
+    assert read["interview_at"].year == 2031 and read["with_whom"].startswith("Sam")
+
+
+def test_email_endpoints():
+    job_id = add("Endpoint Co", "Analyst")
+    c = TestClient(create_app(), base_url="http://127.0.0.1:8765")
+    res = c.post("/api/tracker/email/apply", json={"job_id": job_id, "kind": "offer", "summary": "An offer!"})
+    assert res.status_code == 200
+    assert c.get(f"/api/jobs/{job_id}").json()["user_status"] == "offer"

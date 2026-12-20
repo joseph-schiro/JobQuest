@@ -70,3 +70,9 @@
   .cu-list li { flex-wrap: wrap; }
   .cu-actions { width: 100%; justify-content: flex-start; }
 }
+
+/* Got an email? */
+.email-verdict { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-3); }
+.email-verdict strong { font-size: 1.05rem; }
+.email-verdict p { margin: 4px 0 0; }
+.email-verdict.interview, .email-verdict.offer { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--soft, var(--panel-3)); }

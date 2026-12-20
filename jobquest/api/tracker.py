@@ -141,3 +141,36 @@ class PlanBody(BaseModel):
 def setback_plan(body: PlanBody) -> dict:
     settings.update({"setback_plan": body.plan.strip()})
     return {"plan": body.plan.strip()}
+
+
+class EmailBody(BaseModel):
+    text: str = Field(min_length=20, max_length=20000)
+
+
+@router.post("/email/read")
+async def read_email(body: EmailBody) -> dict:
+    """Paste an email from an employer: what it means and which application it's about. Changes nothing."""
+    from ..services import inbox
+
+    return await inbox.read(body.text)
+
+
+class EmailApply(BaseModel):
+    job_id: int
+    kind: Literal["interview", "next_step", "offer", "received", "other"]
+    summary: str = Field(default="", max_length=400)
+    interview_at: datetime | None = None
+    interview_kind: str = ""
+    with_whom: str = Field(default="", max_length=120)
+    to_do: str = Field(default="", max_length=200)
+
+
+@router.post("/email/apply")
+def apply_email(body: EmailApply) -> dict:
+    """Update the tracker from an email the user confirmed. (Rejections go through /jobs/{id}/close for the care card.)"""
+    from ..services import inbox
+
+    try:
+        return inbox.apply(body.job_id, body.kind, body.summary, body.interview_at, body.interview_kind, body.with_whom, body.to_do)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc

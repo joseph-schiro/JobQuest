@@ -3,7 +3,7 @@ import { api, type Care, type CloseReason, type InterviewKind, type JobDetail, t
 import { sfx } from '../game/sfx'
 import { Icon, type IconName } from './Icon'
 import { useToast } from './Toasts'
-import { fromLocal, inDays, localParts, parseUtc, whenWord } from './when'
+import { dayPhrase, fromLocal, inDays, localParts, parseUtc, whenWord } from './when'
 import { WizardSprite } from './Wizard'
 import './Timeline.css'
 
@@ -77,7 +77,7 @@ export function JobTimeline({ job, onChanged, startAdding }: { job: JobDetail; o
                 <div className="tl-text">
                   <strong>{e.title}</strong>
                   <span className="faint small">
-                    {e.kind === 'interview' ? whenWord(e.at) : past ? `Due ${whenWord(e.at, false).toLowerCase()}` : whenWord(e.at, false)}
+                    {e.kind === 'interview' ? whenWord(e.at) : past ? `Due ${dayPhrase(e.at)}` : whenWord(e.at, false)}
                     {e.note && ` · ${e.note}`}
                   </span>
                   {moving === e.id && <MoveForm at={e.at} onCancel={() => setMoving(null)} onSave={(at) => (setMoving(null), update(e, { at }))} />}
@@ -332,9 +332,9 @@ export function DebriefDialog({ event, onDone }: { event: JobEvent & { job_title
 }
 
 /** Closing a job: what happened, then a short, kind moment instead of silence. */
-export function CloseFlow({ job, onDone, initialReason }: { job: { id: number; title: string; company: string }; onDone: (closed: boolean) => void; initialReason?: CloseReason }) {
+export function CloseFlow({ job, onDone, initialReason, initialNote }: { job: { id: number; title: string; company: string }; onDone: (closed: boolean) => void; initialReason?: CloseReason; initialNote?: string }) {
   const [reason, setReason] = useState<CloseReason | null>(initialReason ?? null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(initialNote ?? '')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ care: Care; reward: Reward } | null>(null)
   const submit = async () => {

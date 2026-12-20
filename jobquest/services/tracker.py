@@ -185,6 +185,22 @@ def add_interview(job_id: int, at: datetime, kind: str = "video", with_whom: str
     return {"event": result, "moved": moved, "reward": reward}
 
 
+def add_interview_pending(job_id: int, to_do: str) -> dict:
+    """They want to interview but no time is set yet: move to Interviewing and put the reply on today's list."""
+    moved = False
+    with session_scope() as s:
+        job = s.get(Job, job_id)
+        if job is None:
+            raise ValueError("Job not found")
+        if job.user_status != "interviewing":
+            old, job.user_status = job.user_status, "interviewing"
+            job.status_updated_at = _now()
+            status_changed(s, job, old, "interviewing")
+            moved = True
+    reward = game.award("status_interviewing", job_id=job_id) if moved else {}
+    return {"event": add_reminder(job_id, _now(), to_do), "moved": moved, "reward": reward}
+
+
 def add_reminder(job_id: int, at: datetime, title: str = "", kind: str = "followup") -> dict:
     with session_scope() as s:
         if s.get(Job, job_id) is None:

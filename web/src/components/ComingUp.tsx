@@ -5,7 +5,7 @@ import { sfx } from '../game/sfx'
 import { Icon } from './Icon'
 import { CloseFlow, DebriefDialog } from './Timeline'
 import { useToast } from './Toasts'
-import { dayDiff, inDays, parseUtc, whenWord } from './when'
+import { dayDiff, dayPhrase, inDays, parseUtc, whenWord } from './when'
 import './Timeline.css'
 
 /** Home: interviews in the next two weeks, reminders that are due, and applications that have gone quiet.
@@ -41,7 +41,7 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
                 {e.job_title} at {e.job_company}
               </button>
               <span className="cu-when">
-                {e.title}, {whenWord(e.at, false).toLowerCase()}
+                {e.title}, {dayPhrase(e.at)}
               </span>
             </div>
             <div className="cu-actions">
@@ -62,7 +62,7 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
                   {e.title}
                 </button>
                 <span className={`cu-when ${soon ? 'soon' : ''}`}>
-                  {e.job_title} at {e.job_company} · {e.kind === 'interview' ? whenWord(e.at) : at.getTime() < Date.now() ? 'due now' : whenWord(e.at, false).toLowerCase()}
+                  {e.job_title} at {e.job_company} · {e.kind === 'interview' ? whenWord(e.at) : at.getTime() < Date.now() ? 'due now' : dayPhrase(e.at)}
                 </span>
               </div>
               <div className="cu-actions">

@@ -300,6 +300,20 @@ export type JobCard = {
   next_event?: JobEvent | null // the next interview or reminder (Applications board only)
   ghost?: GhostHint | null // may not be a real, open job right now (services/ghost.py)
 }
+export type EmailKind = 'rejection' | 'interview' | 'next_step' | 'offer' | 'received' | 'other'
+export type EmailRead = {
+  kind: EmailKind
+  label: string
+  job_id: number | null
+  job: { id: number; title: string; company: string; status: string } | null
+  candidates: { id: number; title: string; company: string; status: string }[]
+  summary: string
+  interview_at: string | null
+  interview_kind: string
+  with_whom: string
+  to_do: string
+  ai: boolean
+}
 export type GhostHint = { level: 'likely' | 'maybe'; reasons: string[]; days: number | null }
 export type CloseReason = 'rejected' | 'no_reply' | 'withdrew' | 'filled' | 'declined' | 'other'
 export type InterviewKind = 'phone' | 'video' | 'onsite' | 'assessment' | 'other'
@@ -696,6 +710,9 @@ export const api = {
     request<{ event: JobEvent; reward: Reward }>('POST', `/api/tracker/events/${id}/debrief`, { feeling, note }),
   calendarUrl: (id: number) => `/api/tracker/events/${id}/calendar`,
   closeJob: (jobId: number, reason: CloseReason, note = '') => request<{ reward: Reward; care: Care }>('POST', `/api/tracker/jobs/${jobId}/close`, { reason, note }),
+  readEmail: (text: string) => request<EmailRead>('POST', '/api/tracker/email/read', { text }),
+  applyEmail: (body: { job_id: number; kind: Exclude<EmailKind, 'rejection'>; summary: string; interview_at?: string | null; interview_kind?: string; with_whom?: string; to_do?: string }) =>
+    request<{ kind: string; moved?: boolean; reward?: Reward }>('POST', '/api/tracker/email/apply', body),
   keepWaiting: (jobId: number) => request<JobEvent>('POST', `/api/tracker/jobs/${jobId}/keep-waiting`),
   reflect: (jobId: number, text: string) => request<{ ok: boolean }>('POST', `/api/tracker/jobs/${jobId}/reflect`, { text }),
   setSetbackPlan: (plan: string) => request<{ plan: string }>('PUT', '/api/tracker/setback-plan', { plan }),
