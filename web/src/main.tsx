@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/rubik'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource/jersey-15'
+import '@fontsource-variable/literata/opsz.css' // the journal's book face
 import '@fontsource-variable/inter'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/fraunces'

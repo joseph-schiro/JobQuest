@@ -318,6 +318,17 @@
 :is(:root[data-theme='field'], :root[data-theme='field-night']) .call-ringing { background: radial-gradient(60% 60% at 50% 40%, #23382b, #0c120f 75%); }
 :is(:root[data-theme='field'], :root[data-theme='field-night']) .call :is(h1, h2, h3, .call-title) { font-family: var(--display); }
 
+/* the journal: a book face on ruled paper, for writing that isn't a form */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) {
+  & .jr-write textarea, & .jr-entry textarea, & .jr-entry .jr-text {
+    font-family: 'Literata Variable', Georgia, serif; font-size: 1.06rem; line-height: 1.9rem; padding: 0.35rem 14px 0;
+    background-color: var(--raised);
+    background-image: repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), color-mix(in srgb, var(--lake) 22%, transparent) calc(1.9rem - 1px) 1.9rem);
+    background-attachment: local; background-position: 0 0.35rem;
+  }
+  & .jr-prompt { font-family: 'Literata Variable', Georgia, serif; font-size: 1.12rem; font-style: italic; color: var(--ink); }
+}
+
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* quiet: no bounce, no grain-heavy paint on low-power setups */
