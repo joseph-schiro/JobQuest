@@ -4,23 +4,31 @@ import { useServerEvents } from '../events'
 import { useToast } from '../components/Toasts'
 import { sfx } from '../game/sfx'
 import './Squire.css'
+import { Icon, type IconName } from '../components/Icon'
 
 type Tab = 'quests' | 'details' | 'answers' | 'ways'
 
-const STATUS: Record<SquireStatus, { label: string; icon: string; tone: string }> = {
-  queued: { label: 'Waiting its turn', icon: '⏳', tone: 'muted' },
-  working: { label: 'Working', icon: '🛠️', tone: 'blue' },
-  waiting_you: { label: 'Ready for your check', icon: '👀', tone: 'gold' },
-  needs_you: { label: 'Needs you', icon: '🙋', tone: 'warn' },
-  submitted: { label: 'Sent', icon: '📨', tone: 'ok' },
-  failed: { label: "Couldn't apply", icon: '🚫', tone: 'bad' },
-  cancelled: { label: 'Stopped', icon: '✋', tone: 'muted' },
+const STATUS: Record<SquireStatus, { label: string; icon: IconName; tone: string }> = {
+  queued: { label: 'Waiting its turn', icon: 'hourglass', tone: 'muted' },
+  working: { label: 'Working', icon: 'gear', tone: 'blue' },
+  waiting_you: { label: 'Ready for your check', icon: 'eye', tone: 'gold' },
+  needs_you: { label: 'Needs you', icon: 'alert', tone: 'warn' },
+  submitted: { label: 'Sent', icon: 'send', tone: 'ok' },
+  failed: { label: "Couldn't apply", icon: 'ban', tone: 'bad' },
+  cancelled: { label: 'Stopped', icon: 'pause', tone: 'muted' },
 }
-const SUPPORT = {
-  full: { label: 'Fills & can submit', icon: '✅' },
-  assist: { label: 'Fills, you finish', icon: '🧭' },
-  none: { label: 'Apply on the site', icon: '🚫' },
+const SUPPORT: Record<string, { label: string; icon: IconName }> = {
+  full: { label: 'Fills & can submit', icon: 'check' },
+  assist: { label: 'Fills, you finish', icon: 'compass' },
+  none: { label: 'Apply on the site', icon: 'ban' },
 }
+const PROMISES: [IconName, string][] = [
+  ['doc', 'It never invents facts. Eligibility, salary and personal questions come only from your details; skills only from your resume.'],
+  ['alert', 'Anything it can’t back up is left blank and highlighted in yellow for you. It never guesses.'],
+  ['ban', 'It never solves CAPTCHAs or bot checks. Those are handed to you.'],
+  ['lock', 'It works in its own browser window and never signs in to LinkedIn, Indeed or other job boards, which suspend accounts that use bots.'],
+  ['camera', 'An application only counts as sent when the employer’s confirmation page appears; JobQuest keeps a screenshot as proof.'],
+]
 const SOURCE_LABEL: Record<string, string> = {
   facts: 'your details',
   saved: 'answer book',
@@ -30,13 +38,12 @@ const SOURCE_LABEL: Record<string, string> = {
   consent: 'agreement',
   unknown: 'needs you',
 }
-const GROUPS: { title: string; icon: string; keys: string[]; hint?: string }[] = [
-  { title: 'Contact', icon: '📇', keys: ['first_name', 'last_name', 'email', 'phone', 'address', 'city', 'state', 'zip', 'country', 'linkedin', 'github', 'website'] },
-  { title: 'Eligibility', icon: '🪪', keys: ['citizenship', 'work_authorized', 'needs_sponsorship', 'clearance'], hint: 'Forms ask these constantly. Auto-apply only ever answers them from here.' },
-  { title: 'Work', icon: '💼', keys: ['current_title', 'current_company', 'years_experience', 'salary_expectation', 'start_date', 'willing_to_relocate', 'how_heard'] },
+const GROUPS: { title: string; keys: string[]; hint?: string }[] = [
+  { title: 'Contact', keys: ['first_name', 'last_name', 'email', 'phone', 'address', 'city', 'state', 'zip', 'country', 'linkedin', 'github', 'website'] },
+  { title: 'Eligibility', keys: ['citizenship', 'work_authorized', 'needs_sponsorship', 'clearance'], hint: 'Forms ask these constantly. Auto-apply only ever answers them from here.' },
+  { title: 'Work', keys: ['current_title', 'current_company', 'years_experience', 'salary_expectation', 'start_date', 'willing_to_relocate', 'how_heard'] },
   {
     title: 'Voluntary self-identification',
-    icon: '🗳️',
     keys: ['gender', 'race', 'hispanic', 'veteran', 'disability'],
     hint: 'Optional questions US employers must ask. Leave “decline” and auto-apply picks “I don’t wish to answer” every time.',
   },
@@ -76,10 +83,10 @@ export function Squire({ onOpenJob }: { onOpenJob: (id: number) => void }) {
     <div className="squire col" style={{ gap: 16 }}>
       <SquireHero data={data} active={active} ready={ready} />
       <div className="sq-stats">
-        <Stat icon="📨" value={sent} label="sent" />
-        <Stat icon="⚔️" value={`${data.submitted_today}/${data.settings.squire_daily_cap}`} label="auto today" />
-        <Stat icon="📖" value={learned} label="answers known" />
-        <Stat icon={data.settings.squire_mode === 'auto' ? '⚡' : '👀'} value={data.settings.squire_mode === 'auto' ? 'Auto' : 'Review'} label="mode" />
+        <Stat icon="send" value={sent} label="sent" />
+        <Stat icon="bolt" value={`${data.submitted_today}/${data.settings.squire_daily_cap}`} label="auto today" />
+        <Stat icon="book" value={learned} label="answers known" />
+        <Stat icon={data.settings.squire_mode === 'auto' ? 'bolt' : 'eye'} value={data.settings.squire_mode === 'auto' ? 'Auto' : 'Review'} label="mode" />
       </div>
       <div className="seg sq-tabs" role="tablist">
         {(
@@ -104,10 +111,12 @@ export function Squire({ onOpenJob }: { onOpenJob: (id: number) => void }) {
   )
 }
 
-function Stat({ icon, value, label }: { icon: string; value: number | string; label: string }) {
+function Stat({ icon, value, label }: { icon: IconName; value: number | string; label: string }) {
   return (
     <div className="sq-stat">
-      <span aria-hidden>{icon}</span>
+      <span aria-hidden>
+        <Icon name={icon} size={18} />
+      </span>
       <b>{value}</b>
       <span className="faint small">{label}</span>
     </div>
@@ -139,7 +148,9 @@ function SquireHero({ data, active, ready }: { data: SquireOverview; active: Squ
   return (
     <section className={`sq-hero panel ${mood}`}>
       <div className="sq-knight" aria-hidden>
-        <span className="sq-body">🤺</span>
+        <span className="sq-body">
+          <Icon name="wand" size={40} />
+        </span>
         {mood === 'busy' && <span className="sq-sparks">…</span>}
       </div>
       <div className="col" style={{ gap: 6, flex: 1, minWidth: 0 }}>
@@ -187,7 +198,7 @@ function Quests({ data, active, history, ready, onOpenJob, reload }: { data: Squ
             </button>
             {c.match_score != null && <span className="chip small">{c.match_score}% fit</span>}
             <span className={`chip small sq-support ${c.support}`} title={c.note || undefined}>
-              {SUPPORT[c.support].icon} {SUPPORT[c.support].label}
+              <Icon name={SUPPORT[c.support].icon} size={13} /> {SUPPORT[c.support].label}
             </span>
             <span className="spacer" />
             {c.support !== 'none' ? (
@@ -231,16 +242,20 @@ function AppCard({ app, onOpenJob, reload, compact }: { app: SquireApp; onOpenJo
     <div className={`sq-app panel tight ${st.tone} ${compact ? 'compact' : ''}`}>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <span className={`sq-status ${st.tone}`}>
-          {st.icon} {st.label}
+          <Icon name={st.icon} size={13} /> {st.label}
         </span>
         <button className="linkish" onClick={() => onOpenJob(app.job_id)}>
           <b>{app.job?.title}</b> <span className="muted">· {app.job?.company}</span>
         </button>
-        {app.mode === 'auto' && <span className="chip small">⚡ auto</span>}
+        {app.mode === 'auto' && (
+          <span className="chip small">
+            <Icon name="bolt" size={12} /> auto
+          </span>
+        )}
         <span className="spacer" />
         {app.status === 'waiting_you' && (
           <button className="btn sm primary" onClick={() => act(api.squireSubmitted(app.id).then(() => sfx.apply()))}>
-            ✅ It went through
+            <Icon name="check" size={16} /> It went through
           </button>
         )}
         {['queued', 'working', 'waiting_you', 'needs_you'].includes(app.status) && (
@@ -250,17 +265,31 @@ function AppCard({ app, onOpenJob, reload, compact }: { app: SquireApp; onOpenJo
         )}
         {app.has_screenshot && (
           <a className="btn sm ghost" href={api.squireScreenshotUrl(app.id)} target="_blank" rel="noreferrer">
-            📸 Proof
+            <Icon name="camera" size={16} /> Proof
           </a>
         )}
       </div>
       {app.message && <div className={`sq-msg ${compact ? 'faint small' : ''}`}>{app.message}</div>}
       {app.fields.length > 0 && (
         <div className="row small" style={{ gap: 10, flexWrap: 'wrap' }}>
-          <span className="sq-count ok">✔ {counts.filled} filled</span>
-          {counts.drafted > 0 && <span className="sq-count blue">✍ {counts.drafted} to read</span>}
-          {counts.you > 0 && <span className="sq-count warn">🙋 {counts.you} for you</span>}
-          {app.learned > 0 && <span className="sq-count gold">📖 learned {app.learned}</span>}
+          <span className="sq-count ok">
+            <Icon name="check" size={13} /> {counts.filled} filled
+          </span>
+          {counts.drafted > 0 && (
+            <span className="sq-count blue">
+              <Icon name="pen" size={13} /> {counts.drafted} to read
+            </span>
+          )}
+          {counts.you > 0 && (
+            <span className="sq-count warn">
+              <Icon name="alert" size={13} /> {counts.you} for you
+            </span>
+          )}
+          {app.learned > 0 && (
+            <span className="sq-count gold">
+              <Icon name="book" size={13} /> learned {app.learned}
+            </span>
+          )}
           <button className="linkish small" onClick={() => setOpen(!open)}>
             {open ? 'Hide answers' : 'See every answer'}
           </button>
@@ -321,9 +350,13 @@ function Details({ data, reload }: { data: SquireOverview; reload: () => void })
   return (
     <div className="col" style={{ gap: 14 }}>
       <section className="panel col" style={{ gap: 8 }}>
-        <h3 style={{ margin: 0 }}>📄 Resume file</h3>
+        <h3 style={{ margin: 0 }}>Resume file</h3>
         <div className="row" style={{ flexWrap: 'wrap' }}>
-          {data.resume_file ? <span className="chip">📎 {data.resume_file}</span> : <span className="warn-text">No file yet: auto-apply needs one to attach.</span>}
+          {data.resume_file ? (
+            <span className="chip">
+              <Icon name="doc" size={14} /> {data.resume_file}
+            </span>
+          ) : <span className="warn-text">No file yet: auto-apply needs one to attach.</span>}
           <button className="btn sm" onClick={() => fileRef.current?.click()}>
             {data.resume_file ? 'Replace' : 'Choose PDF or Word file'}
           </button>
@@ -334,9 +367,7 @@ function Details({ data, reload }: { data: SquireOverview; reload: () => void })
       {data.missing.length > 0 && <div className="info-box small">Still needed before auto-apply can start: {data.missing.join(', ')}.</div>}
       {GROUPS.map((g) => (
         <section key={g.title} className="panel col" style={{ gap: 10 }}>
-          <h3 style={{ margin: 0 }}>
-            {g.icon} {g.title}
-          </h3>
+          <h3 style={{ margin: 0 }}>{g.title}</h3>
           {g.hint && <p className="muted small" style={{ margin: 0 }}>{g.hint}</p>}
           <div className="sq-grid">
             {g.keys.map((k) => (
@@ -418,7 +449,7 @@ function AnswerRow({ row, onSave, onDelete }: { row: SquireOverview['answers'][n
           </button>
         )}
         <button className="btn sm ghost" onClick={onDelete} aria-label="Remove">
-          🗑️
+          <Icon name="trash" size={16} />
         </button>
       </div>
       {row.uses > 0 && <div className="faint small">Used {row.uses} time{row.uses === 1 ? '' : 's'}</div>}
@@ -440,12 +471,16 @@ function Ways({ data, reload }: { data: SquireOverview; reload: () => void }) {
         <h3 style={{ margin: 0 }}>How should it apply?</h3>
         <div className="sq-modes">
           <button className={`sq-mode ${s.squire_mode === 'review' ? 'on' : ''}`} onClick={() => save({ squire_mode: 'review' })}>
-            <span className="sq-mode-icon">👀</span>
+            <span className="sq-mode-icon">
+              <Icon name="eye" size={22} />
+            </span>
             <b>Review first</b>
             <span className="small muted">Auto-apply fills in the form; you look it over and press Submit yourself. Recommended.</span>
           </button>
           <button className={`sq-mode ${s.squire_mode === 'auto' ? 'on' : ''}`} onClick={() => save({ squire_mode: 'auto' })}>
-            <span className="sq-mode-icon">⚡</span>
+            <span className="sq-mode-icon">
+              <Icon name="bolt" size={22} />
+            </span>
             <b>Auto-submit</b>
             <span className="small muted">Sends by itself, but only when every required answer came from you or your resume and no CAPTCHA shows up.</span>
           </button>
@@ -474,7 +509,7 @@ function Ways({ data, reload }: { data: SquireOverview; reload: () => void }) {
         </label>
       </section>
       <section className="panel col" style={{ gap: 10 }}>
-        <h3 style={{ margin: 0 }}>🧭 Autopilot</h3>
+        <h3 style={{ margin: 0 }}>Autopilot</h3>
         <label className="check">
           <input type="checkbox" checked={s.squire_autopilot} onChange={(e) => save({ squire_autopilot: e.target.checked })} /> Queue every new find at or above
           this fit for auto-apply (it still follows the mode above)
@@ -489,11 +524,12 @@ function Ways({ data, reload }: { data: SquireOverview; reload: () => void }) {
       </section>
       <section className="panel col sq-promises" style={{ gap: 6 }}>
         <h3 style={{ margin: 0 }}>Auto-apply’s promises</h3>
-        <div>🧾 It never invents facts. Eligibility, salary and personal questions come only from your details; skills only from your resume.</div>
-        <div>🙋 Anything it can’t back up is left blank and highlighted in yellow for you. It never guesses.</div>
-        <div>🧩 It never solves CAPTCHAs or bot checks. Those are handed to you.</div>
-        <div>🔐 It works in its own browser window and never signs in to LinkedIn, Indeed or other job boards, which suspend accounts that use bots.</div>
-        <div>📸 An application only counts as sent when the employer’s confirmation page appears; JobQuest keeps a screenshot as proof.</div>
+        {PROMISES.map(([icon, text]) => (
+          <div key={icon} className="sq-promise">
+            <Icon name={icon} size={16} />
+            <span>{text}</span>
+          </div>
+        ))}
         <div className="faint small">Works best with Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters forms. On Workday and similar sites (which need an account per employer) it fills each page while you click through.</div>
       </section>
     </div>

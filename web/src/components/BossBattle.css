@@ -32,3 +32,8 @@ details summary { cursor: pointer; color: var(--accent-2); }
 .call-invite-text { flex: 1; min-width: 220px; }
 .call-invite-text h3 { margin: 0 0 4px; }
 .call-invite-btn { flex: none; }
+.boss-emoji.portrait { overflow: hidden; animation: none; padding: 0; }
+.boss-emoji.portrait.hit { animation: boss-hit 0.45s ease; }
+.grade-head { font-weight: 700; font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+.grade ul.brief-list.good li::before { content: '+'; color: var(--good); font-weight: 800; font-size: 0.9rem; top: -0.05em; }
+.grade ul.brief-list.warn li::before { content: '→'; color: var(--warn); font-weight: 800; font-size: 0.85rem; top: 0; }

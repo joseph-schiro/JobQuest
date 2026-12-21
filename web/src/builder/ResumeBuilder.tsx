@@ -755,7 +755,7 @@ function CallView({ draft, busy, onSend, onHangUp: onHangUpRef }: { draft: Resum
         <div className="rb-tile-name">
           {speaking && <span className="tile-speaking" aria-hidden />} {FROG_NAME} <span className="muted">· resume scribe</span>
         </div>
-        {busy && <div className="rb-tile-note">✍️ writing…</div>}
+        {busy && <div className="rb-tile-note">writing…</div>}
         {caption && (
           <div className="rb-caption" aria-live="polite">
             {caption.word ? (
@@ -778,7 +778,7 @@ function CallView({ draft, busy, onSend, onHangUp: onHangUpRef }: { draft: Resum
               ))}
             </span>
           ) : (
-            <span className="muted">⌨️</span>
+            <Icon name="keyboard" size={14} className="muted" />
           )}
         </div>
       </div>

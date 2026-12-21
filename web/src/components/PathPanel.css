@@ -11,7 +11,7 @@
   background: var(--inset); border: 2px solid var(--border); color: var(--text); font: inherit; }
 .path-focus button.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 192, 74, 0.14); }
 .path-focus button:disabled { opacity: 0.6; cursor: default; }
-.path-focus-icon { font-size: 1.3rem; }
+.path-focus-icon { display: inline-flex; color: var(--accent); }
 
 .path-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 .path-role { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 10px; background: var(--inset); }
@@ -28,6 +28,6 @@
 .path-quests li.done b { text-decoration: line-through; text-decoration-color: var(--gold); }
 .path-quest { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; cursor: pointer; }
 .path-quest input { margin-top: 4px; accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
-.path-quest-icon { font-size: 1.2rem; flex: none; }
+.path-quest-icon { flex: none; display: inline-flex; padding-top: 2px; color: var(--accent); }
 
 .path-teaser { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }

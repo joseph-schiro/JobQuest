@@ -4,7 +4,7 @@ import { RadarChart } from './RadarChart'
 import './CharacterSheet.css'
 
 const PERK_ICON: Record<string, IconName> = { certification: 'trophy', clearance: 'lock', education: 'scroll', language: 'globe', trait: 'star' }
-const DEMAND_LABEL: Record<string, string> = { high: '🔥 High demand', medium: '◆ Steady demand', low: '· Low demand' }
+const DEMAND_LABEL: Record<string, string> = { high: 'High demand', medium: 'Steady demand', low: 'Low demand' }
 
 function powerTier(avg: number): { tier: string; label: string } {
   if (avg >= 85) return { tier: 'S', label: 'Exceptional' }

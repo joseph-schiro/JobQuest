@@ -8,7 +8,7 @@
 .sq-hero.proud { border-color: color-mix(in srgb, var(--gold) 60%, var(--border)); }
 .sq-knight { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%;
   background: radial-gradient(circle at 50% 40%, rgba(245, 192, 74, 0.25), rgba(139, 92, 246, 0.12) 70%); border: 2px solid var(--border); }
-.sq-body { font-size: 48px; line-height: 1; animation: sq-bob 3.2s ease-in-out infinite; }
+.sq-body { display: inline-flex; color: var(--accent); animation: sq-bob 3.2s ease-in-out infinite; }
 .sq-hero.busy .sq-body { animation: sq-work 0.7s ease-in-out infinite; }
 .sq-sparks { position: absolute; top: 4px; right: 2px; animation: sq-spark 1s ease-in-out infinite; }
 .sq-title { font-family: var(--display); color: var(--gold); font-size: 1.25rem; letter-spacing: 0.02em; }
@@ -41,7 +41,7 @@
 .sq-app.blue { border-left-color: var(--r-rare); }
 .sq-app.bad { border-left-color: var(--bad); }
 .sq-app.compact { padding-top: 8px; padding-bottom: 8px; }
-.sq-status { font-size: 0.8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--inset); border: 1px solid var(--border); white-space: nowrap; }
+.sq-status { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--inset); border: 1px solid var(--border); white-space: nowrap; }
 .sq-status.warn { color: var(--warn); }
 .sq-status.gold { color: var(--gold); }
 .sq-status.ok { color: var(--good); }
@@ -77,8 +77,9 @@
 .sq-mode { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px; border-radius: 12px; cursor: pointer;
   background: var(--inset); border: 2px solid var(--border); color: var(--text); font: inherit; }
 .sq-mode.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 192, 74, 0.15); }
-.sq-mode-icon { font-size: 1.6rem; }
-.sq-promises div { line-height: 1.45; }
+.sq-mode-icon { display: inline-flex; color: var(--accent); }
+.sq-promise { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.sq-promise .icon { margin-top: 3px; color: var(--accent); }
 
 @media (max-width: 640px) {
   .sq-hero { flex-direction: column; text-align: center; }
@@ -89,3 +90,4 @@
 @media (prefers-reduced-motion: reduce) { .sq-body, .sq-sparks { animation: none; } }
 :root.calm .sq-body, :root.calm .sq-sparks { animation: none; }
 @media (max-width: 760px) { .sq-savebar { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+.sq-count { display: inline-flex; align-items: center; gap: 4px; }

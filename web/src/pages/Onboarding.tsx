@@ -11,6 +11,7 @@ import { ScoutSprite } from '../components/Scout'
 import { WizardSprite } from '../components/Wizard'
 import { isGuest, kept, useMe } from '../host'
 import './Onboarding.css'
+import { Icon } from '../components/Icon'
 
 type Step = 'welcome' | 'ai' | 'resume' | 'analyzing' | 'reveal' | 'prefs'
 
@@ -213,7 +214,7 @@ function ResumeUpload({ profile, onUploaded, onBack }: { profile: Profile; onUpl
         role="button"
         tabIndex={0}
       >
-        {busy ? <span className="spinner" /> : <div style={{ fontSize: '2.4rem' }}>📜</div>}
+        {busy ? <span className="spinner" /> : <Icon name="scroll" size={40} className="drop-icon" />}
         <div><strong>Drop your resume here</strong> or click to browse</div>
         {profile.resume_filename && <div className="faint small">Current: {profile.resume_filename}</div>}
         <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={(e) => upload(e.target.files?.[0])} />

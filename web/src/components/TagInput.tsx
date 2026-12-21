@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon, type IconName } from './Icon'
 
 /** Chips with an input; Enter or comma adds. Optional suggestions shown as toggleable chips. */
 export function TagInput({
@@ -68,7 +69,7 @@ export function ToggleChips({
   value,
   onChange,
 }: {
-  options: { value: string; label: string }[]
+  options: { value: string; label: string; icon?: IconName }[]
   value: string[]
   onChange: (v: string[]) => void
 }) {
@@ -86,6 +87,7 @@ export function ToggleChips({
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             onKeyDown={(e) => e.key === ' ' && (e.preventDefault(), onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value]))}
           >
+            {o.icon && <Icon name={o.icon} size={14} />}
             {o.label}
           </span>
         )

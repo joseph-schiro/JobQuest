@@ -11,6 +11,7 @@ import {
 import { useServerEvents } from '../../events'
 import { HardwareCard, InstallConsent, InstallStages, ModelCard, TaskProgress } from './parts'
 import './wizard.css'
+import { Icon } from '../Icon'
 
 type Step = 'loading' | 'summary' | 'welcome' | 'ollama' | 'models' | 'download' | 'test' | 'claude'
 type Mode = 'onboarding' | 'settings'
@@ -241,7 +242,7 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
                 Run the setup wizard
               </button>
               <button className="btn ghost" onClick={() => setStep('test')}>
-                ⚡ Test it
+                Test it
               </button>
             </div>
           </div>
@@ -254,7 +255,9 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
           <HardwareCard advice={advice} />
           <div className="engine-grid">
             <div className={`panel engine ${advice.summary.level !== 'limited' ? 'suggested' : ''}`}>
-              <div className="engine-title">🦙 On this computer</div>
+              <div className="engine-title">
+                <Icon name="monitor" size={20} /> On this computer
+              </div>
               {advice.summary.level !== 'limited' && <span className="pill good">Recommended for your PC</span>}
               <p className="small muted">
                 Free and private: the AI runs on your own hardware through Ollama, a free app.{' '}
@@ -268,7 +271,9 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
               </button>
             </div>
             <div className={`panel engine ${advice.summary.level === 'limited' ? 'suggested' : ''}`}>
-              <div className="engine-title">✴️ Claude (online)</div>
+              <div className="engine-title">
+                <Icon name="cloud" size={20} /> Claude (online)
+              </div>
               {advice.summary.level === 'limited' && <span className="pill good">Recommended for your PC</span>}
               <p className="small muted">
                 Faster and sharper, and it researches companies on the live web. Needs an Anthropic API key; usage is billed to your
@@ -514,7 +519,7 @@ function UpdateOffer({
   return (
     <div className="info-box row small">
       <span>
-        🔄 Ollama {status.latest_version} is available (you have {status.version}). Newer models can need it.
+        Ollama {status.latest_version} is available (you have {status.version}). Newer models can need it.
         {task.status === 'error' && <span style={{ color: 'var(--bad)' }}> Last attempt failed: {task.error}</span>}
       </span>
       <span className="spacer" />
@@ -578,21 +583,21 @@ function ModelStep({
       </p>
       {updatePanel}
       {advice.recommended && (
-        <Section title="⭐ Recommended for your PC" hint="The best quality that runs fully on your hardware.">
+        <Section title="Recommended for your PC" hint="The best quality that runs fully on your hardware.">
           {card(advice.recommended, true)}
         </Section>
       )}
       {advice.lighter.length > 0 && (
-        <Section title="🪶 Lighter: easier on your PC while you work or game" hint="Less memory and less heat. Quality drops a bit.">
+        <Section title="Lighter: easier on your PC while you work or game" hint="Less memory and less heat. Quality drops a bit.">
           {advice.lighter.map((o) => card(o))}
         </Section>
       )}
       {advice.bigger.length > 0 && (
-        <Section title="🚀 Bigger: smarter, but slower on your PC" hint="Too big for your graphics card alone, so part of it runs on the processor.">
+        <Section title="Bigger: smarter, but slower on your PC" hint="Too big for your graphics card alone, so part of it runs on the processor.">
           {advice.bigger.map((o) => card(o))}
         </Section>
       )}
-      {advice.installed.length > 0 && <Section title="📦 Already on your PC">{advice.installed.map((o) => card(o))}</Section>}
+      {advice.installed.length > 0 && <Section title="Already on your PC">{advice.installed.map((o) => card(o))}</Section>}
       {advice.more.length > 0 && (
         <details className="more-models">
           <summary>More models ({advice.more.length})</summary>
@@ -665,7 +670,7 @@ function TestResult({ result, label }: { result: LLMTest; label?: string }) {
     <div className={result.ok ? 'test-ok' : 'error-box'}>
       {label && <div className="faint small">{label}</div>}
       <div>
-        {result.ok ? '✅ ' : '❌ '}
+        <Icon name={result.ok ? 'check' : 'close'} size={16} className={`lead ${result.ok ? 'good' : ''}`} />
         {result.message}
       </div>
       {result.ok && result.speed && <div className="small muted">{SPEED_NOTE[result.speed]}</div>}
@@ -710,9 +715,9 @@ function ClaudeSetup({
 
   return (
     <div className="panel col">
-      <h3>✴️ Use Claude</h3>
+      <h3>Use Claude</h3>
       <label className="field">
-        Anthropic API key {hasKey && <span className="hint">✅ A key is saved in Windows Credential Manager. Paste a new one to replace it.</span>}
+        Anthropic API key {hasKey && <span className="hint">A key is saved in Windows Credential Manager. Paste a new one to replace it.</span>}
         <input type="password" value={key} placeholder={hasKey ? '••••••••••••' : 'sk-ant-…'} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
         <span className="hint">
           Get one at{' '}

@@ -107,6 +107,9 @@ p { margin: 0 0 0.75em; }
   color: var(--muted); padding: 9px 12px; font: inherit; font-weight: 600; cursor: pointer; text-align: left;
 }
 .nav-btn .icon { flex: none; }
+.icon.lead { vertical-align: -0.2em; margin-right: 0.35em; }
+.icon.good { color: var(--good); }
+.icon.warn { color: var(--warn); }
 .nav-btn:hover { background: var(--panel-2); color: var(--text); }
 .nav-btn.active { background: var(--panel-3); border-color: var(--border); color: var(--text); }
 .nav-btn .badge { margin-left: auto; }

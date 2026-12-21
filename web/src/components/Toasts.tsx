@@ -21,7 +21,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useServerEvents((e) => {
     if (e.type === 'job_found') {
       const line = String(e.data.line)
-      push('🎁 New loot found!', line)
+      push('Found a new job', line)
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
         new Notification('JobQuest found a job', { body: line, icon: '/favicon.svg' })
       }
@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (e.type === 'notify') push(String(e.data.title), String(e.data.message))
     if (e.type === 'letter_ready') {
       const line = `${e.data.title} @ ${e.data.company}`
-      push('🪶 Your cover letter is ready', line)
+      push('Your cover letter is ready', line)
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
         new Notification('Your cover letter is ready', { body: line, icon: '/favicon.svg' })
       }

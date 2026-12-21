@@ -199,7 +199,7 @@ export function WizardDock({ current, paused, version }: { current: string | nul
             <div className="faint small pulse">{current}</div>
           </>
         ) : (
-          <div className="faint small">{paused ? '⏸️ Scanning paused' : `${WIZARD_NAME} is watching quietly`}</div>
+          <div className="faint small">{paused ? 'Scanning paused' : `${WIZARD_NAME} is watching quietly`}</div>
         )}
         <div className="faint small" style={{ marginTop: 4 }}>
           v{version}

@@ -56,7 +56,7 @@ function AddJobModal({ onClose, onAdded }: { onClose: () => void; onAdded: (id: 
     <div className="modal-overlay" onClick={onClose}>
       <form className="modal addjob" onClick={(e) => e.stopPropagation()} onSubmit={submit} aria-label="Check a job">
         <div className="row">
-          <h2 style={{ margin: 0 }}>🔍 Check a job</h2>
+          <h2 style={{ margin: 0 }}>Check a job</h2>
           <span className="spacer" />
           <button type="button" className="btn sm ghost" onClick={onClose} aria-label="Close">
             ✕
@@ -90,7 +90,7 @@ function AddJobModal({ onClose, onAdded }: { onClose: () => void; onAdded: (id: 
           </div>
         ) : (
           <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setMore(true)}>
-            ✏️ Add the title and company myself
+            Add the title and company myself
           </button>
         )}
         {error && <div className="error-box small">{error}</div>}
@@ -98,7 +98,7 @@ function AddJobModal({ onClose, onAdded }: { onClose: () => void; onAdded: (id: 
           <span className="faint small">{kept('Stays on this computer.', 'Private to your account.')} Nothing is posted anywhere.</span>
           <span className="spacer" />
           <button className="btn primary" disabled={busy || (text.trim().length < 120 && !url.trim())}>
-            {busy ? <span className="spinner" /> : '🔍'} {busy ? 'Reading…' : 'Check it'}
+            {busy && <span className="spinner" />} {busy ? 'Reading…' : 'Check it'}
           </button>
         </div>
       </form>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api, type Analysis, type PayRange, type Preferences } from '../api'
 import { TagInput, ToggleChips } from './TagInput'
+import type { IconName } from './Icon'
 
-const WORK_MODES = [
-  { value: 'remote', label: '🏠 Remote' },
-  { value: 'hybrid', label: '🔀 Hybrid' },
-  { value: 'onsite', label: '🏢 On-site' },
+const WORK_MODES: { value: string; label: string; icon: IconName }[] = [
+  { value: 'remote', label: 'Remote', icon: 'globe' },
+  { value: 'hybrid', label: 'Hybrid', icon: 'shuffle' },
+  { value: 'onsite', label: 'On-site', icon: 'building' },
 ]
 const EMPLOYMENT = [
   { value: 'full_time', label: 'Full-time' },
@@ -59,7 +60,7 @@ export function PreferencesForm({
   return (
     <form className="col" style={{ gap: 18 }} onSubmit={submit}>
       <div className="panel col">
-        <h3>🎯 What are we hunting?</h3>
+        <h3>What are we hunting?</h3>
         <label className="field">
           Target roles
           <span className="hint">JobQuest searches for these titles. Suggestions come from your character analysis.</span>
@@ -77,7 +78,7 @@ export function PreferencesForm({
       </div>
 
       <div className="panel col">
-        <h3>🗺️ Where?</h3>
+        <h3>Where?</h3>
         <ToggleChips options={WORK_MODES} value={p.work_modes} onChange={(v) => set('work_modes', v)} />
         <div className="grid-2">
           <label className="field">
@@ -115,7 +116,7 @@ export function PreferencesForm({
       </div>
 
       <div className="panel col">
-        <h3>🔍 Fine-tuning</h3>
+        <h3>Fine-tuning</h3>
         <label className="field">
           Keywords that make a job more interesting
         </label>
@@ -133,7 +134,7 @@ export function PreferencesForm({
       </div>
 
       <div className="panel col">
-        <h3>🌱 Pace</h3>
+        <h3>Pace</h3>
         <label className="field">
           How many applications per week feels doable right now?
           <span className="hint">Be gentle with yourself. This sets your weekly quest. Small and steady beats burnout.</span>

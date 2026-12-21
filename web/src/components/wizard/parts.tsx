@@ -1,4 +1,5 @@
 import type { ModelAdvice, ModelOption, OllamaStatus, OllamaTask } from '../../api'
+import { Icon, type IconName } from '../Icon'
 
 export function fmtBytes(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
@@ -84,11 +85,23 @@ export function InstallConsent({
           : 'JobQuest uses Ollama, a free app, to run AI models on your own computer. Nothing you write leaves your PC.'}
       </p>
       <ul className="consent-facts">
-        <li>📦 Downloads Ollama {status.latest_version ?? ''} ({size}) from Ollama's official release</li>
-        <li>🔏 Checks it's digitally signed by Ollama Inc. before running it, and deletes it otherwise</li>
-        <li>👤 Installs for your Windows account only. No admin rights needed</li>
-        {update && <li>🔄 Ollama restarts during the update; your downloaded models stay</li>}
-        <li>🧹 You can uninstall it anytime from Windows Settings → Apps</li>
+        <li>
+          <Icon name="download" size={16} /> Downloads Ollama {status.latest_version ?? ''} ({size}) from Ollama's official release
+        </li>
+        <li>
+          <Icon name="shield" size={16} /> Checks it's digitally signed by Ollama Inc. before running it, and deletes it otherwise
+        </li>
+        <li>
+          <Icon name="user" size={16} /> Installs for your Windows account only. No admin rights needed
+        </li>
+        {update && (
+          <li>
+            <Icon name="refresh" size={16} /> Ollama restarts during the update; your downloaded models stay
+          </li>
+        )}
+        <li>
+          <Icon name="trash" size={16} /> You can uninstall it anytime from Windows Settings → Apps
+        </li>
       </ul>
       <div className="row">
         <button className="btn primary" onClick={onConfirm}>
@@ -109,10 +122,10 @@ export function InstallConsent({
 
 export function HardwareCard({ advice }: { advice: ModelAdvice }) {
   const hw = advice.hardware
-  const icon = advice.summary.level === 'great' ? '✅' : advice.summary.level === 'good' ? '👍' : 'ℹ️'
+  const icon: IconName = advice.summary.level === 'great' || advice.summary.level === 'good' ? 'check' : 'info'
   return (
     <div className={`panel hw-card hw-${advice.summary.level}`}>
-      <div className="hw-title">🖥️ Your computer</div>
+      <div className="hw-title">Your computer</div>
       <div className="hw-grid">
         <Spec label="Graphics" value={hw.gpu ? `${hw.gpu.name} · ${hw.gpu.vram_gb} GB` : 'No supported graphics card'} />
         <Spec label="Processor" value={`${hw.cpu} · ${hw.cpu_threads} threads`} />
@@ -120,7 +133,8 @@ export function HardwareCard({ advice }: { advice: ModelAdvice }) {
         <Spec label="Free disk" value={hw.disk_free_gb != null ? `${hw.disk_free_gb} GB` : 'unknown'} />
       </div>
       <div className="hw-verdict">
-        {icon} {advice.summary.text}
+        <Icon name={icon} size={16} className="lead" />
+        {advice.summary.text}
       </div>
     </div>
   )
@@ -136,9 +150,9 @@ function Spec({ label, value }: { label: string; value: string }) {
 }
 
 const SPEED: Record<string, [string, string]> = {
-  fast: ['⚡ Fast', 'good'],
+  fast: ['Fast', 'good'],
   medium: ['Medium speed', 'warn'],
-  slow: ['🐢 Slow', 'bad'],
+  slow: ['Slow', 'bad'],
 }
 const LOAD: Record<string, [string, string]> = {
   light: ['Light on your PC', 'good'],

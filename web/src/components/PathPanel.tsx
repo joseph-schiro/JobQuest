@@ -6,14 +6,15 @@ import { wizardLine } from '../game/wizard'
 import { useToast } from './Toasts'
 import { Wizard } from './Wizard'
 import './PathPanel.css'
+import { Icon, type IconName } from './Icon'
 
 const EXAMPLES = ['Data analytics', 'Software development', 'Cybersecurity', 'Cloud engineering', 'IT project management', 'UX design']
-const FOCUS: { key: PathFocus; label: string; icon: string; hint: string }[] = [
-  { key: 'stay', label: 'Stay the course', icon: '🛡️', hint: 'Keep hunting jobs like the ones I have. Just show me the path.' },
-  { key: 'blend', label: 'Blend', icon: '⚖️', hint: 'Mix in stepping-stone jobs that lead toward my goal.' },
-  { key: 'pivot', label: 'Pivot', icon: '🧭', hint: 'Focus my search on getting into the new field.' },
+const FOCUS: { key: PathFocus; label: string; icon: IconName; hint: string }[] = [
+  { key: 'stay', label: 'Stay the course', icon: 'shield', hint: 'Keep hunting jobs like the ones I have. Just show me the path.' },
+  { key: 'blend', label: 'Blend', icon: 'scale', hint: 'Mix in stepping-stone jobs that lead toward my goal.' },
+  { key: 'pivot', label: 'Pivot', icon: 'compass', hint: 'Focus my search on getting into the new field.' },
 ]
-const KIND_ICON: Record<string, string> = { learn: '📚', build: '🛠️', certify: '📜', apply: '⚔️', network: '🤝', resume: '📝' }
+const KIND_ICON: Record<string, IconName> = { learn: 'book', build: 'gear', certify: 'scroll', apply: 'send', network: 'users', resume: 'doc' }
 
 /** Choose your path: tell the wizard where you want to go; he finds the stepping stones. */
 export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath | null; currentClass: string; onChanged: (p: CareerPath | null) => void }) {
@@ -91,7 +92,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
         <FocusPicker focus={focus} onPick={setFocus} disabled={busy} />
         <div className="row">
           <button className="btn primary" disabled={busy || wish.trim().length < 2} onClick={plan}>
-            {busy ? 'The wizard is plotting…' : '🧭 Plan my path'}
+            {busy ? 'The wizard is plotting…' : 'Plan my path'}
           </button>
           {path && (
             <button className="btn ghost" onClick={() => setEditing(false)} disabled={busy}>
@@ -189,7 +190,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
               <label className="path-quest">
                 <input type="checkbox" checked={done.has(i)} onChange={(e) => tick(i, e.target.checked, e.currentTarget)} />
                 <span className="path-quest-icon" aria-hidden>
-                  {KIND_ICON[q.kind] ?? '•'}
+                  <Icon name={KIND_ICON[q.kind] ?? 'flag'} size={18} />
                 </span>
                 <span className="col" style={{ gap: 2, minWidth: 0 }}>
                   <b>{q.title}</b>
@@ -213,7 +214,9 @@ function FocusPicker({ focus, onPick, disabled }: { focus: PathFocus; onPick: (f
     <div className="path-focus" role="radiogroup" aria-label="Search focus">
       {FOCUS.map((f) => (
         <button key={f.key} role="radio" aria-checked={focus === f.key} className={focus === f.key ? 'on' : ''} onClick={() => onPick(f.key)} disabled={disabled}>
-          <span className="path-focus-icon">{f.icon}</span>
+          <span className="path-focus-icon">
+            <Icon name={f.icon} size={20} />
+          </span>
           <b>{f.label}</b>
           <span className="small muted">{f.hint}</span>
         </button>

@@ -6,7 +6,7 @@ import { blip, listen, listVoices, loadVoices, micLevel, naturalReady, pickVoice
 import { DragonScene, type DragonMood } from './Dragon'
 import './InterviewCall.css'
 import { kept } from '../host'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 
 type Who = 'dragon' | 'you'
 type Line = { who: Who; text: string; at: number; kind?: 'question' | 'reaction' | 'answer' | 'followup' | 'chat'; q?: number }
@@ -304,7 +304,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
         setLines((l) => withCoach(l, q.index, r.grade))
         if (r.defeated_now) {
           confetti()
-          setNotice(`🏆 ${boss.name} is defeated! Every question practiced. Finish the call in style.`)
+          setNotice(`${boss.name} is defeated! Every question practiced. Finish the call in style.`)
         }
       })
       .catch(() => putResult({ index: q.index, question: q.question, answer: full, grade: null, damage: 0 }))
@@ -591,7 +591,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
         <span className="call-spacer" />
         <span className="call-progress">{progress}</span>
         <div className="call-hp" title={`Boss HP ${hp.hp} / ${hp.max}`}>
-          <span>🐉 HP</span>
+          <span>HP</span>
           <div className="call-hp-bar">
             <div style={{ width: `${hpPct}%` }} />
           </div>
@@ -607,7 +607,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
               {turn === 'dragon' && <span className="tile-speaking" aria-hidden />}
               {boss.name} <span className="tile-role">· Hiring manager</span>
             </div>
-            {turn === 'thinking' && <div className="tile-thinking">✍️ taking notes…</div>}
+            {turn === 'thinking' && <div className="tile-thinking">taking notes…</div>}
             {captionsOn && caption && (
               <div className={`call-caption ${caption.who}`} aria-live="polite">
                 <b>{caption.who === 'dragon' ? boss.name.replace(/^The /, '') : 'You'}:</b> <CaptionText caption={caption} />
@@ -624,7 +624,16 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
               </div>
             )}
             <div className="tile-name">
-              {voiceMode ? (micOn ? <MicMeter level={level} /> : <span className="muted-mark">🔇</span>) : <span>⌨️</span>} {firstName || 'You'}
+              {voiceMode ? (
+                micOn ? (
+                  <MicMeter level={level} />
+                ) : (
+                  <Icon name="mic-off" size={14} className="muted-mark" />
+                )
+              ) : (
+                <Icon name="keyboard" size={14} />
+              )}{' '}
+              {firstName || 'You'}
             </div>
           </div>
         </div>
@@ -698,10 +707,10 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
                   {(step.kind === 'question' || step.kind === 'followup') && (
                     <>
                       <button className="call-btn ghost" onClick={repeat} title="Ask the question again">
-                        🔁 Repeat
+                        <Icon name="repeat" size={16} /> Repeat
                       </button>
                       <button className="call-btn ghost" onClick={() => submit(true)} title="Skip this question">
-                        ⏭ Skip
+                        Skip
                       </button>
                     </>
                   )}
@@ -710,17 +719,17 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
             </div>
           </>
         ) : (
-          <div className="answer-status dim">{turn === 'thinking' ? '✍️ The dragon is thinking about your answer…' : phase === 'connecting' ? 'Connecting…' : `🐉 ${boss.name} is speaking…`}</div>
+          <div className="answer-status dim">{turn === 'thinking' ? 'The dragon is thinking about your answer…' : phase === 'connecting' ? 'Connecting…' : `${boss.name} is speaking…`}</div>
         )}
       </div>
 
       <footer className="call-controls">
-        <CtrlButton on={voiceMode && micOn} onClick={toggleMic} icon={voiceMode && micOn ? '🎙️' : '🔇'} label={voiceMode ? (micOn ? 'Mute' : 'Unmute') : 'Use mic'} />
-        <CtrlButton on={camOn} onClick={toggleCam} icon={camOn ? '📷' : '🚫'} label={camOn ? 'Stop video' : 'Start video'} />
+        <CtrlButton on={voiceMode && micOn} onClick={toggleMic} icon={voiceMode && micOn ? 'mic' : 'mic-off'} label={voiceMode ? (micOn ? 'Mute' : 'Unmute') : 'Use mic'} />
+        <CtrlButton on={camOn} onClick={toggleCam} icon={camOn ? 'video' : 'video-off'} label={camOn ? 'Stop video' : 'Start video'} />
         <CtrlButton on={captionsOn} onClick={() => setCaptionsOn(!captionsOn)} icon="CC" label="Captions" />
-        <CtrlButton on={sideOpen} onClick={() => setSideOpen(!sideOpen)} icon="📝" label="Transcript" />
+        <CtrlButton on={sideOpen} onClick={() => setSideOpen(!sideOpen)} icon="doc" label="Transcript" />
         <div className="ctrl-wrap">
-          <CtrlButton on={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} icon="⚙️" label="Settings" />
+          <CtrlButton on={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} icon="gear" label="Settings" />
           {settingsOpen && (
             <div className="call-settings" role="dialog" aria-label="Call settings">
               {naturalReady() ? (
@@ -827,10 +836,10 @@ function MicMeter({ level }: { level: number }) {
   )
 }
 
-function CtrlButton({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: string; label: string }) {
+function CtrlButton({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: IconName | 'CC'; label: string }) {
   return (
     <button className={`ctrl ${on ? 'on' : 'off'}`} onClick={onClick} aria-pressed={on} title={label}>
-      <span className="ctrl-icon">{icon}</span>
+      <span className="ctrl-icon">{icon === 'CC' ? 'CC' : <Icon name={icon} size={20} />}</span>
       <span className="ctrl-label">{label}</span>
     </button>
   )
@@ -888,7 +897,7 @@ function CallSummary({ boss, job, lines, results, seconds, hp, finished, scoring
                 Answered <b>{results.filter((r) => r.answer).length}</b> of {results.length || '…'}
               </span>
               <span>
-                🐉 HP <b>{hp.hp}</b> / {hp.max}
+                HP <b>{hp.hp}</b> / {hp.max}
               </span>
               {finished?.reward?.xp_gained ? (
                 <span className="sum-xp">
@@ -960,11 +969,11 @@ function CallSummary({ boss, job, lines, results, seconds, hp, finished, scoring
 
         <div className="sum-actions">
           <button className="call-btn ghost" onClick={download}>
-            📄 Download transcript
+            <Icon name="download" size={16} /> Download transcript
           </button>
           <span className="call-spacer" />
           <button className="call-btn ghost" onClick={onAgain}>
-            📞 Call again
+            <Icon name="phone" size={16} /> Call again
           </button>
           <button className="call-btn primary" onClick={onClose}>
             Done

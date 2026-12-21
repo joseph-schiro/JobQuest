@@ -4,9 +4,9 @@ export type DragonMood = 'idle' | 'talking' | 'listening' | 'thinking' | 'happy'
 
 /** The interviewer: a friendly dragon in a blazer, in its office-lair, drawn for a 16:10 video tile.
  *  The jaw follows the CSS variable --mouth (0..1), which the call sets on a parent from the speech's word timing. */
-export function DragonScene({ mood, name }: { mood: DragonMood; name?: string }) {
+export function DragonScene({ mood, name, portrait = false }: { mood: DragonMood; name?: string; portrait?: boolean }) {
   return (
-    <svg className={`dragon-scene mood-${mood}`} viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${name ?? 'The dragon interviewer'} on video`}>
+    <svg className={`dragon-scene mood-${mood}`} viewBox={portrait ? '140 -12 200 200' : '0 0 480 300'} preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${name ?? 'The dragon interviewer'} on video`}>
       <defs>
         <linearGradient id="dz-wall" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#3b3355" />

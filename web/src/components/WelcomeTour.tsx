@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type DesktopInfo, type TrayPointer } from '../api'
 import './WelcomeTour.css'
+import { Icon } from './Icon'
 
 type Step = 'tray' | 'bookmark' | 'shortcut' | 'done'
 
@@ -97,7 +98,9 @@ export function WelcomeTour({ onboarded, onClose }: { onboarded: boolean; onClos
               <MockTaskbar hidden={hidden} />
               {pointer?.shown && (
                 <div className="tour-callout">
-                  <span className="tour-eyes">👀</span>
+                  <span className="tour-eyes">
+                    <Icon name="eye" size={22} />
+                  </span>
                   <div>
                     <strong>Look at the {corner} of your screen:</strong> an arrow is pointing at it right now.
                     <button className="btn sm ghost" onClick={() => api.pointToTray().then(setPointer)}>
@@ -178,7 +181,7 @@ export function WelcomeTour({ onboarded, onClose }: { onboarded: boolean; onClos
               ) : (
                 <div className="center">
                   <button className="btn primary" onClick={addShortcut} disabled={shortcut === 'busy'}>
-                    {shortcut === 'busy' ? <span className="spinner" /> : '🖥️'} Add desktop shortcut
+                    {shortcut === 'busy' ? <span className="spinner" /> : <Icon name="monitor" size={16} />} Add desktop shortcut
                   </button>
                 </div>
               )}
@@ -188,7 +191,9 @@ export function WelcomeTour({ onboarded, onClose }: { onboarded: boolean; onClos
 
           {step === 'done' && (
             <div className="tour-body center">
-              <div className="tour-trophy">🗺️</div>
+              <div className="tour-trophy">
+                <Icon name="compass" size={44} />
+              </div>
               <h2>You're all set</h2>
               <ul className="tour-recap">
                 <li>✓ JobQuest lives in your tray: click the gold shield to come back</li>
@@ -261,7 +266,10 @@ function MockTaskbar({ hidden }: { hidden: boolean }) {
               <b className="mock-arrow">⬇</b>
             </span>
           )}
-          <span className="mock-sys">📶 🔊</span>
+          <span className="mock-sys">
+            <Icon name="wifi" size={14} />
+            <Icon name="volume" size={14} />
+          </span>
           <span className="mock-clock">
             {time}
             <br />

@@ -81,7 +81,7 @@ body.no-scroll { overflow: hidden; }
 }
 
 .raven-nudge { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-bg); }
-.raven-bird { font-size: 1.4rem; }
+.raven-bird { display: inline-flex; color: var(--accent); }
 
 .jd-squire { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--panel-bg); border: 1px solid var(--border); line-height: 1.45; }
 .jd-squire.needs_you { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }

@@ -3,6 +3,7 @@ import { api, type JobDetail } from '../api'
 import { sfx } from '../game/sfx'
 import { useToast } from './Toasts'
 import { WizardWorking } from './Wizard'
+import { Icon } from './Icon'
 
 /** "Send a raven": draft a friendly follow-up email for an application that's gone quiet. */
 export function Raven({ job, quietDays, onSent, compact, kind = 'followup', label }: { job: JobDetail; quietDays: number | null; onSent: () => void; compact?: boolean; kind?: 'followup' | 'thanks'; label?: string }) {
@@ -30,7 +31,7 @@ export function Raven({ job, quietDays, onSent, compact, kind = 'followup', labe
   const sent = async () => {
     await api.followupSent(job.id, kind)
     sfx.claim()
-    toast(kind === 'thanks' ? 'Thank-you sent' : '🐦‍⬛ Raven sent!', kind === 'thanks' ? 'A small thing that interviewers remember. It went into your notes.' : 'Nice. The follow-up timer restarts, and it went into your notes.')
+    toast(kind === 'thanks' ? 'Thank-you sent' : 'Follow-up sent', kind === 'thanks' ? 'A small thing that interviewers remember. It went into your notes.' : 'Nice. The follow-up timer restarts, and it went into your notes.')
     setOpen(false)
     onSent()
   }
@@ -39,11 +40,13 @@ export function Raven({ job, quietDays, onSent, compact, kind = 'followup', labe
     <>
       {compact ? (
         <button className="btn sm ghost" onClick={draft}>
-          {label ?? '🐦‍⬛ Draft a follow-up email'}
+          {label ?? 'Draft a follow-up email'}
         </button>
       ) : (
         <div className="raven-nudge">
-          <span className="raven-bird" aria-hidden>🐦‍⬛</span>
+          <span className="raven-bird" aria-hidden>
+            <Icon name="mail" size={22} />
+          </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong>It's been {quietDays} days without news.</strong>
             <div className="faint small">A short, friendly follow-up is normal and often gets things moving.</div>
@@ -57,7 +60,7 @@ export function Raven({ job, quietDays, onSent, compact, kind = 'followup', labe
         <div className="modal-overlay" onClick={() => setOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Follow-up email">
             <div className="row">
-              <h3 style={{ margin: 0 }}>{kind === 'thanks' ? `Thank-you note for ${job.company}` : `🐦‍⬛ Follow-up for ${job.company}`}</h3>
+              <h3 style={{ margin: 0 }}>{kind === 'thanks' ? `Thank-you note for ${job.company}` : `Follow-up for ${job.company}`}</h3>
               <span className="spacer" />
               <button className="btn sm ghost" onClick={() => setOpen(false)} aria-label="Close">✕</button>
             </div>
@@ -76,11 +79,11 @@ export function Raven({ job, quietDays, onSent, compact, kind = 'followup', labe
                   <textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} />
                 </label>
                 <div className="row">
-                  <button className="btn sm" onClick={() => navigator.clipboard.writeText(`${subject}\n\n${body}`).then(() => toast('📋 Copied', 'Paste it into your email.'))}>
-                    📋 Copy
+                  <button className="btn sm" onClick={() => navigator.clipboard.writeText(`${subject}\n\n${body}`).then(() => toast('Copied', 'Paste it into your email.'))}>
+                    <Icon name="copy" size={16} /> Copy
                   </button>
                   <a className="btn sm" href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>
-                    ✉️ Open in email app
+                    <Icon name="mail" size={16} /> Open in email app
                   </a>
                   <span className="spacer" />
                   <button className="btn sm primary" onClick={sent}>

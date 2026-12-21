@@ -5,6 +5,8 @@ import { sfx } from '../game/sfx'
 import { useToast } from './Toasts'
 import { WizardWorking } from './Wizard'
 import './Forge.css'
+import { Icon } from './Icon'
+import { FrogSprite } from '../builder/Frog'
 
 const TYPED_BULLET = /^\s*[•·▪◦●○■□➢➤►✓✔–—*-]\s*/
 
@@ -40,14 +42,16 @@ export function Forge({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
     api
       .tailoredText(job.id)
       .then((t) => navigator.clipboard.writeText(t.text))
-      .then(() => toast('📋 Copied', 'Paste it wherever you need it.'))
+      .then(() => toast('Copied', 'Paste it wherever you need it.'))
       .catch((e: Error) => setError(e.message))
 
   if (res === undefined) return <div className="spinner" />
   if (!res)
     return (
       <section className="panel forge-intro">
-        <div className="forge-anvil">⚒️</div>
+        <div className="forge-anvil">
+          <FrogSprite mood={busy ? 'writing' : 'idle'} size={72} />
+        </div>
         <h3>The Forge</h3>
         <p className="muted">
           Hammer your resume into shape for <strong>{job.title}</strong>: your most relevant experience first, in the job's own words where it honestly fits.
@@ -59,7 +63,7 @@ export function Forge({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
         {error && <div className="error-box small">{error}</div>}
         {aiReady ? (
           <button className="btn primary" disabled={busy} onClick={(e) => forge(e.currentTarget)}>
-            {busy ? <span className="spinner" /> : '🔥'} {busy ? 'The hammer is ringing…' : 'Forge my resume'}
+            {busy && <span className="spinner" />} {busy ? 'The hammer is ringing…' : 'Forge my resume'}
           </button>
         ) : (
           <div className="info-box small">Set up an AI in Settings to use the Forge.</div>
@@ -74,16 +78,16 @@ export function Forge({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
     <div className="row">
       {!res.stale && (
         <a className="btn sm primary" href={api.tailoredDocxUrl(job.id)}>
-          ⬇️ Word (.docx)
+          <Icon name="download" size={16} /> Word (.docx)
         </a>
       )}
       {!res.stale && (
         <button className="btn sm" onClick={() => void copyText()}>
-          📋 Copy text
+          <Icon name="copy" size={16} /> Copy text
         </button>
       )}
       <button className={`btn sm ${res.stale ? 'primary' : 'ghost'}`} disabled={busy} onClick={(e) => forge(e.currentTarget)}>
-        {busy ? <span className="spinner" /> : '🔥'} Re-forge
+        {busy && <span className="spinner" />} Re-forge
       </button>
     </div>
   )
@@ -99,7 +103,7 @@ export function Forge({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
         <div className="grid-2">
           {d.matched.length > 0 && (
             <section className="panel">
-              <h3>✅ Now clearly shown</h3>
+              <h3>Now clearly shown</h3>
               <ul className="brief-list small">
                 {d.matched.map((m, i) => (
                   <li key={i}>{m}</li>
@@ -109,7 +113,7 @@ export function Forge({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
           )}
           {d.missing.length > 0 && (
             <section className="panel">
-              <h3>🔸 Can't honestly claim</h3>
+              <h3>Can't honestly claim</h3>
               <ul className="brief-list small">
                 {d.missing.map((m, i) => (
                   <li key={i}>{m}</li>
@@ -129,7 +133,10 @@ function InPlaceStatus({ res, actions }: { res: TailoredResume; actions: ReactNo
     return (
       <section className="panel forge-status warn">
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong>⚠️ This one needs re-forging</strong>
+          <strong>
+            <Icon name="alert" size={16} className="lead warn" />
+            This one needs re-forging
+          </strong>
           <div className="small muted">{res.stale}</div>
         </div>
         {actions}
@@ -141,11 +148,11 @@ function InPlaceStatus({ res, actions }: { res: TailoredResume; actions: ReactNo
   const count = edits.length === 0 ? 'already a good fit: nothing needed changing' : `${on} of ${edits.length} reworded line${edits.length === 1 ? '' : 's'} in use`
   return (
     <>
-      {res.data.notice && <div className="info-box small">ℹ️ {res.data.notice}</div>}
+      {res.data.notice && <div className="info-box small">{res.data.notice}</div>}
       <section className="panel forge-status ok">
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong>
-            📄 {word ? 'Your own resume' : 'Your resume, line for line'}, {count}
+            {word ? 'Your own resume' : 'Your resume, line for line'}, {count}
           </strong>
           <div className="small muted">
             {word ? (
@@ -169,8 +176,8 @@ function InPlaceStatus({ res, actions }: { res: TailoredResume; actions: ReactNo
       </section>
       {!word && (
         <div className="forge-tip small">
-          💡 Your resume came in as {/\.pdf$/i.test(res.data.source ?? '') ? 'a PDF' : 'text'}, so the Word download lays your lines out cleanly. To keep
-          your <strong>exact</strong> fonts and design, upload your resume as a <strong>Word file (.docx)</strong> on the Character page and re-forge.
+          Your resume came in as {/\.pdf$/i.test(res.data.source ?? '') ? 'a PDF' : 'text'}, so the Word download lays your lines out cleanly. To keep
+          your <strong>exact</strong> fonts and design, upload your resume as a <strong>Word file (.docx)</strong> on the Profile page and re-forge.
         </div>
       )}
     </>
@@ -182,10 +189,13 @@ function RebuiltStatus({ res, actions }: { res: TailoredResume; actions: ReactNo
   const issues = [...c.figures, ...(c.facts ?? [])]
   return (
     <>
-      {res.data.notice && <div className="info-box small">ℹ️ {res.data.notice}</div>}
+      {res.data.notice && <div className="info-box small">{res.data.notice}</div>}
       <section className={`panel forge-status ${c.ok ? 'ok' : 'warn'}`}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong>{c.ok ? '✅ Every figure and fact checks out against your resume.' : `⚠️ ${issues.length} thing${issues.length === 1 ? '' : 's'} to double-check`}</strong>
+          <strong>
+            <Icon name={c.ok ? 'check' : 'alert'} size={16} className={`lead ${c.ok ? 'good' : 'warn'}`} />
+            {c.ok ? 'Every figure and fact checks out against your resume.' : `${issues.length} thing${issues.length === 1 ? '' : 's'} to double-check`}
+          </strong>
           {issues.map((f, i) => (
             <div key={i} className="small muted">
               • {f.reason} <span className="faint">“{f.statement.slice(0, 120)}”</span>
@@ -197,8 +207,8 @@ function RebuiltStatus({ res, actions }: { res: TailoredResume; actions: ReactNo
       </section>
       {!res.data.notice && (
         <div className="forge-tip small">
-          💡 This copy follows your resume's sections and headings in a clean layout. Want your <strong>exact</strong> look? Upload your resume as a{' '}
-          <strong>Word file (.docx)</strong> on the Character page and re-forge: the Forge will reword lines inside your own document and leave everything else
+          This copy follows your resume's sections and headings in a clean layout. Want your <strong>exact</strong> look? Upload your resume as a{' '}
+          <strong>Word file (.docx)</strong> on the Profile page and re-forge: the Forge will reword lines inside your own document and leave everything else
           alone.
         </div>
       )}
@@ -271,7 +281,8 @@ function InPlaceDoc({
       {held.length > 0 && (
         <details className="panel forge-held">
           <summary>
-            🛡️ {held.length} suggestion{held.length === 1 ? '' : 's'} held back to keep your resume honest and in shape
+            <Icon name="shield" size={16} className="lead" />
+            {held.length} suggestion{held.length === 1 ? '' : 's'} held back to keep your resume honest and in shape
           </summary>
           <ul>
             {held.map((r, i) => (

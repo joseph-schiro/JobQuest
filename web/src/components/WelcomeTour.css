@@ -24,11 +24,11 @@
 .pill-rec { font-family: var(--body); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--good); border: 1px solid rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); border-radius: 999px; padding: 2px 9px; }
 .tour-callout { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gold-dim); background: rgba(245, 192, 74, 0.07); }
 .tour-callout .btn { margin-left: 8px; }
-.tour-eyes { font-size: 1.4rem; animation: tour-peek 1.6s ease-in-out infinite; }
+.tour-eyes { display: inline-flex; color: var(--accent); animation: tour-peek 1.6s ease-in-out infinite; }
 @keyframes tour-peek { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px) translateY(2px); } }
 .tour-tip { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(34, 211, 238, 0.06); color: var(--muted); font-size: 0.9rem; }
 .tour-success { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); color: #bbf7d0; text-align: center; }
-.tour-trophy { font-size: 2.6rem; }
+.tour-trophy { display: inline-flex; color: var(--accent); }
 .tour-recap { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 
 /* Bookmark keys */
@@ -62,7 +62,7 @@
 .mock-icon { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; }
 .mock-icon img { width: 22px; height: 22px; }
 .mock-icon.dim { color: rgba(255, 255, 255, 0.35); font-size: 0.7rem; }
-.mock-sys { letter-spacing: 4px; }
+.mock-sys { display: inline-flex; gap: 6px; align-items: center; }
 .mock-clock { text-align: right; line-height: 1.2; font-size: 0.72rem; }
 .hot { background: rgba(245, 192, 74, 0.18); box-shadow: 0 0 0 2px var(--gold); animation: hot-pulse 1.4s ease-in-out infinite; }
 @keyframes hot-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 0 rgba(245, 192, 74, 0.55); } 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 9px rgba(245, 192, 74, 0); } }

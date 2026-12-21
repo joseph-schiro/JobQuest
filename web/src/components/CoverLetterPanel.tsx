@@ -12,12 +12,13 @@ import {
 import { useServerEvents } from '../events'
 import { useToast } from './Toasts'
 import './CoverLetter.css'
+import { Icon } from './Icon'
 
 const TONES: { value: LetterTone; label: string; hint: string }[] = [
-  { value: 'warm', label: '🤝 Warm & direct', hint: 'Confident and human. The default.' },
-  { value: 'formal', label: '🎩 Formal', hint: 'Polished, for government and traditional employers.' },
+  { value: 'warm', label: 'Warm & direct', hint: 'Confident and human. The default.' },
+  { value: 'formal', label: 'Formal', hint: 'Polished, for government and traditional employers.' },
   { value: 'enthusiastic', label: 'Enthusiastic', hint: 'Upbeat, but still specific.' },
-  { value: 'concise', label: '⚙️ Concise & technical', hint: 'Short sentences, concrete specifics.' },
+  { value: 'concise', label: 'Concise & technical', hint: 'Short sentences, concrete specifics.' },
 ]
 const LENGTHS: { value: LetterLength; label: string }[] = [
   { value: 'short', label: 'Short (~200 words)' },
@@ -140,7 +141,7 @@ export function CoverLetterPanel({
     if (!draft) return
     try {
       await navigator.clipboard.writeText(draft.text)
-      toast('📋 Copied', 'Paste it into the application form.')
+      toast('Copied', 'Paste it into the application form.')
       setSent(true)
     } catch {
       toast('Copy failed', 'Select the text and copy it manually.')
@@ -188,7 +189,7 @@ export function CoverLetterPanel({
     <div className="col letter-panel">
       {letters.length === 0 && (
         <div className="info-box small">
-          <strong>🪶 The scribe only writes what's true.</strong> The letter is built from your resume and nothing else. Every claim is
+          <strong>The scribe only writes what's true.</strong> The letter is built from your resume and nothing else. Every claim is
           fact-checked against it before you see the draft, and anything the job wants that your resume doesn't show is listed separately
           instead of being faked.
         </div>
@@ -219,15 +220,15 @@ export function CoverLetterPanel({
             <button className="btn sm" onClick={startCompose} disabled={!aiReady || active.status === 'generating' || active.status === 'checking'}>
               New version
             </button>
-            <button className="btn sm ghost danger" onClick={remove} title="Delete this version">
-              🗑
+            <button className="btn sm ghost danger" onClick={remove} title="Delete this version" aria-label="Delete this version">
+              <Icon name="trash" size={16} />
             </button>
           </div>
 
           {(active.status === 'generating' || active.status === 'checking') && (
             <div className="panel letter-progress">
               <span className="quill" aria-hidden>
-                🪶
+                <Icon name="pen" size={26} />
               </span>
               <div>
                 <strong>{active.progress ?? 'Working…'}</strong>
@@ -267,13 +268,13 @@ export function CoverLetterPanel({
               </div>
               <div className="row">
                 <button className="btn primary" onClick={download}>
-                  ⬇️ Download .docx
+                  <Icon name="download" size={16} /> Download .docx
                 </button>
                 <button className="btn" onClick={copy}>
-                  📋 Copy text
+                  <Icon name="copy" size={16} /> Copy text
                 </button>
                 <button className="btn ghost" onClick={recheck} disabled={!aiReady}>
-                  🔎 Re-check facts
+                  <Icon name="search" size={16} /> Re-check facts
                 </button>
               </div>
 
@@ -396,7 +397,7 @@ function ComposeForm({
             }
           }}
         >
-          {busy ? <span className="spinner" /> : '🪶'} Write my cover letter
+          {busy && <span className="spinner" />} Write my cover letter
         </button>
         {onCancel && (
           <button className="btn ghost" onClick={onCancel}>

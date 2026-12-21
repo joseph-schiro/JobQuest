@@ -29,7 +29,7 @@
 .parchment:focus { outline: 2px solid var(--gold) !important; }
 
 .letter-progress { display: flex; gap: 14px; align-items: center; border-color: var(--gold-dim); }
-.quill { font-size: 2rem; animation: quill 1.4s ease-in-out infinite; display: inline-block; }
+.quill { color: var(--accent); animation: quill 1.4s ease-in-out infinite; display: inline-flex; }
 @keyframes quill { 0%, 100% { transform: rotate(-12deg) translateX(0); } 50% { transform: rotate(8deg) translateX(6px); } }
 
 .fact-ok { border-color: rgba(74, 222, 128, 0.5); background: linear-gradient(180deg, rgba(74, 222, 128, 0.08), var(--panel)); }

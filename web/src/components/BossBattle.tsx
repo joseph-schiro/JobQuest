@@ -8,7 +8,7 @@ import { InterviewCall } from '../call/InterviewCall'
 import './BossBattle.css'
 import { Icon } from './Icon'
 
-const KIND: Record<string, string> = { behavioral: '🧠 Behavioral', technical: '🛠️ Technical', role: '🎯 Role', company: '🏢 Company', curveball: '🌀 Curveball' }
+const KIND: Record<string, string> = { behavioral: 'Behavioral', technical: 'Technical', role: 'Role', company: 'Company', curveball: 'Curveball' }
 
 /** Interview prep as a boss fight: the panel's HP drops as practice answers land. */
 export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean }) {
@@ -72,7 +72,9 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
   if (!prep)
     return (
       <section className="panel boss-intro">
-        <div className="boss-emoji idle">🐉</div>
+        <div className="boss-emoji portrait idle">
+          <DragonScene mood="idle" portrait />
+        </div>
         <h3>Prepare for the interview</h3>
         <p className="muted">
           Summon this job's interview boss: {aiReady ? 'the AI predicts the questions this employer is likely to ask, built from the posting and your resume.' : 'a classic set of interview questions with tips.'} Practice answers
@@ -80,7 +82,7 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
         </p>
         {error && <div className="error-box small">{error}</div>}
         <button className="btn primary" onClick={summon} disabled={summoning}>
-          {summoning ? <span className="spinner" /> : '⚔️'} {summoning ? 'The boss approaches…' : 'Summon the boss'}
+          {summoning && <span className="spinner" />} {summoning ? 'The boss approaches…' : 'Summon the boss'}
         </button>
         {summoning && aiReady && <WizardWorking task="boss" />}
       </section>
@@ -91,8 +93,8 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
   return (
     <div className="col" style={{ gap: 12 }}>
       <section className={`panel boss ${prep.defeated ? 'defeated' : ''}`}>
-        <div ref={bossRef} className={`boss-emoji ${hit ? 'hit' : ''}`}>
-          {prep.defeated ? '💀' : prep.boss.emoji || '🐉'}
+        <div ref={bossRef} className={`boss-emoji portrait ${hit ? 'hit' : ''}`}>
+          <DragonScene mood={prep.defeated ? 'happy' : hit ? 'asking' : 'idle'} name={prep.boss.name} portrait />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="boss-name">{prep.boss.name}</div>
@@ -112,7 +114,7 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
           </div>
         </div>
         <button className="btn sm ghost" onClick={summon} disabled={summoning} title="New set of questions (the boss returns at full health)">
-          {summoning ? <span className="spinner" /> : '🎲'} New questions
+          {summoning ? <span className="spinner" /> : <Icon name="dice" size={16} />} New questions
         </button>
       </section>
       <section className="panel call-invite">
@@ -215,7 +217,7 @@ function QuestionCard({
           {error && <div className="error-box small">{error}</div>}
           {aiReady ? (
             <button className="btn primary" style={{ alignSelf: 'flex-start' }} disabled={busy || answer.trim().length < 20} onClick={submit}>
-              {busy ? <span className="spinner" /> : '⚔️'} {busy ? 'The boss is judging…' : 'Strike!'}
+              {busy && <span className="spinner" />} {busy ? 'The boss is judging…' : 'Strike!'}
             </button>
           ) : (
             <div className="faint small">Practice out loud with this one. Set up an AI in Settings to get scored feedback.</div>
@@ -227,18 +229,24 @@ function QuestionCard({
                 <strong style={{ flex: 1 }}>{grade.verdict}</strong>
               </div>
               {grade.strengths.length > 0 && (
-                <ul className="brief-list small">
-                  {grade.strengths.map((s, i) => (
-                    <li key={i}>✅ {s}</li>
-                  ))}
-                </ul>
+                <>
+                  <div className="grade-head">What worked</div>
+                  <ul className="brief-list small good">
+                    {grade.strengths.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </>
               )}
               {grade.improve.length > 0 && (
-                <ul className="brief-list small">
-                  {grade.improve.map((s, i) => (
-                    <li key={i}>🔸 {s}</li>
-                  ))}
-                </ul>
+                <>
+                  <div className="grade-head">To make it stronger</div>
+                  <ul className="brief-list small warn">
+                    {grade.improve.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </>
               )}
               {grade.stronger_answer && (
                 <details className="small">
@@ -261,7 +269,7 @@ function LastCall({ call }: { call: NonNullable<InterviewPrep['calls']>[number] 
   const mins = Math.max(1, Math.round(call.seconds / 60))
   return (
     <div className="faint small" style={{ marginTop: 6 }}>
-      Last call: {new Date(call.at).toLocaleDateString()} · {mins} min · {call.mode === 'voice' ? '🎙️ spoken' : '⌨️ typed'}
+      Last call: {new Date(call.at).toLocaleDateString()} · {mins} min · {call.mode === 'voice' ? 'spoken' : 'typed'}
       {avg != null ? ` · average answer ${avg}` : ''}
     </div>
   )

@@ -1,5 +1,5 @@
 .forge-intro { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; border-color: rgba(251, 146, 60, 0.45); background: radial-gradient(300px 120px at 50% 0%, rgba(251, 146, 60, 0.18), transparent 70%), linear-gradient(180deg, var(--panel-2), var(--panel)); }
-.forge-anvil { font-size: 3rem; animation: forge-hammer 1.6s ease-in-out infinite; transform-origin: 70% 70%; }
+.forge-anvil { display: inline-flex; }
 @keyframes forge-hammer { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-18deg); } 80% { transform: rotate(6deg); } }
 .forge-status { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .forge-status.ok { border-color: rgba(74, 222, 128, 0.45); }
