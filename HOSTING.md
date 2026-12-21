@@ -21,7 +21,7 @@ Why this beats the cloud, for this app:
 - **The job boards.** Indeed, LinkedIn, Built In and Dice push back hard on requests from cloud
   servers (data-center addresses). From a home internet connection they behave like they do for you
   in a browser. A cloud host would lose most of the big boards.
-- **The AI.** The 1660 Super runs a 4-billion-parameter model (`gemma3:4b`, 3.4 GB) entirely on its
+- **The AI.** The 1660 Super runs a small model (Gemma 4 E4B, about 3 GB) entirely on its
   graphics card, quickly. No free cloud machine has a graphics card. The best free one (Oracle) runs
   the same model several times slower on its processor.
 - **Privacy.** Resumes stay in your house. The free cloud AI services (Gemini's free tier, for
@@ -55,7 +55,7 @@ What about the other options?
 1. Install **Ollama** from <https://ollama.com>.
 2. Install **JobQuest** (the latest `JobQuest-Setup-x.y.z.exe` from
    <https://github.com/joseph-schiro/JobQuest/releases>), open it, and set it up as usual. On the AI step,
-   pick the model JobQuest recommends for that computer (it should suggest `gemma3:4b` or similar).
+   pick the model JobQuest recommends for that computer (for a 1660 Super it suggests Gemma 4 E4B, which runs fully on that card).
 3. Set it to start with Windows: **Settings → Job search → More options → Start JobQuest when I log in**.
    Then set Windows to sign in automatically, or leave the desktop signed in.
 
@@ -189,7 +189,7 @@ and `docker-compose.yml` that run JobQuest, its own Ollama and a Cloudflare Tunn
 cp .env.example .env      # fill in the address and the tunnel token
 docker compose up -d
 docker compose logs jobquest | grep "setup code"       # open the address, create the owner
-docker compose exec ollama ollama pull gemma3:4b       # then choose it in Settings -> Your AI
+docker compose exec ollama ollama pull gemma4:e4b       # then choose it in Settings -> Your AI
 ```
 
 Expect the AI to be slow without a graphics card, and the big job boards to block a cloud server's
