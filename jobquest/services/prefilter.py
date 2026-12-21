@@ -15,7 +15,6 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from functools import cached_property
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -104,10 +103,14 @@ class ProfileContext:
         except Exception:  # a scan should never fail over the extras
             log.exception("Couldn't load the profile extras for screening")
 
-    @cached_property
+    @property
     def also_called(self) -> dict[str, str]:
-        """Other names employers use for the same jobs as their target roles: {other name: target role}."""
-        return titles.other_names(self.target_roles)
+        """Other names employers use for the same jobs as their target roles: {other name: target role}. Kept in extra,
+        not a cached_property, so copying a context through its __dict__ still works."""
+        key = ("also_called", *self.target_roles)
+        if key not in self.extra:
+            self.extra[key] = titles.other_names(self.target_roles)
+        return self.extra[key]
 
     def title_fit(self, title: str) -> tuple[float, str | None]:
         """How well a job title names what they're after (0..1), and the target role it's another name for, when that's why.
