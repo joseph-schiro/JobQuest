@@ -169,6 +169,7 @@
   & .gold.slider-value, & label.field strong.gold { color: var(--moss-ink); }
   & label.field { font-family: var(--display); font-weight: 600; font-size: 0.95rem; color: var(--ink); }
   & label.field .hint { font-family: var(--body); color: var(--ink-2); font-size: 0.86rem; }
+  & label.field :is(input, select, textarea), & .field :is(input, select, textarea) { font-family: var(--body); font-weight: 400; }  /* what you type is text, not a label */
 
   /* ---- progress ---- */
   & .bar { height: 10px; border: 0; background: var(--sunken); border-radius: 999px; }
