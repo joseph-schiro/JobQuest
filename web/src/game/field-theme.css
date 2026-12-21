@@ -299,6 +299,14 @@
 }
 :is(:root[data-theme='field'], :root[data-theme='field-night']) :is(.jd-list h4, .top-skills h4, .hunt-notes h4, .sum-q-body h4) { font-size: 0.92rem; color: var(--ink); }
 
+/* setup's step trail: where you are in moss, steps behind you ticked off */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) {
+  & .steps li { border-radius: 6px; font-family: var(--display); font-weight: 600; border: 1.5px solid var(--line); color: var(--ink-3); background: transparent; }
+  & .steps li.done { color: var(--moss-ink); border-color: color-mix(in srgb, var(--moss) 40%, var(--line)); background: var(--moss-tint); }
+  & .steps li.now { color: var(--on-moss); background: var(--moss); border-color: var(--moss); box-shadow: 0 2px 0 var(--moss-edge); }
+  & .onboard-card { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; }
+}
+
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* quiet: no bounce, no grain-heavy paint on low-power setups */
