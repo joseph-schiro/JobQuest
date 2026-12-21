@@ -32,7 +32,7 @@ class _BoardSource(JobSource):
         out: list[JobPosting] = []
         for slug in query.watchlist.get(self.key, []):
             try:
-                out.extend(p for p in await self.fetch_board(slug.strip(), client) if relevant(p.title, query.terms))
+                out.extend(p for p in await self.fetch_board(slug.strip(), client) if relevant(p.title, query.wanted))
             except httpx.HTTPError as exc:
                 log.warning("%s board '%s' failed: %s", self.label, slug, exc)
         return out
@@ -239,7 +239,7 @@ class SmartRecruiters(_BoardSource):
             resp = await client.get(base, params={"q": term, "limit": 50})
             resp.raise_for_status()
             for j in resp.json().get("content") or []:
-                if relevant(j.get("name", ""), query.terms):
+                if relevant(j.get("name", ""), query.wanted):
                     rows.setdefault(j["id"], j)
         out = []
         for j in list(rows.values())[: self.DETAILS]:
@@ -332,7 +332,7 @@ class Workday(JobSource):
                     resp.raise_for_status()
                     for j in resp.json().get("jobPostings") or []:
                         path = j.get("externalPath") or ""
-                        if not path or not relevant(j.get("title", ""), query.terms):
+                        if not path or not relevant(j.get("title", ""), query.wanted):
                             continue
                         ext_id = f"{tenant}:{(j.get('bulletFields') or [path])[0]}"
                         found.setdefault(ext_id, JobPosting(

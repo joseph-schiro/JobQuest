@@ -102,7 +102,7 @@ class _BigBoard(JobSource):
 
     async def add_details(self, postings: list[JobPosting], query: SearchQuery, client: httpx.AsyncClient) -> None:
         """Open job pages for the relevant, never-seen jobs that came back without a full description."""
-        todo = [p for p in postings if len(p.description) < self.full_text_min and relevant(p.title, query.terms)]
+        todo = [p for p in postings if len(p.description) < self.full_text_min and relevant(p.title, query.wanted)]
         seen = already_seen(self.key, [p.external_id for p in todo])
         for p in [p for p in todo if p.external_id not in seen][:DETAILS_PER_SCAN]:
             await pause()

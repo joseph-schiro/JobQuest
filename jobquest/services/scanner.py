@@ -162,6 +162,7 @@ class Scanner:
             locations=ctx.locations,
             country=prefs.get("country") or "United States",
             watchlist=cfg["watchlist"],
+            also=list(ctx.also_called),
         )
         summary = {"sources": {}, "fetched": 0, "new": 0, "queued": 0, "started_at": datetime.now(timezone.utc)}
         new_ids: list[int] = []

@@ -21,6 +21,12 @@ class SearchQuery:
     locations: list[str]
     country: str
     watchlist: dict[str, list[str]] = field(default_factory=dict)
+    also: list[str] = field(default_factory=list)  # other names for the same jobs (services/titles.py), for title filters
+
+    @property
+    def wanted(self) -> list[str]:
+        """Every title worth keeping from a board that returns everything: the search phrases and their other names."""
+        return self.terms + self.also
 
 
 @dataclass

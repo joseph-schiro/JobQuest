@@ -15,12 +15,13 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import cached_property
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ..models import Job
 from ..sources.textmatch import best_title_match, contains_phrase, tokens
-from . import eligibility, experience, scout
+from . import eligibility, experience, scout, titles
 from .brief import _ALIASES, _TOOLS
 from .path import roles_for_search
 
@@ -33,6 +34,9 @@ COUNTRY_ALIASES = {
     "canada": ("canada", "north america", "americas"),
     "united kingdom": ("united kingdom", "uk", "u.k.", "great britain", "europe", "emea"),
 }
+
+OTHER_NAME_CREDIT = 0.85  # a title that's another name for their role ranks just below their own wording
+SEARCHES_WITH_OTHER_NAMES = 5  # other names fill the search list up to this many phrases, never past it
 
 
 @dataclass
@@ -100,8 +104,25 @@ class ProfileContext:
         except Exception:  # a scan should never fail over the extras
             log.exception("Couldn't load the profile extras for screening")
 
+    @cached_property
+    def also_called(self) -> dict[str, str]:
+        """Other names employers use for the same jobs as their target roles: {other name: target role}."""
+        return titles.other_names(self.target_roles)
+
+    def title_fit(self, title: str) -> tuple[float, str | None]:
+        """How well a job title names what they're after (0..1), and the target role it's another name for, when that's why.
+        Another name counts only as a whole phrase ("Senior Help Desk Technician II", not "Help Desk Manager"), and
+        never in part: loose word overlap with names they didn't type is noise."""
+        direct = best_title_match(title, self.target_roles)
+        if direct < OTHER_NAME_CREDIT:
+            for name, role in self.also_called.items():
+                if contains_phrase(title, name):
+                    return OTHER_NAME_CREDIT, role
+        return direct, None
+
     def search_terms(self, analysis: dict) -> list[str]:
-        """Job-board search phrases, best first, deduplicated."""
+        """Job-board search phrases, best first, deduplicated. Someone with only a role or two also gets its other
+        names searched (Help Desk Technician for IT Support Specialist), filling the free slots only."""
         terms = list(self.target_roles)
         _, path_phrases = roles_for_search(analysis.get("path"))
         terms.extend(path_phrases)
@@ -114,6 +135,12 @@ class ProfileContext:
             if key and key not in seen:
                 seen.add(key)
                 out.append(t.strip())
+        for name in self.also_called:
+            if len(out) >= SEARCHES_WITH_OTHER_NAMES:
+                break
+            if name.lower() not in seen:
+                seen.add(name.lower())
+                out.append(name)
         return out[:10]
 
 
@@ -209,7 +236,7 @@ def _other_field(job: Job, ctx: ProfileContext) -> str | None:
 
 def _wanted(job: Job, ctx: ProfileContext) -> bool:
     """The title is the kind of job they're after: worth telling them why it was ruled out, instead of quietly dropping it."""
-    return best_title_match(job.title, ctx.target_roles) >= 0.5
+    return ctx.title_fit(job.title)[0] >= 0.5
 
 
 def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
@@ -269,7 +296,7 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
                              + (" (or equivalent counts)" if asked.equivalent else ""))  # fmt: skip
 
     # Soft scoring
-    title_fit = best_title_match(job.title, ctx.target_roles)
+    title_fit, same_as = ctx.title_fit(job.title)
     if title_fit >= 0.5 and (field := _other_field(job, ctx)):
         title_fit *= 0.5
         notes.append(f"Looks like a {field} job, a different line of work")
@@ -298,6 +325,8 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
         return PrefilterResult(total, [reason], True, scout=True, fit=fit)
     if title_fit >= 0.99:
         notes.append("Title matches a target role")
+    elif same_as:
+        notes.append(f"Same job as {same_as}, by another name")
     if skill_hits:
         notes.append("Mentions your skills: " + ", ".join(n for n, _ in skill_hits[:6]))
     if coverage is not None:

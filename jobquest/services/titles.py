@@ -1,0 +1,105 @@
+"""Job titles that name the same job.
+
+Employers call one job by several names: someone after "IT Support Specialist" wants the "Help Desk Technician"
+and "Service Desk Analyst" openings too, and those share no words with what they typed. Each family lists names
+for the same work at the same level. Neighbouring jobs (a step up, a related specialty) are left out on purpose:
+those are the person's call, or the AI's research. Every name is also matched against job titles, so short forms
+("Help Desk" would take in "Help Desk Manager") and names whose first word is a level ("Staff Nurse" is just "nurse"
+once levels are set aside) are left out.
+"""
+
+from __future__ import annotations
+
+import re
+
+from ..sources.textmatch import tokens
+
+FAMILIES: tuple[tuple[str, ...], ...] = (
+    # IT and software
+    ("IT Support Specialist", "IT Support Technician", "Help Desk Technician", "Help Desk Analyst", "Help Desk Specialist", "Service Desk Analyst",
+     "Service Desk Technician", "Desktop Support Technician", "Desktop Support Specialist", "Technical Support Specialist", "IT Technician"),
+    ("Systems Administrator", "Sysadmin", "IT Systems Administrator", "Server Administrator", "Systems Admin"),
+    ("Network Administrator", "Network Admin", "Network Systems Administrator"),
+    ("Network Engineer", "Network Infrastructure Engineer"),
+    ("DevOps Engineer", "Site Reliability Engineer", "SRE", "DevOps Specialist"),
+    ("Cloud Engineer", "Cloud Infrastructure Engineer", "Cloud Systems Engineer", "Cloud Operations Engineer"),
+    ("Security Analyst", "Cybersecurity Analyst", "Cyber Security Analyst", "Information Security Analyst", "SOC Analyst", "Security Operations Analyst",
+     "IT Security Analyst"),
+    ("Security Engineer", "Cybersecurity Engineer", "Cyber Security Engineer", "Information Security Engineer", "IT Security Engineer"),
+    ("Software Engineer", "Software Developer", "Software Development Engineer", "Application Developer", "Programmer Analyst"),
+    ("Front End Developer", "Frontend Developer", "Front-End Developer", "Front End Engineer", "Frontend Engineer", "UI Developer"),
+    ("Back End Developer", "Backend Developer", "Back-End Developer", "Backend Engineer", "Back End Engineer"),
+    ("Full Stack Developer", "Full-Stack Developer", "Fullstack Developer", "Full Stack Engineer", "Full-Stack Engineer"),
+    ("Web Developer", "Web Programmer", "Website Developer"),
+    ("Mobile Developer", "Mobile App Developer", "Mobile Application Developer"),
+    ("QA Engineer", "Quality Assurance Engineer", "QA Analyst", "Quality Assurance Analyst", "Software Tester", "Software Test Engineer", "QA Tester"),
+    ("Database Administrator", "DBA", "Database Admin"),
+    ("Data Analyst", "Reporting Analyst", "Data Reporting Analyst"),
+    ("Business Intelligence Analyst", "BI Analyst", "Business Intelligence Developer", "BI Developer"),
+    ("Data Engineer", "ETL Developer", "Big Data Engineer", "Data Pipeline Engineer"),
+    ("Machine Learning Engineer", "ML Engineer"),
+    ("Business Analyst", "Business Systems Analyst", "IT Business Analyst"),
+    ("Systems Analyst", "IT Systems Analyst", "Computer Systems Analyst"),
+    ("Application Support Analyst", "Application Support Specialist", "Application Support Engineer", "Applications Analyst", "Production Support Analyst"),
+    ("IT Project Manager", "Technical Project Manager", "Technology Project Manager"),
+    ("UX Designer", "User Experience Designer", "UX/UI Designer", "UI/UX Designer", "Product Designer"),
+    ("Technical Writer", "Documentation Specialist", "Technical Documentation Specialist", "Technical Communicator", "Documentation Writer"),
+    ("Knowledge Management Specialist", "Knowledge Management Analyst", "Knowledge Base Specialist"),
+    # Office, customers and sales
+    ("Administrative Assistant", "Office Assistant", "Administrative Coordinator", "Office Administrator", "Admin Assistant", "Administrative Specialist"),
+    ("Executive Assistant", "Executive Administrative Assistant"),
+    ("Receptionist", "Front Desk Receptionist", "Front Desk Coordinator", "Front Office Assistant"),
+    ("Data Entry Clerk", "Data Entry Specialist", "Data Entry Operator"),
+    ("Customer Service Representative", "Customer Service Associate", "Customer Support Representative", "Customer Care Representative",
+     "Customer Service Specialist", "Customer Service Agent", "Call Center Representative"),
+    ("Customer Success Manager", "Client Success Manager"),
+    ("Sales Associate", "Retail Sales Associate", "Retail Associate"),
+    ("Sales Representative", "Sales Rep"),
+    ("Project Coordinator", "Project Assistant", "Project Support Specialist"),
+    ("Event Coordinator", "Event Planner", "Events Coordinator"),
+    # Marketing, design and writing
+    ("Marketing Coordinator", "Marketing Associate", "Marketing Specialist"),
+    ("Social Media Manager", "Social Media Specialist", "Social Media Coordinator"),
+    ("Graphic Designer", "Visual Designer", "Graphic Artist"),
+    ("Content Writer", "Web Content Writer"),
+    # People and money
+    ("Recruiter", "Talent Acquisition Specialist", "Talent Acquisition Partner", "Recruiting Specialist"),
+    ("HR Generalist", "Human Resources Generalist", "HR Specialist", "Human Resources Specialist"),
+    ("Bookkeeper", "Accounting Clerk", "Bookkeeping Specialist"),
+    ("Accounts Payable Specialist", "Accounts Payable Clerk", "AP Specialist", "AP Clerk"),
+    ("Staff Accountant", "Accountant", "General Ledger Accountant"),
+    ("Financial Analyst", "Finance Analyst", "FP&A Analyst"),
+    ("Paralegal", "Legal Assistant"),
+    # Health, schools, warehouses and the road
+    ("Medical Assistant", "Certified Medical Assistant", "Clinical Medical Assistant"),
+    ("Registered Nurse", "RN"),
+    ("Pharmacy Technician", "Pharmacy Tech", "Certified Pharmacy Technician"),
+    ("Teaching Assistant", "Teacher Assistant", "Teacher's Aide", "Paraprofessional", "Instructional Aide"),
+    ("Warehouse Associate", "Warehouse Worker", "Material Handler", "Order Picker", "Picker Packer"),
+    ("Delivery Driver", "Courier", "Delivery Associate"),
+)  # fmt: skip
+
+
+def _key(title: str) -> frozenset[str]:
+    """A title's meaningful words, so "Sr. Systems Administrator (Remote)" and "System Administrator" compare equal."""
+    return frozenset(tokens(re.sub(r"\(.*?\)", " ", title)))
+
+
+_FAMILY_OF: dict[frozenset[str], int] = {}
+for _i, _family in enumerate(FAMILIES):
+    for _name in _family:
+        _FAMILY_OF.setdefault(_key(_name), _i)
+
+
+def other_names(roles: list[str]) -> dict[str, str]:
+    """Other names for the same jobs as these target roles: {other name: the role it stands for}, most common first."""
+    have = {_key(r) for r in roles}
+    out: dict[str, str] = {}
+    for role in roles:
+        family = _FAMILY_OF.get(_key(role))
+        if family is None:
+            continue
+        for name in FAMILIES[family]:
+            if _key(name) not in have and name not in out:
+                out[name] = role
+    return out
