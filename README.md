@@ -61,8 +61,9 @@ for each step, streaks that forgive a missed day, and a "rest day" button that c
   honest AI feedback. Good answers deal damage until the boss falls.
 - **The interview call**: the boss calls you. A talking dragon asks the questions out loud, with
   captions and a transcript; answer with your mic or by typing.
-- **The Tavern** (optional, online): friends, parties with a shared weekly goal, guilds with
-  weekly chest quests, chat, cheers and leaderboards, through a JobQuest *Realm* server.
+- **The Tavern** (optional): friends, parties with a shared weekly goal, guilds with weekly chest
+  quests, chat, cheers and leaderboards, through a JobQuest *Realm* server, or built in when you share
+  JobQuest with family and friends.
 - Works on a phone (bottom tab bar, swipeable cards, the job's tabs all on screen), including a shared JobQuest opened in a phone's browser.
 
 ## Install (Windows)
