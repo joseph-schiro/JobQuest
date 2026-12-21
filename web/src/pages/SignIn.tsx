@@ -98,7 +98,7 @@ export function SignIn({ me }: { me: Me }) {
         <h1>{heading}</h1>
         {mode === 'join' && (
           <p className="signin-lede">
-            JobQuest searches the job boards for you, sorts the real openings from the noise, and helps you write, practice and keep track, with a little game to keep you going. Your resume and everything you save stay private to you.
+            JobQuest searches the job boards for you, sorts the real openings from the noise, and helps you write, practice and keep track, with a little game to keep you going. Nobody else on it sees your resume or what you save.
           </p>
         )}
         {mode === 'setup' && <p className="signin-lede">You’re the first one here, so this account runs the place: you pick the AI, and you invite everyone else. The setup code is in the JobQuest log on the host computer.</p>}
