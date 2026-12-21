@@ -98,7 +98,17 @@ export function Hub({
             )}
           </span>
           <div className="next-text">
-            <span className="quest-kicker">{waiting.length ? 'Bramble found something' : topSaved ? 'Today’s quest' : feed.length ? 'All caught up' : 'On the trail'}</span>
+            <span className="quest-kicker">
+              {waiting.length
+                ? 'Bramble found something'
+                : topSaved?.fresh
+                  ? `Posted ${topSaved.age_days === 0 ? 'today' : topSaved.age_days === 1 ? 'yesterday' : `${topSaved.age_days ?? 'a few'} days ago`}: early applicants hear back more often`
+                  : topSaved
+                    ? 'Today’s quest'
+                    : feed.length
+                      ? 'All caught up'
+                      : 'On the trail'}
+            </span>
             {!waiting.length && topSaved ? (
               <>
                 <h2>One small step: {topSaved.title}</h2>
