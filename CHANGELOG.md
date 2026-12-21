@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.14.0: Bring your friends
+
+- **Share JobQuest with family and friends.** Run it on one always-on computer and people use it from
+  any browser, on a phone or a laptop, with nothing to install. Everyone signs in with their own
+  account; their resume, jobs, journal and progress are kept apart, each in its own database. Turn it
+  on in Settings → Share, reach it through a free tunnel (Tailscale Funnel or Cloudflare Tunnel), and
+  invite people with one-time links. You keep the computer's controls (the AI model, power, updates,
+  the big boards, Auto-apply); everyone shares the AI fairly, one job at a time, and each job board
+  sees one polite search at a time from the whole house. The new **HOSTING.md** explains why the old
+  GTX 1660 Super desktop at home beats the free cloud plans for this (the big boards block cloud
+  servers, and a real graphics card runs the AI), step by step, for about $0 a month. There's also a
+  Docker setup for a Linux server, and a public page for GitHub Pages in `docs/`.
+- **A new look: the Field Kit.** JobQuest's own style instead of a generic one: parchment pages, a
+  pine-green cover down the side (the tab bar on a phone), moss for actions, gold only for rewards,
+  Rubik headings and the very readable Atkinson Hyperlegible for text, buttons with a hard edge that
+  sink when you press them, and sticker outlines for the moments worth celebrating. Day, Night, or Auto.
+  Home is one quest card with Bramble or the wizard, then plain lists, and a side rail for the week, the
+  chest and the search. Job cards show pay, place and level as small icon facts. Emoji used as icons
+  are replaced with drawn ones, and the sign-in page gets the crew. The old looks stay in Settings.
+- **Much better at finding the right jobs:**
+  - The same job posted on several boards becomes one card (even when it's retitled or reposted),
+    keeping the company's own apply link and every board's link.
+  - Jobs you can't take are set aside with the reason instead of wasting your time: "Needs someone
+    living in Texas", a clearance you don't have, a time zone, a Director role when you're starting out.
+    They're listed under Matches → Screened out.
+  - Level and years asked are weighed against yours ("Asks for 8+ years; you have 4"), titles from a
+    different line of work drop ("Power Systems Engineer" for an IT systems engineer), and the job
+    drawer shows which of the asked-for tools you have.
+  - Postings from the last three days are flagged and rise a little: early applicants hear back more often.
+  - JobQuest learns from what you keep and pass on (and why), a little at a time, and says so ("You've
+    passed on 5 call center roles").
+  - Cards say when you know someone at the company: a referral is the biggest lift there is.
+- The AI's verdict on each job now talks to you ("your automation work covers most of it"), not about
+  "the candidate".
+
 ## 0.13.0: Out of your way
 
 - **Completely quiet while you game.** The moment a game or video goes full-screen (including games

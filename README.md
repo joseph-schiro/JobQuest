@@ -1,16 +1,24 @@
-# JobQuest ⚔️
+# JobQuest
 
-A job-hunting companion that lives in your system tray. It reads your resume, builds an RPG-style
-character sheet of your skills, then keeps scouting job boards in the background. Every posting is
-checked for **fit** and **legitimacy**, and you only hear about the ones that pass both.
+A job-hunting companion. It reads your resume, builds an RPG-style character sheet of your skills,
+then keeps scouting job boards in the background. Every posting is checked for **fit** and
+**legitimacy**, and you only hear about the ones that pass both. Run it on your own Windows PC (it
+lives in the system tray), or share one copy with family and friends, who use it from any browser.
+See **[HOSTING.md](HOSTING.md)**.
 
 Built for people who are burned out on job searching: small daily quests sized to your energy, XP
 for each step, streaks that forgive a missed day, and a "rest day" button that counts as progress.
 
 **Highlights**
 
-- 🌿 **Calm by default**: a quiet, simple look (light or dark like your computer), one clear next step
-  on Home, and details only when you ask for them. Playful looks are one click away.
+- 🏕️ **Share it with family and friends**: one always-on computer runs JobQuest for everyone; each
+  person signs in from any browser and their data stays theirs. Invite links, password resets, and a
+  fair share of the AI for each person. About $0 a month (see [HOSTING.md](HOSTING.md)).
+- 🌲 **The Field Kit look**: parchment and pine green, buttons you can press, one clear next step on
+  Home, and details only when you ask for them. Day, Night or Auto; other looks are one click away.
+- 🎯 **Screening that respects your time**: one card per job across boards, jobs you can't take set
+  aside with the reason (where you live, clearance, a big level jump), years and tools weighed, fresh
+  postings first, and learning from what you keep and pass on.
 - ⚡ **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
   gentle mode on battery, and a pause while you game. A live meter shows what it's doing.
 - 🗓️ **Applications that remember for you**: follow-up reminders after you apply, interview dates with
@@ -483,7 +491,9 @@ Code: `jobquest/services/updates.py`.
 
 ## Privacy and security
 
-- Everything is stored locally in `%LOCALAPPDATA%\JobQuest` (SQLite database and log).
+- Everything is stored locally in `%LOCALAPPDATA%\JobQuest` (SQLite database and log). On a shared
+  JobQuest, each person's data is a separate database under `people\<id>\`, and accounts live in
+  `host.db` (passwords as salted scrypt hashes; sign-in cookies are HttpOnly and SameSite).
 - API keys go in **Windows Credential Manager** (via `keyring`), never in the database.
 - The Tavern is opt-in: nothing goes to a realm until you sign in to one, and then only game stats
   and milestones (see *The Tavern*). Signing out stops all syncing.
@@ -497,7 +507,8 @@ Code: `jobquest/services/updates.py`.
 - The journal is never sent to any AI. A pasted employer email goes only to the AI you set up (or is
   read with simple rules), and only a one-line summary of it is kept.
 - The server listens on `127.0.0.1` only and rejects requests from other websites (host and origin
-  checks), so pages open in your browser can't talk to it.
+  checks), so pages open in your browser can't talk to it. When shared, only the tunnel reaches it,
+  everyone must sign in, and links people paste are never fetched from the host's home network.
 
 ## Troubleshooting
 
@@ -555,19 +566,20 @@ tests/             pytest
 realm/             the Realm social server (FastAPI): accounts, friends, parties, guilds, feed, chat
 ```
 
-### Toward a website
+### Sharing (host mode)
 
-The UI is a plain single-page app that talks to `/api/*` (the local JobQuest backend) and
-`/api/realm/v1/*` (passed through to a Realm). A hosted JobQuest would serve the same UI from a
-server that hosts both: the realm already handles multi-user accounts, and the job pipeline would run
-per account server-side. Pages are responsive, and the app ships a web manifest so phones can add it
-to the home screen.
+Settings → Share writes `host.json` in the data folder; the next start serves everyone who signs in
+(`jobquest/hosting.py`, `gate.py`, `tenancy.py`). Each person's data is its own SQLite database, picked
+per request (and per background job) by `db.tenant()`; per-person services (the scanner, the realm
+sync) are `PerTenant` instances. Computer-wide settings (`settings.HOST_KEYS`) come from the owner.
 
-Environment overrides: `JOBQUEST_PORT` (default 8765) and `JOBQUEST_DATA_DIR`.
+Environment overrides: `JOBQUEST_PORT` (default 8765), `JOBQUEST_DATA_DIR`, `JOBQUEST_HOST_MODE=1`,
+`JOBQUEST_PUBLIC_URLS`, `JOBQUEST_BIND` (containers only) and `JOBQUEST_OLLAMA_URL`.
 
 ## Roadmap
 
 - Embedding-based dedupe across staffing firms
 - Weekly recap
 - Realm: guild events, direct messages, a web admin screen
-- A hosted website version (see *Toward a website*)
+- Web push notifications for people using a shared JobQuest
+- Query expansion with related job titles (O*NET), and a search bandit for the busiest boards
