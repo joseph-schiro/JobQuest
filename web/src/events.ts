@@ -20,6 +20,13 @@ function connect() {
   }
 }
 
+/** Start over with a fresh connection: after signing in or out, the stream must be the new person's. */
+export function reconnectEvents() {
+  source?.close()
+  source = null
+  if (listeners.size) connect()
+}
+
 export function useServerEvents(handler: Listener) {
   const ref = useRef(handler)
   ref.current = handler

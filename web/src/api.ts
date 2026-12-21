@@ -216,6 +216,7 @@ export type Status = {
   avatar: string
   intro_done: boolean
   theme: string
+  notifications?: boolean
   scanner: ScannerStatus
   scrapers_ok?: boolean
 }

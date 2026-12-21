@@ -13,6 +13,7 @@ import { useServerEvents } from './events'
 import { GameFX } from './game/fx'
 import { applyTheme } from './game/themes'
 import { DESKTOP, isGuest, setMe, useMe } from './host'
+import { popUp } from './notify'
 import { Character } from './pages/Character'
 import { Hub } from './pages/Hub'
 import { Hunt } from './pages/Hunt'
@@ -122,6 +123,10 @@ function Shell({ me }: { me: Me }) {
   }, [page])
 
   useServerEvents((e) => {
+    if (me.host_mode && status?.notifications !== false) {
+      if (e.type === 'job_found') popUp('A new job for you', String(e.data.line ?? ''))
+      if (e.type === 'notify') popUp(String(e.data.title ?? 'JobQuest'), String(e.data.message ?? ''))
+    }
     if (e.type === 'scanner' || e.type === 'scan_done' || e.type === 'settings') refreshStatus()
     if (e.type === 'job_found' || e.type === 'scan_done') refreshFeed()
     if (e.type === 'scout') {

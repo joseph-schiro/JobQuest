@@ -14,6 +14,7 @@ import { isMuted, setMuted } from '../game/sfx'
 import { getChatter, setChatter, WIZARD_NAME, type Chatter } from '../game/wizard'
 import { AccountSettings, FamilyPanel, ShareSettings } from '../components/Sharing'
 import { isGuest, useMe } from '../host'
+import { askToNotify } from '../notify'
 
 const SECRET_LABELS: Record<string, string> = {
   usajobs_api_key: 'USAJOBS API key',
@@ -93,7 +94,15 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
         <Slider label="Minimum fit" value={s.min_match} onChange={(v) => setLocal({ min_match: v })} onCommit={(v) => save({ min_match: v })} />
         <Slider label="Minimum trustworthiness" value={s.min_legit} onChange={(v) => setLocal({ min_legit: v })} onCommit={(v) => save({ min_legit: v })} />
         <label className="check">
-          <input type="checkbox" checked={s.notifications} onChange={(e) => save({ notifications: e.target.checked })} /> {guest ? 'Notifications' : 'Desktop notifications'} for new matches
+          <input
+            type="checkbox"
+            checked={s.notifications}
+            onChange={(e) => {
+              if (e.target.checked && me?.host_mode) askToNotify() // a shared JobQuest notifies through the browser
+              save({ notifications: e.target.checked })
+            }}
+          />{' '}
+          {me?.host_mode ? 'Notifications' : 'Desktop notifications'} for new matches and reminders
         </label>
         <label className="check">
           <input type="checkbox" checked={s.paused} onChange={(e) => save({ paused: e.target.checked })} /> Pause searching for now

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .. import autostart, config, hosting, llm, settings
 from ..events import bus, notifier
+from ..gate import COOKIE
 from ..llm.ollama import OllamaProvider
 from ..services.model_advisor import pretty_name
 from ..services import game, power, profile
@@ -93,6 +94,7 @@ def status() -> dict:
         "avatar": cfg["avatar"],
         "intro_done": cfg["intro_done"],
         "theme": cfg["theme"],
+        "notifications": cfg["notifications"],
         "scrapers_ok": cfg["scrapers_ok"],
         "scanner": scanner.status(),
     }
@@ -293,14 +295,21 @@ def rest_day() -> dict:
 @router.get("/events")
 async def events(request: Request) -> StreamingResponse:
     queue = bus.subscribe()
+    token = request.cookies.get(COOKIE)
+    who = hosting.signed_in()
+
+    def still_signed_in() -> bool:
+        """On a shared JobQuest, a stream stays open only while its sign-in does (signing out ends it)."""
+        return not config.HOST_MODE or (who is not None and hosting.member_for_token(token) == who)
 
     async def stream():  # type: ignore[no-untyped-def]
         try:
             yield "retry: 3000\n\n"
-            while not await request.is_disconnected():
+            while not await request.is_disconnected() and still_signed_in():
                 try:
                     message = await asyncio.wait_for(queue.get(), timeout=15)
-                    yield f"data: {message}\n\n"
+                    if still_signed_in():
+                        yield f"data: {message}\n\n"
                 except TimeoutError:
                     yield ": keep-alive\n\n"
         finally:
