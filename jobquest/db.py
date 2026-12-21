@@ -7,6 +7,7 @@ signed-in person, or the person a background job works for, decides which one `s
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -159,15 +160,18 @@ def _rekey_jobs(target: Engine) -> None:
     old listings recognizable. SQLite's user_version records that it's done."""
     from .services import dedupe
 
-    with target.begin() as conn:
-        if (conn.exec_driver_sql("PRAGMA user_version").scalar() or 0) >= 1:
-            return
-        rows = conn.exec_driver_sql("SELECT id, company, title, location, remote, dedupe_key FROM jobs").all()
-        updates = [(dedupe.key(company, title, location, None if remote is None else bool(remote)), job_id) for job_id, company, title, location, remote, old in rows
-                   if not (old or "").startswith("manual|")]  # fmt: skip
-        if updates:
-            conn.exec_driver_sql("UPDATE jobs SET dedupe_key = ? WHERE id = ?", updates)
-        conn.exec_driver_sql("PRAGMA user_version = 1")
+    try:
+        with target.begin() as conn:
+            if (conn.exec_driver_sql("PRAGMA user_version").scalar() or 0) >= 1:
+                return
+            rows = conn.exec_driver_sql("SELECT id, company, title, location, remote, dedupe_key FROM jobs").all()
+            updates = [(dedupe.key(company, title, location, None if remote is None else bool(remote)), job_id) for job_id, company, title, location, remote, old in rows
+                       if not (old or "").startswith("manual|")]  # fmt: skip
+            if updates:
+                conn.exec_driver_sql("UPDATE jobs SET dedupe_key = ? WHERE id = ?", updates)
+            conn.exec_driver_sql("PRAGMA user_version = 1")
+    except Exception:  # never stop JobQuest from starting over this; it tries again next time
+        logging.getLogger(__name__).exception("Couldn't update stored jobs to the new duplicate keys")
 
 
 def init_db() -> None:
