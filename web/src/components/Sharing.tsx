@@ -258,7 +258,7 @@ export function FamilyPanel({ me }: { me: Me }) {
                 <button
                   className="btn sm ghost danger"
                   onClick={() => {
-                    if (window.confirm(`Remove ${p.display_name}? Their account and everything they kept in JobQuest (resume, jobs, notes) is deleted for good.`)) act(api.removePerson(p.id))
+                    if (window.confirm(`Remove ${p.display_name}? Their account and everything they kept in JobQuest (resume, jobs, notes) is deleted for good. The daily backups keep a copy for up to a week, then that's gone too.`)) act(api.removePerson(p.id))
                   }}
                 >
                   Remove

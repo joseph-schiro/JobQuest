@@ -137,7 +137,8 @@ updates JobQuest uses, and the address changes every time.
 
 - **Invites, passwords:** *Settings → Family and friends.* If someone forgets their password, click
   **Reset password** next to their name and send them the link. **Pause** keeps someone out without
-  deleting anything; **Remove** deletes their account and everything they saved.
+  deleting anything; **Remove** deletes their account and everything they saved (the daily backups keep a
+  copy for up to a week, then it's gone from those too).
 - **Updates:** update the desktop's JobQuest as usual (*Settings → Updates*). Everyone gets the new
   version the next time they load the page.
 - **Backups:** JobQuest backs up everyone's data once a day by itself and keeps the last seven, as zip
