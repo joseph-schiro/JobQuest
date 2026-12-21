@@ -14,8 +14,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     FORWARDED_ALLOW_IPS=*
 WORKDIR /app
 COPY requirements.txt .
-# No tray icon and no Squire browser on a server.
-RUN grep -v -i -E "^(pystray|playwright)" requirements.txt > server-requirements.txt \
+# No tray icon, no Auto-apply browser, and no built-in voice on a server: ptts is a compiled extension that may
+# have no wheel for the server's processor (Oracle's free machines are ARM), and browsers speak for themselves.
+RUN grep -v -i -E "^(pystray|playwright|ptts)" requirements.txt > server-requirements.txt \
     && pip install --no-cache-dir -r server-requirements.txt
 COPY jobquest jobquest
 COPY realm realm
