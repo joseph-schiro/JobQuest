@@ -73,6 +73,8 @@ _BLOCK_RE = re.compile(r"</?(p|div|br|li|ul|ol|h[1-6]|tr)[^>]*>", re.IGNORECASE)
 def html_to_text(raw: str | None) -> str:
     if not raw:
         return ""
+    if "&lt;" in raw and "<" not in raw:  # HTML sent entity-escaped (Greenhouse): unescape first, or the tags survive as text
+        raw = html.unescape(raw)
     text = _BLOCK_RE.sub("\n", raw)
     text = _TAG_RE.sub("", text)
     text = html.unescape(html.unescape(text))
@@ -101,10 +103,12 @@ def parse_salary_text(text: str | None) -> tuple[float | None, float | None]:
     if not text:
         return None, None
     hourly = bool(re.search(r"/\s*h(ou)?r|hourly|per hour", text, re.IGNORECASE))
+    found = _MONEY_RE.findall(text)
+    shared_k = any(k for _, k in found)  # "$75-95k": the k belongs to both ends
     values = []
-    for number, k in _MONEY_RE.findall(text):
+    for number, k in found:
         n = float(number.replace(",", ""))
-        if k:
+        if k or (shared_k and n < 1000):
             n *= 1000
         if hourly and n < 500:
             n *= 2080
@@ -119,6 +123,8 @@ def looks_remote(*texts: str | None) -> bool | None:
     joined = " ".join(t for t in texts if t).lower()
     if not joined:
         return None
+    if re.search(r"\b(not|no|non)[ -](a )?(fully )?remote\b|\bremote (work )?(is )?not\b|\bnot (eligible|available) (for|to work) remote", joined):
+        return False  # "this position is not remote"
     if re.search(r"\b(remote|work from home|wfh|anywhere)\b", joined):
         return True
     if re.search(r"\b(on-?site|in office|in-office)\b", joined):

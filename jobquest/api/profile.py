@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from .. import llm
@@ -18,6 +18,17 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 @router.get("")
 def get_profile() -> dict:
     return profile.to_dict(profile.get_or_create())
+
+
+@router.get("/export")
+def export_everything() -> Response:
+    """Everything you keep in JobQuest, as a zip of readable files (services/export.py)."""
+    from datetime import date
+
+    from ..services import export
+
+    return Response(export.build(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="JobQuest-{date.today():%Y-%m-%d}.zip"', "Cache-Control": "no-store"})  # fmt: skip
 
 
 @router.post("/resume")

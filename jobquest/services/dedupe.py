@@ -71,6 +71,9 @@ _ABBREVIATIONS = {
 # Words that say how or where, not what: two listings differing only in these are the same job.
 _NOISE_WORDS = {"remote", "hybrid", "onsite", "wfh", "fulltime", "parttime", "contract", "temporary", "temp", "permanent",
                 "w2", "1099", "c2c", "urgent", "urgently", "usa", "us"}  # fmt: skip
+# Words that can also be part of a job's name ("Contract Manager", "US Tax Manager", "Temporary Housing Coordinator"):
+# dropped from a title's tail ("- Contract"), never from the name itself.
+_NAME_WORDS = {"contract", "temporary", "temp", "us", "usa", "permanent"}
 _NOISE_PHRASES = re.compile(
     r"\b(work from home|full[ -]time|part[ -]time|on[ -]site|in[ -]office|apply now|hiring now|now hiring|immediate start|"
     r"start immediately|immediately|sign[ -]on bonus|relocation (assistance|available|provided)|m/f/d|f/m/d|m/w/d|f/m/x|w/m/d)\b"
@@ -111,7 +114,7 @@ def title_key(title: str | None, company: str | None = None) -> str:
         if re.fullmatch(r"\d{4,}|[a-z]{0,3}\d{3,}[a-z0-9]*", word):  # leftover requisition codes
             continue
         word = _ABBREVIATIONS.get(word, word)
-        if word in _NOISE_WORDS:
+        if word in _NOISE_WORDS and word not in _NAME_WORDS:
             continue
         words.extend(word.split())
     company_words = company_key(company).split()

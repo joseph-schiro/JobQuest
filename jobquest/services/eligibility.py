@@ -33,7 +33,7 @@ _TZ_NAMES = {-5: "Eastern", -6: "Central", -7: "Mountain", -8: "Pacific"}
 _TZ_WORDS = {"eastern": -5, "est": -5, "edt": -5, "et": -5, "central": -6, "cst": -6, "cdt": -6, "ct": -6,
              "mountain": -7, "mst": -7, "mdt": -7, "mt": -7, "pacific": -8, "pst": -8, "pdt": -8, "pt": -8}  # fmt: skip
 _COUNTRIES = {
-    "united states": ("united states", "u.s.", "usa", "america"), "canada": ("canada",), "united kingdom": ("united kingdom", "uk", "u.k.", "great britain", "england"),
+    "united states": ("united states", "u.s.", "usa", "u.s.a.", "united states of america"), "canada": ("canada",), "united kingdom": ("united kingdom", "uk", "u.k.", "great britain", "england"),
     "mexico": ("mexico",), "india": ("india",), "philippines": ("philippines",), "germany": ("germany",), "ireland": ("ireland",),
     "australia": ("australia",), "brazil": ("brazil",), "spain": ("spain",), "france": ("france",), "netherlands": ("netherlands",),
     "poland": ("poland",), "portugal": ("portugal",), "argentina": ("argentina",), "colombia": ("colombia",),
@@ -65,11 +65,23 @@ class Person:
         citizenship = str(applicant.get("citizenship") or "").strip().lower()
         return cls(
             state=state,
-            country=(country or "united states").lower(),
+            country=normalize_country(country),
             clearance=clearance_level(applicant.get("clearance") or clearance),
             needs_sponsorship=yes_no(applicant.get("needs_sponsorship")),
-            us_citizen=None if not citizenship else citizenship in ("united states", "us", "u.s.", "usa", "american", "u.s. citizen", "us citizen"),
+            us_citizen=_citizen(citizenship),
         )
+
+
+def _citizen(text: str) -> bool | None:
+    """From what someone typed: True for a clear U.S. citizen, False for a clear 'no' or another country, None otherwise."""
+    if not text:
+        return None
+    if re.search(r"\b(not|no|non)\b", text):
+        return False if re.search(r"\b(u\.?s\.?|united states|american|citizen)", text) else None
+    if re.search(r"\b(u\.?s\.?a?\.?|united states( of america)?|america|american)\b", text) or text in ("yes", "y", "citizen", "us citizen"):
+        return True
+    country = normalize_country(text)
+    return False if country in _COUNTRIES and country != "united states" else None
 
 
 @dataclass
@@ -80,8 +92,14 @@ class Eligibility:
 
 
 def state_in(text: str | None, *, loose: bool = False) -> str | None:
-    """The first US state named in a place ('Columbus, Ohio' -> 'OH'; 'Austin, TX' -> 'TX'). `loose`: a place someone
-    typed themselves, where 'columbus, oh' means Ohio too."""
+    """The US state a place is in ('Columbus, Ohio' -> 'OH'; 'Austin, TX' -> 'TX'). In 'City, ST' the state is the part
+    after the comma, so 'Kansas City, MO' is Missouri. `loose`: a place someone typed themselves, where 'columbus, oh'
+    means Ohio too."""
+    if text and "," in text:
+        tail = text.rsplit(",", 1)[1].strip()
+        tail_states = states_in(tail) or ([tail.upper()[:2]] if loose and tail.upper()[:2] in US_STATES and len(tail.strip(" .")) == 2 else [])
+        if tail_states:
+            return tail_states[0]
     states = states_in(text or "")
     if not states and loose and text and "," in text:
         code = text.rsplit(",", 1)[1].strip().upper()[:2]
@@ -97,6 +115,8 @@ def states_in(text: str) -> list[str]:
         for m in re.finditer(rf"\b{re.escape(name)}\b", lowered):
             if name == "washington" and re.match(r"\s*,?\s*d\.?c\b", lowered[m.end() : m.end() + 6]):
                 continue
+            if name == "virginia" and lowered[max(0, m.start() - 5) : m.start()] == "west ":
+                continue  # 'West Virginia' isn't Virginia
             found.append((m.start(), abbr))
     for m in re.finditer(r"\b([A-Z]{2})\b", text):
         if m.group(1) in US_STATES and m.group(1) not in ("US", "IT"):
@@ -108,10 +128,21 @@ def states_in(text: str) -> list[str]:
     return seen
 
 
+def normalize_country(text: str | None) -> str:
+    """'USA', 'US', 'U.S.', 'America', 'United States of America' -> 'united states' (what people type varies)."""
+    lowered = (text or "").strip().lower().strip(".")
+    if not lowered or re.fullmatch(r"u\.?\s?s\.?(\s?a\.?)?|united states( of america)?|america|the us|the united states", lowered):
+        return "united states"
+    for country, words in _COUNTRIES.items():
+        if lowered in words:
+            return country
+    return lowered
+
+
 def _countries_in(text: str) -> set[str]:
     lowered = f" {text.lower()} "
     found = {country for country, words in _COUNTRIES.items() if any(re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", lowered) for w in words)}
-    if re.search(r"(?<![A-Za-z])U\.?S\.?(?![A-Za-z])", text):
+    if re.search(r"(?<![A-Za-z])U\.?S\.?(?![A-Za-z])", text) or re.search(r"(?<!latin )(?<!south )(?<!north )(?<!central )\bamerica\b", lowered):
         found.add("united states")
     for region, members in _REGIONS.items():
         if region in lowered:

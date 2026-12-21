@@ -220,6 +220,19 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
 
       {!guest && <UpdateSettings />}
 
+      {!me?.host_mode && (
+        <section className="panel col">
+          <h3>Your data</h3>
+          <p className="muted small" style={{ margin: 0 }}>
+            Everything JobQuest keeps is in <code>%LOCALAPPDATA%\JobQuest</code> on this computer.{' '}
+            <a href="/api/profile/export" download>
+              Download a copy
+            </a>{' '}
+            as readable files: your resume details, applications with their dates and notes, cover letters, journal and people.
+          </p>
+        </section>
+      )}
+
     </div>
   )
 }

@@ -318,3 +318,46 @@ def test_the_ai_gets_the_facts_the_screening_already_checked():
     assert "5+ years (or equivalent); the candidate has about 3." in facts
     assert "Missing: Azure, Terraform." in facts and "Level, from the title: mid." in facts
     assert matching.checked_facts(Job(title="X", company="B", description="")) == "Nothing beyond the posting itself."
+
+
+def test_review_fixes_for_screening():
+    from jobquest.services import dedupe, eligibility
+    from jobquest.sources.base import html_to_text, looks_remote, parse_salary_text
+
+    # Greenhouse sends HTML entity-escaped: no tags may survive as text
+    assert html_to_text("&lt;p&gt;Hello&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;/ul&gt;") == "Hello\n\nPython"
+    # a shared "k" in a range belongs to both ends
+    assert parse_salary_text("$75-95k") == (75000.0, 95000.0)
+    assert parse_salary_text("$120,000") == (120000.0, 120000.0)
+    # "not remote" is not remote
+    assert looks_remote("This position is not remote.") is False
+    assert looks_remote("Fully remote, US only") is True
+    # however someone typed their country, the US is the US
+    for typed in ("USA", "us", "U.S.", "America", "United States of America", "", None):
+        assert eligibility.normalize_country(typed) == "united states", typed
+    # a city named after a state is in the state after the comma
+    assert eligibility.state_in("Kansas City, MO", loose=True) == "MO"
+    assert eligibility.state_in("Indiana, PA") == "PA"
+    assert eligibility.states_in("Must reside in West Virginia") == ["WV"]
+    # "Latin America" isn't the United States
+    assert "united states" not in eligibility._countries_in("Open to candidates in Latin America")
+    assert "united states" in eligibility._countries_in("Must be based in America")
+    # citizenship typed loosely stays unknown rather than counting as "not a citizen"
+    p = eligibility.Person.from_profile("Austin, TX", "USA", None, {"citizenship": "United States of America"})
+    assert p.country == "united states" and p.us_citizen is True and p.state == "TX"
+    assert eligibility.Person.from_profile("", "US", None, {"citizenship": "Yes"}).us_citizen is True
+    assert eligibility.Person.from_profile("", "US", None, {"citizenship": "dual"}).us_citizen is None
+    assert eligibility.Person.from_profile("", "US", None, {"citizenship": "Canada"}).us_citizen is False
+    # "Contract Manager" is a job, not a contract version of "Manager"
+    assert dedupe.title_key("Contract Manager", "Acme") != dedupe.title_key("Manager", "Acme")
+    assert dedupe.title_key("Software Engineer - Contract", "Acme") == dedupe.title_key("Software Engineer", "Acme")
+
+
+def test_a_us_remote_job_located_by_state_isnt_restricted_for_an_american():
+    from jobquest.models import Job
+    from jobquest.services import prefilter
+
+    ctx = prefilter.ProfileContext.from_profile({"sheet": {"skills": [], "seniority": "mid"}},
+                                               {"target_roles": ["Data Analyst"], "work_modes": ["remote"], "country": "USA"})  # fmt: skip
+    ok, note = prefilter._location_fit(Job(title="Data Analyst", company="A", location="Austin, TX", remote=True), ctx)
+    assert ok, note

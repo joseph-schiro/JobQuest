@@ -460,3 +460,24 @@ def test_sharing_switched_on_by_the_environment_doesnt_ask_for_a_restart(shared,
     monkeypatch.setenv("JOBQUEST_HOST_MODE", "1")
     state = owner_client().get("/api/host/share").json()
     assert state["running"] and state["enabled"] and state["forced"] and not state["restart_needed"]
+
+
+
+def test_everyone_can_download_their_own_data_and_only_theirs(shared):
+    import io
+    import zipfile
+
+    owner = owner_client()
+    guest = guest_client(owner, "alex_export")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_export")
+    with db.acting_for(db.tenant_by_id(alex["id"])), db.session_scope() as s:
+        s.add(Job(source="manual", external_id="exp1", title="Alex's applied job", company="Acme", url="https://acme.example/j/9",
+                  dedupe_key="acme|exp", user_status="applied", notes="talked to Pat"))  # fmt: skip
+    r = guest.get("/api/profile/export")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    assert "README.txt" in z.namelist()
+    apps = json.loads(z.read("applications.json"))
+    assert [a["title"] for a in apps] == ["Alex's applied job"] and apps[0]["notes"] == "talked to Pat"
+    owner_apps = json.loads(zipfile.ZipFile(io.BytesIO(owner.get("/api/profile/export").content)).read("applications.json"))
+    assert all(a["title"] != "Alex's applied job" for a in owner_apps)

@@ -73,7 +73,7 @@ class ProfileContext:
             keywords=list(dict.fromkeys((prefs.get("keywords") or []) + path_keywords + (research.get("keywords") or []))),
             excluded=prefs.get("excluded_keywords") or [],
             work_modes=[m.lower() for m in prefs.get("work_modes") or ["remote"]],
-            country=(prefs.get("country") or "United States").lower(),
+            country=eligibility.normalize_country(prefs.get("country")),
             locations=prefs.get("locations") or [],
             willing_to_relocate=bool(prefs.get("willing_to_relocate")),
             min_salary=prefs.get("min_salary"),
@@ -332,6 +332,8 @@ def _location_fit(job: Job, ctx: ProfileContext) -> tuple[bool, str]:
             return True, ""
         aliases = COUNTRY_ALIASES.get(ctx.country, (ctx.country,))
         if any(contains_phrase(loc, a) for a in aliases):
+            return True, ""
+        if ctx.country == "united states" and eligibility.state_in(job.location or ""):  # "Remote, Austin, TX": a US job
             return True, ""
         return False, f"Remote, but restricted to: {job.location}"
 

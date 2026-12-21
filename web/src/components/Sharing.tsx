@@ -299,6 +299,12 @@ export function AccountSettings({ me }: { me: Me }) {
       <p className="muted small" style={{ margin: 0 }}>
         Signed in as <strong>{me.name}</strong> (@{me.username}).
       </p>
+      <p className="small" style={{ margin: 0 }}>
+        <a href="/api/profile/export" download>
+          Download a copy of your data
+        </a>{' '}
+        <span className="faint">(your resume details, applications, notes, journal and people, as readable files)</span>
+      </p>
       <form className="row account-password" onSubmit={change}>
         <input type="password" placeholder="Current password" value={old} onChange={(e) => setOld(e.target.value)} autoComplete="current-password" required />
         <input type="password" placeholder="New password (8+ characters)" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
