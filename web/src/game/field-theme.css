@@ -17,7 +17,7 @@
   --gold-fill: #e8b13a; --gold-edge: #a8741a; --on-gold: #1f2a22; --gold-ink: #7a5300; --gold-tint: #f8e6b8;
   --ember: #b4432a; --ember-edge: #7a2a18; --on-ember: #ffffff; --ember-ink: #a83a1c; --ember-tint: #f6dcd0;
   --lake: #2b6a9b; --lake-tint: #dce8f2; --lake-ink: #1f4f75;
-  --honey-ink: #97590a; --honey-tint: #fae5c3;
+  --honey-ink: #8f5409; --honey-tint: #fae5c3;
   --plum: #86508a; --plum-tint: #eeddeb;
   --focus: #2b6a9b; --highlight: #f6e7a8;
   --grain-blend: multiply; --grain: 0.09;
@@ -313,7 +313,7 @@
 /* the practice call: still a call screen, but at the pine camp, in JobQuest's own type */
 :is(:root[data-theme='field'], :root[data-theme='field-night']) .call {
   --c-bg: #0c120f; --c-panel: #17221c; --c-panel-2: #23312a; --c-line: #33443b; --c-text: #eee6d3; --c-muted: #bdb5a1; --c-faint: #a39c89;
-  --c-accent: #7db9e6; --c-green: #5aa84a; --c-red: #d9583c; --c-gold: #f2c04e;
+  --c-accent: #7db9e6; --c-green: #5aa84a; --c-red: #c2452c; --c-gold: #f2c04e;
   font-family: var(--body);
 }
 :is(:root[data-theme='field'], :root[data-theme='field-night']) .call-ringing { background: radial-gradient(60% 60% at 50% 40%, #23382b, #0c120f 75%); }
