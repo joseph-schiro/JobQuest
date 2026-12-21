@@ -191,12 +191,12 @@ export function FamilyPanel({ me }: { me: Me }) {
       <h3>Family and friends</h3>
       <label className="field family-house">
         What do you call this JobQuest?
-        <span className="hint">Shown on the sign-in page, like “The Schiro house”. Optional.</span>
+        <span className="hint">Shown on the sign-in page, like “The Rivera house”. Optional.</span>
         <input
           type="text"
           value={house}
           maxLength={40}
-          placeholder="The Schiro house"
+          placeholder="The Rivera house"
           onChange={(e) => setHouse(e.target.value)}
           onBlur={async () => setMe({ ...me, house: (await api.setHouse(house)).house })}
         />
@@ -299,7 +299,7 @@ export function FamilyPanel({ me }: { me: Me }) {
 /** A friendly note to send with an invite link. */
 function inviteMessage(link: string, who: string, me: Me) {
   const name = who.trim().replace(/^(for|to)\s+/i, '').replace(/^(my|our)\s+/i, '').split(/\s+/)[0] ?? ''
-  const hi = /^\p{Lu}/u.test(name) ? `Hi ${name}!` : 'Hi!' // "Alexis R." or "for Mom", but not "my sister"
+  const hi = /^\p{Lu}/u.test(name) ? `Hi ${name}!` : 'Hi!' // "Sam R." or "for Mom", but not "my sister"
   return `${hi} I set up JobQuest${me.house ? ` (${me.house})` : ''} for job hunting: it searches the big job boards for you, sorts out the real openings, and helps with resumes, cover letters and interview practice. Nobody else on it sees your resume or your jobs.\n\nHere's your invite (it works once, for the next week): ${link}\n\n${me.name ?? ''}`.trim()
 }
 

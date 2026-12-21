@@ -67,7 +67,7 @@ def me() -> dict:
     return {
         "host_mode": True,
         "signed_in": who is not None,
-        "house": hosting.meta("house_name") or "",  # what the owner calls this JobQuest, e.g. "The Schiro house"
+        "house": hosting.meta("house_name") or "",  # what the owner calls this JobQuest, e.g. "The Rivera house"
         "needs_setup": not hosting.has_owner(),
         "role": who.role if who else None,
         "name": who.display_name if who else None,
@@ -152,7 +152,7 @@ async def join(body: NewAccount, request: Request, response: Response) -> dict:
             pass  # the Tavern can be joined later; it must never stop someone signing up
     background.start(who.tenant_id)  # their own job search, from now on
     house = hosting.meta("house_name") or "your JobQuest"
-    house = "the " + house[4:] if house.lower().startswith("the ") else house  # "joined the Schiro house"
+    house = "the " + house[4:] if house.lower().startswith("the ") else house  # "joined the Rivera house"
     with db.acting_for(db.OWNER):  # the owner's open tabs hear that the invite worked
         bus.publish("notify", {"title": f"{who.display_name} joined {house}", "message": f"Your invite worked: @{who.username} can use JobQuest now."})
     result = await asyncio.to_thread(hosting.sign_in, body.username, body.password, request.headers.get("user-agent", ""))

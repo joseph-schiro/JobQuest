@@ -19,7 +19,7 @@
 - **Daily backups**: a shared JobQuest copies everyone's data once a day and keeps the last week, safely
   even while people are using it (the downloaded voices stay out: they come back on their own). The Family panel shows when the newest one was made, and HOSTING.md
   covers copying them to another drive and restoring one.
-- **Make it yours**: give your shared JobQuest a name ("Joseph saved you a seat at the Schiro house"), and
+- **Make it yours**: give your shared JobQuest a name ("Sam saved you a seat at the Rivera house"), and
   each invite link comes with a friendly message to copy and send. When several people ask the AI for things
   at once, the side panel says it's busy and how many are in line, so a slow answer has a reason.
 - People using a shared JobQuest from a browser get **browser notifications** for new finds and

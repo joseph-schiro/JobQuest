@@ -132,7 +132,7 @@ updates JobQuest uses, and the address changes every time.
 3. **Settings → Family and friends → Invite someone.** Each link works once, for one person, and
    expires in a week. **Copy a message with it** gives you a short note explaining JobQuest, with the link,
    ready to text or email. While you're there, give it a name for the sign-in page if you like
-   ("The Schiro house").
+   ("The Rivera house").
 
 ## Running it
 
