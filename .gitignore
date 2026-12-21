@@ -16,3 +16,4 @@ screenshots/
 
 # Server secrets for docker-compose
 .env
+.claude/
