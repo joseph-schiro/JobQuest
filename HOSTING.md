@@ -46,7 +46,8 @@ What about the other options?
 ### 1. Get the desktop ready
 
 1. Run Windows Update, and install the latest NVIDIA driver.
-2. **Settings → System → Power:** set *Sleep* to **Never**. (The screen can still turn off.)
+2. **Settings → System → Power & battery → Screen and sleep:** set the computer to **never** sleep. (The screen can
+   still turn off.)
 3. Optional but worth it: in the BIOS, set *Restore on AC power loss* to **Power On**, so it comes back
    after a power cut. Plug it into a surge protector, and use a network cable if you can.
 
@@ -80,7 +81,7 @@ Other people's existing desktop data can't be moved into their shared account ye
    This account runs the place: it chooses the AI and invites everyone else.
 3. Leave the web address empty for now, and click **Turn on sharing**.
 4. Click **Restart now** (or quit JobQuest from the tray and open it again). It now asks everyone to sign
-   in, including you.
+   in, including you; on the desktop itself, that's at <http://127.0.0.1:8765>.
 
 ### 4. Give it a web address
 
@@ -125,8 +126,8 @@ updates JobQuest uses, and the address changes every time.
 
 1. Open the new address from your phone, **with Wi-Fi turned off** (so you know it works from outside),
    and sign in with the account from step 3.
-2. In **Settings → Share**, paste the address and click **Save address**, then restart JobQuest once more.
-   (This makes invite links use the right address.)
+2. In **Settings → Share**, paste the address, click **Save address**, then **Restart now**. (This makes invite
+   links use the right address.)
 3. **Settings → Family and friends → Invite someone.** Each link works once, for one person, and
    expires in a week. Send it however you like.
 
