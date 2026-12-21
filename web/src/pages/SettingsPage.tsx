@@ -79,14 +79,6 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
         </section>
       )}
 
-      <DisplaySettings theme={s.theme} onChanged={onChanged} />
-
-      {!guest && <VoiceSettings />}
-
-      {!guest && <UpdateSettings />}
-
-      {me && !guest && <ShareSettings me={me} />}
-      {me?.host_mode && !guest && <FamilyPanel />}
 
       <section className="panel col">
         <h3>Job search</h3>
@@ -218,6 +210,16 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
       </section>
         </div>
       </details>
+
+      {me && !guest && <ShareSettings me={me} />}
+      {me?.host_mode && !guest && <FamilyPanel />}
+
+      <DisplaySettings theme={s.theme} onChanged={onChanged} />
+
+      {!guest && <VoiceSettings />}
+
+      {!guest && <UpdateSettings />}
+
     </div>
   )
 }

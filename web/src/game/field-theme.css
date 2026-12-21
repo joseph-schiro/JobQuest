@@ -165,6 +165,8 @@
   }
   & input::placeholder, & textarea::placeholder { color: var(--ink-3); opacity: 0.85; }
   & input:focus, & select:focus, & textarea:focus { outline: 3px solid var(--ring); outline-offset: 0; border-color: var(--focus); }
+  & input[type='range'], & input[type='checkbox'], & input[type='radio'] { accent-color: var(--moss); }
+  & .gold.slider-value, & label.field strong.gold { color: var(--moss-ink); }
   & label.field { font-family: var(--display); font-weight: 600; font-size: 0.95rem; color: var(--ink); }
   & label.field .hint { font-family: var(--body); color: var(--ink-2); font-size: 0.86rem; }
 
