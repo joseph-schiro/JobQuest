@@ -6,6 +6,8 @@ then keeps scouting job boards in the background. Every posting is checked for *
 lives in the system tray), or share one copy with family and friends, who use it from any browser.
 See **[HOSTING.md](HOSTING.md)**.
 
+![JobQuest's Home page: today's next step with Bramble the scout, what's coming up, and the week so far](docs/img/home.webp)
+
 Built for people who are burned out on job searching: small daily quests sized to your energy, XP
 for each step, streaks that forgive a missed day, and a "rest day" button that counts as progress.
 
