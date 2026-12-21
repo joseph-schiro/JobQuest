@@ -96,7 +96,7 @@ def test_each_person_keeps_their_own_data(shared):
     assert (config.DATA_DIR / "people" / str(alex["id"]) / "jobquest.db").is_file()
 
 
-def test_guests_get_the_owners_ai_and_leave_its_controls_alone(shared):
+def test_guests_get_the_owners_ai_and_leave_its_controls_alone(shared, monkeypatch):
     owner = owner_client()
     guest = guest_client(owner, "alex_controls")
     assert owner.put("/api/settings", json={"ollama_model": "gemma4:12b"}).status_code == 200
@@ -112,6 +112,8 @@ def test_guests_get_the_owners_ai_and_leave_its_controls_alone(shared):
         assert guest.get(path).status_code == 403, path
     assert guest.put("/api/power", json={"mode": "full"}).status_code == 403
     assert guest.get("/api/power").status_code == 200  # may see whether the host computer is busy
+    monkeypatch.setattr("jobquest.services.power.fullscreen_app", lambda: "SecretGame.exe")
+    assert guest.get("/api/power").json()["app"] == ""  # but not what the owner is playing
 
 
 def test_a_guests_keys_stay_in_their_own_folder(shared):

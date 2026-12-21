@@ -50,7 +50,10 @@ async def _ollama_memory() -> dict | None:
 
 @router.get("/power")
 async def get_power() -> dict:
-    return power.snapshot() | {"doing": scanner.current, "memory": await _ollama_memory(), "local": settings.get("llm_provider") == "ollama"}
+    snap = power.snapshot() | {"doing": scanner.current, "memory": await _ollama_memory(), "local": settings.get("llm_provider") == "ollama"}
+    if hosting.is_guest():  # whether the host computer is busy, yes; what its owner is playing, or their battery, no
+        snap |= {"app": "", "battery": None}
+    return snap
 
 
 class PowerBody(BaseModel):
