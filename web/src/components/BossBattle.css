@@ -5,11 +5,11 @@
 .boss-emoji.idle { border-color: var(--border); }
 .boss-emoji.hit { animation: boss-hit 0.45s ease; }
 @keyframes boss-hit { 0%, 100% { transform: none; filter: none; } 20% { transform: translateX(-8px) rotate(-6deg); filter: brightness(2) saturate(0); } 50% { transform: translateX(8px) rotate(5deg); } 75% { transform: translateX(-4px); } }
-.boss-name { font-family: var(--display); font-weight: 800; font-size: 1.25rem; color: #fca5a5; }
+.boss-name { font-family: var(--display); font-weight: 800; font-size: 1.25rem; color: var(--bad); }
 .boss.defeated .boss-name { color: var(--gold); text-decoration: line-through; text-decoration-color: rgba(245, 192, 74, 0.6); }
 .boss-taunt { font-style: italic; color: var(--muted); font-size: 0.9rem; margin: 2px 0 8px; }
 .hp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.hp-label { font: 800 0.75rem var(--display); color: #fca5a5; letter-spacing: 0.08em; }
+.hp-label { font: 800 0.75rem var(--display); color: var(--bad); letter-spacing: 0.08em; }
 .hp-bar { flex: 1; height: 14px; border-radius: 999px; background: var(--well); border: 1px solid rgba(248, 113, 113, 0.4); overflow: hidden; }
 .hp-bar > div { height: 100%; background: linear-gradient(90deg, #b91c1c, #f87171); transition: width 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .hp-num { font-weight: 800; font-size: 0.85rem; font-variant-numeric: tabular-nums; min-width: 70px; text-align: right; }

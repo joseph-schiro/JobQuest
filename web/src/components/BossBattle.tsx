@@ -96,7 +96,7 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
         <div ref={bossRef} className={`boss-emoji portrait ${hit ? 'hit' : ''}`}>
           <DragonScene mood={prep.defeated ? 'happy' : hit ? 'asking' : 'idle'} name={prep.boss.name} portrait />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
           <div className="boss-name">{prep.boss.name}</div>
           {prep.boss.taunt && !prep.defeated && <div className="boss-taunt">“{prep.boss.taunt}”</div>}
           {prep.defeated && <div className="boss-taunt gold">Defeated! You've rehearsed every question. Walk in confident.</div>}
