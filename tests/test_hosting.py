@@ -291,3 +291,22 @@ def test_a_guest_cant_hog_the_shared_ai(shared, monkeypatch):
     guest = guest_client(owner, "alex_ai")
     codes = [guest.post("/api/jobs/999999/letters", json={}).status_code for _ in range(4)]
     assert codes[:3] != [429, 429, 429] and codes[3] == 429
+
+
+
+def test_one_invite_lets_in_one_person_even_at_the_same_moment(shared):
+    from concurrent.futures import ThreadPoolExecutor
+
+    owner = owner_client()
+    code = owner.post("/api/host/invites", json={"note": "twins"}).json()["link"].rsplit("/", 1)[1]
+
+    def try_join(name: str) -> str:
+        try:
+            hosting.join(code, name, "twin password 1", name)
+            return "in"
+        except hosting.AccountError:
+            return "no"
+
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(try_join, ["twin_a", "twin_b", "twin_c", "twin_d"]))
+    assert results.count("in") == 1

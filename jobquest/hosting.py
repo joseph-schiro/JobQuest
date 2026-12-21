@@ -28,7 +28,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, func, select
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from . import config, db
@@ -344,7 +345,10 @@ def create_owner(username: str, password: str, display_name: str, code: str | No
         meta = s.get(HostMeta, "setup_code")
         if meta is not None:
             s.delete(meta)
-        s.flush()
+        try:
+            s.flush()
+        except IntegrityError as exc:
+            raise AccountError("That username is taken.") from exc
         return _member(row)
 
 
@@ -397,6 +401,13 @@ def create_invite(created_by: int, note: str = "", days: int = INVITE_DAYS, *, k
     return code
 
 
+def _claim(s: Session, invite: Invite) -> None:
+    """Mark an invite used, atomically: if two people open the same link at once, only one gets in."""
+    done = s.execute(update(Invite).where(Invite.id == invite.id, Invite.used_at.is_(None)).values(used_at=utcnow()))
+    if done.rowcount != 1:
+        raise AccountError("This link was just used. Ask for a new one.")
+
+
 def _open_invite(s: Session, code: str) -> Invite | None:
     if not code or len(code) > 100:
         return None
@@ -424,17 +435,20 @@ def invite_info(code: str) -> dict | None:
 def join(code: str, username: str, password: str, display_name: str) -> Member:
     username, name = _check_new(username, password, display_name)
     hashed = hash_password(password)
-    with _db() as s:
-        invite = _open_invite(s, code)
-        if invite is None or invite.kind != "join":
-            raise AccountError("This invite link has expired or was already used. Ask for a new one.")
-        if s.scalar(select(Account.id).where(Account.username == username)):
-            raise AccountError("That username is taken.")
-        row = Account(username=username, display_name=name, password_hash=hashed, role="member")
-        s.add(row)
-        invite.used_at = utcnow()
-        s.flush()
-        made = _member(row)
+    try:
+        with _db() as s:
+            invite = _open_invite(s, code)
+            if invite is None or invite.kind != "join":
+                raise AccountError("This invite link has expired or was already used. Ask for a new one.")
+            if s.scalar(select(Account.id).where(Account.username == username)):
+                raise AccountError("That username is taken.")
+            _claim(s, invite)
+            row = Account(username=username, display_name=name, password_hash=hashed, role="member")
+            s.add(row)
+            s.flush()
+            made = _member(row)
+    except IntegrityError as exc:  # someone took the name in the same moment
+        raise AccountError("That username is taken.") from exc
     db.tenant_by_id(made.tenant_id)  # their own database, ready before they first sign in
     return made
 
@@ -450,9 +464,9 @@ def reset_password(code: str, password: str) -> Member:
         row = s.get(Account, invite.account_id)
         if row is None:
             raise AccountError("That account no longer exists.")
+        _claim(s, invite)
         row.password_hash = hashed
         row.disabled = False
-        invite.used_at = utcnow()
         s.query(LoginSession).filter(LoginSession.account_id == row.id).delete()  # signed out everywhere
         made = _member(row)
     _forget_cached(made.id)
