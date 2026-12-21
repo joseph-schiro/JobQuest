@@ -240,3 +240,32 @@ def test_switching_sharing_on_from_the_desktop_app(monkeypatch, tmp_path):
     state = c.put("/api/host/share", json=body).json()
     assert state["enabled"] and state["restart_needed"] and state["public_urls"] == ["https://jobquest.example.ts.net"]
     assert json.loads((tmp_path / "host.json").read_text())["enabled"] is True
+
+
+def test_guests_cant_point_jobquest_at_the_home_network(shared, monkeypatch):
+    from jobquest import netguard
+    from jobquest.services import manual
+
+    for host in ("127.0.0.1", "localhost", "10.0.0.8", "192.168.1.1", "172.20.0.2", "100.101.102.103", "169.254.169.254", "[::1]"):
+        assert not netguard.public_host(host), host
+    assert netguard.public_host("8.8.8.8")
+
+    owner = owner_client()
+    guest_client(owner, "alex_net")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_net")
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        assert netguard.guarded()
+        with pytest.raises(manual.FetchRefused, match="private network"):
+            asyncio.run(manual.fetch_posting("http://127.0.0.1:11434/api/tags"))
+    assert not netguard.guarded()  # the owner's own requests are left alone, as on the desktop app
+
+
+def test_resume_files_are_kept_per_person(shared):
+    from jobquest.services import forge
+
+    owner = owner_client()
+    guest_client(owner, "alex_files")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_files")
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        assert forge.resume_dir() == config.DATA_DIR / "people" / str(alex["id"]) / "resume"
+    assert forge.resume_dir() == config.DATA_DIR / "resume"

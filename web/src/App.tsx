@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type GameSummary, type JobCard, type Profile, type Status } from './api'
+import { api, type GameSummary, type JobCard, type Me, type Profile, type Status } from './api'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon, type IconName } from './components/Icon'
 import { JobDetail } from './components/JobDetail'
@@ -12,6 +12,7 @@ import { WelcomeTour } from './components/WelcomeTour'
 import { useServerEvents } from './events'
 import { GameFX } from './game/fx'
 import { applyTheme } from './game/themes'
+import { DESKTOP, isGuest, setMe, useMe } from './host'
 import { Character } from './pages/Character'
 import { Hub } from './pages/Hub'
 import { Hunt } from './pages/Hunt'
@@ -20,6 +21,7 @@ import { Loot } from './pages/Loot'
 import { Onboarding } from './pages/Onboarding'
 import { QuestLog } from './pages/QuestLog'
 import { SettingsPage } from './pages/SettingsPage'
+import { SignIn } from './pages/SignIn'
 import { Squire } from './pages/Squire'
 import { Tavern } from './pages/Tavern'
 
@@ -47,14 +49,38 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <Shell />
+        <Gate />
         <GameFX />
       </ToastProvider>
     </ErrorBoundary>
   )
 }
 
-function Shell() {
+const onThisComputer = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+
+/** A shared JobQuest asks who you are first; the desktop app goes straight in. */
+function Gate() {
+  const me = useMe()
+  useEffect(() => {
+    const check = () =>
+      api
+        .me()
+        .then(setMe)
+        .catch(() => setMe(DESKTOP)) // can't tell: the app shell shows its own "can't reach JobQuest"
+    check()
+    window.addEventListener('jq:signin', check)
+    return () => window.removeEventListener('jq:signin', check)
+  }, [])
+  if (!me) return <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><span className="spinner" /></div>
+  const onInviteLink = /^\/(join|reset)\//.test(window.location.pathname)
+  if (me.host_mode && (!me.signed_in || onInviteLink)) {
+    if (me.signed_in && onInviteLink) window.history.replaceState(null, '', '/') // already in: the link isn't needed
+    else return <SignIn me={me} />
+  }
+  return <Shell me={me} key={me.username ?? 'me'} />
+}
+
+function Shell({ me }: { me: Me }) {
   const [status, setStatus] = useState<Status | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [game, setGame] = useState<GameSummary | null>(null)
@@ -131,15 +157,20 @@ function Shell() {
         <div className="onboard-card">
           <h2>Can't reach JobQuest</h2>
           <div className="error-box">{error}</div>
-          <p className="muted" style={{ marginTop: 12 }}>Make sure JobQuest is running (look for the shield in your system tray).</p>
+          <p className="muted" style={{ marginTop: 12 }}>
+            {onThisComputer ? 'Make sure JobQuest is running (look for the shield in your system tray).' : 'The computer JobQuest runs on may be off or restarting. Try again in a few minutes.'}
+          </p>
         </div>
       </div>
     )
   }
   if (!status || !profile) return <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><span className="spinner" /></div>
 
-  // First launch: a short tour (tray, bookmark, shortcut) on top of whatever comes next.
-  const tour = !status.tour_done && <WelcomeTour onboarded={status.onboarded} onClose={refreshStatus} />
+  // First launch: a short tour (tray, bookmark, shortcut) on top of whatever comes next. It's about this computer's tray,
+  // so not for someone using a shared JobQuest from elsewhere.
+  const guest = isGuest(me)
+  const tour = !status.tour_done && !guest && <WelcomeTour onboarded={status.onboarded} onClose={refreshStatus} />
+  const pages = PAGES.filter((p) => !(guest && p.key === 'squire')) // the Squire drives a browser on the host computer
 
   if (!status.onboarded) {
     return (
@@ -165,7 +196,7 @@ function Shell() {
   const badge = (key: Page) => (key === 'hunt' && waiting > 0 ? waiting : 0)
   const sheet = profile.analysis?.sheet
   const firstName = sheet?.name && sheet.name !== 'Adventurer' ? sheet.name.split(' ')[0] : undefined
-  const me = <MeChip game={game} name={firstName} avatar={status.avatar} characterClass={sheet?.character_class} onClick={() => go('character')} />
+  const meChip = <MeChip game={game} name={firstName ?? me.name ?? undefined} avatar={status.avatar} characterClass={sheet?.character_class} onClick={() => go('character')} />
   const navButton = (p: (typeof PAGES)[number]) => (
     <button key={p.key} className={`nav-btn ${page === p.key ? 'active' : ''}`} aria-current={page === p.key ? 'page' : undefined} onClick={() => go(p.key)}>
       <Icon name={p.icon} />
@@ -180,18 +211,21 @@ function Shell() {
         <div className="brand">
           <img src="/favicon.svg" alt="" /> JobQuest
         </div>
-        {PAGES.filter((p) => !p.more).map(navButton)}
+        {pages.filter((p) => !p.more).map(navButton)}
         <div className="nav-group">More</div>
-        {PAGES.filter((p) => p.more).map(navButton)}
+        {pages.filter((p) => p.more).map(navButton)}
         <div className="sidebar-foot">
-          {me}
-          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} />
-          <div className="version">JobQuest {status.version}</div>
+          {meChip}
+          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} />
+          <div className="version">
+            JobQuest {status.version}
+            {me.host_mode && <SignOut />}
+          </div>
         </div>
       </nav>
       <main className="main">
         <div className={`page-wrap page-${page}`}>
-          <UpdateBanner />
+          {!guest && <UpdateBanner />}
           {/* Keyed by page: a crash on one page doesn't lock you out of the others. */}
           <ErrorBoundary key={page}>
             {page === 'hub' && <Hub status={status} game={game} feed={feed} onOpenJob={setOpenJob} onGo={go} refreshGame={refreshGame} setGame={setGame} firstName={firstName} version={version} />}
@@ -207,7 +241,7 @@ function Shell() {
         </div>
       </main>
       <nav className="tabbar" aria-label="Main">
-        {PAGES.filter((p) => !p.more).map((p) => (
+        {pages.filter((p) => !p.more).map((p) => (
           <button key={p.key} className={page === p.key ? 'on' : ''} onClick={() => go(p.key)}>
             <span className="tab-icon">
               <Icon name={p.icon} size={22} />
@@ -216,7 +250,7 @@ function Shell() {
             <span className="tab-label">{p.label}</span>
           </button>
         ))}
-        <button className={moreOpen || PAGES.some((p) => p.more && p.key === page) ? 'on' : ''} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
+        <button className={moreOpen || pages.some((p) => p.more && p.key === page) ? 'on' : ''} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
           <span className="tab-icon">
             <Icon name="more" size={22} />
           </span>
@@ -226,16 +260,17 @@ function Shell() {
       {moreOpen && (
         <div className="more-sheet-backdrop" onClick={() => setMoreOpen(false)}>
           <div className="more-sheet" role="dialog" aria-label="More" onClick={(e) => e.stopPropagation()}>
-            {me}
+            {meChip}
             <div className="more-links">
-              {PAGES.filter((p) => p.more).map((p) => (
+              {pages.filter((p) => p.more).map((p) => (
                 <button key={p.key} className={`nav-btn ${page === p.key ? 'active' : ''}`} onClick={() => go(p.key)}>
                   <Icon name={p.icon} />
                   <span className="nav-label">{p.label}</span>
                 </button>
               ))}
             </div>
-            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} />
+            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} />
+            {me.host_mode && <SignOut />}
           </div>
         </div>
       )}
@@ -249,5 +284,19 @@ function Shell() {
       </ErrorBoundary>
       {tour}
     </div>
+  )
+}
+
+function SignOut() {
+  return (
+    <button
+      className="linkish sign-out"
+      onClick={async () => {
+        await api.logout().catch(() => undefined)
+        setMe(await api.me())
+      }}
+    >
+      Sign out
+    </button>
   )
 }

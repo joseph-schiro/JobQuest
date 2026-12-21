@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from ... import config, llm, settings
+from ... import config, db, llm, settings
 from ...db import session_scope
 from ...events import bus, notifier
 from ...llm.priority import priority
@@ -76,7 +76,7 @@ def close_stray_browsers() -> int:
 
 def resume_file() -> Path | None:
     """The resume file the user uploaded (kept since JobQuest 0.4)."""
-    folder = config.DATA_DIR / "resume"
+    folder = db.tenant().folder / "resume"
     files = sorted((p for p in folder.glob("*") if p.is_file()), key=lambda p: p.stat().st_mtime, reverse=True) if folder.exists() else []
     return files[0] if files else None
 

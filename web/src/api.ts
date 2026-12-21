@@ -739,6 +739,31 @@ export type ScoutMessage = { id: number; who: 'you' | 'scout'; text: string; job
 export type ScoutLesson = { id: number; kind: ScoutChangeKind; value: unknown; label: string; said: string | null; created_at: string; skipped: number }
 export type ScoutState = { name: string; ai: boolean; messages: ScoutMessage[]; lessons: ScoutLesson[]; skipped: number }
 
+/** Who's using JobQuest. On the desktop app that's always its own person; a shared JobQuest asks everyone to sign in. */
+export type Me = {
+  host_mode: boolean
+  signed_in: boolean
+  needs_setup: boolean
+  role: 'owner' | 'member' | null
+  name: string | null
+  username: string | null
+}
+export type HostPerson = {
+  id: number
+  username: string
+  display_name: string
+  role: 'owner' | 'member'
+  created_at: string
+  last_seen: string | null
+  disabled: boolean
+  data_mb: number | null
+}
+export type Invite = { id: number; kind: 'join' | 'reset'; note: string; created_at: string; expires_at: string }
+export type PeopleState = { people: HostPerson[]; invites: Invite[] }
+export type InviteInfo = { kind: 'join' | 'reset'; from: string | null; username: string | null; expires_at: string }
+export type ShareState = { running: boolean; enabled: boolean; public_urls: string[]; has_owner: boolean; restart_needed: boolean; port: number }
+export type NewAccount = { username: string; password: string; display_name: string; code?: string }
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, headers: {} }
   if (body instanceof FormData) init.body = body
@@ -752,6 +777,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     try {
       const data = await resp.json()
       if (data.detail) detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)
+      if (resp.status === 401 && data.signin) window.dispatchEvent(new Event('jq:signin')) // signed out (or the session ran out): back to the sign-in screen
     } catch {
       /* non-JSON error */
     }
@@ -761,6 +787,22 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
+  me: () => request<Me>('GET', '/api/auth/me'),
+  login: (username: string, password: string) => request<{ ok: boolean }>('POST', '/api/auth/login', { username, password }),
+  logout: () => request<{ ok: boolean }>('POST', '/api/auth/logout'),
+  setupOwner: (body: NewAccount) => request<{ ok: boolean }>('POST', '/api/auth/setup', body),
+  inviteInfo: (code: string) => request<InviteInfo>('GET', `/api/auth/invite/${encodeURIComponent(code)}`),
+  join: (body: NewAccount) => request<{ ok: boolean }>('POST', '/api/auth/join', body),
+  resetPassword: (code: string, password: string) => request<{ ok: boolean }>('POST', '/api/auth/reset', { code, password }),
+  changePassword: (old: string, next: string) => request<{ ok: boolean }>('POST', '/api/auth/password', { old, new: next }),
+  hostPeople: () => request<PeopleState>('GET', '/api/host/people'),
+  createInvite: (note: string, days = 7) => request<PeopleState & { link: string }>('POST', '/api/host/invites', { note, days }),
+  cancelInvite: (id: number) => request<PeopleState>('DELETE', `/api/host/invites/${id}`),
+  resetLink: (id: number) => request<{ link: string }>('POST', `/api/host/people/${id}/reset`),
+  setPersonPaused: (id: number, disabled: boolean) => request<PeopleState>('PUT', `/api/host/people/${id}`, { disabled }),
+  removePerson: (id: number) => request<PeopleState>('DELETE', `/api/host/people/${id}`),
+  share: () => request<ShareState>('GET', '/api/host/share'),
+  saveShare: (body: { enabled: boolean; public_urls: string[]; owner?: NewAccount }) => request<ShareState>('PUT', '/api/host/share', body),
   status: () => request<Status>('GET', '/api/status'),
   power: () => request<Power>('GET', '/api/power'),
   setPower: (changes: PowerChanges) => request<Power>('PUT', '/api/power', changes),

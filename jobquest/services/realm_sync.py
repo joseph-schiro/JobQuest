@@ -18,11 +18,11 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 from sqlalchemy import func, select
 
-from .. import config, settings
+from .. import config, netguard, settings
 from ..db import session_scope
-from ..tenancy import PerTenant
 from ..events import bus, notifier
 from ..models import Achievement, Job, Profile, XPEvent
+from ..tenancy import PerTenant
 from . import game
 
 log = logging.getLogger(__name__)
@@ -199,7 +199,7 @@ class RealmSync:
             payload["since"] = since
         sent_at = datetime.now(timezone.utc).isoformat()
         try:
-            async with httpx.AsyncClient(timeout=15, headers={"User-Agent": config.USER_AGENT}) as client:
+            async with httpx.AsyncClient(timeout=15, headers={"User-Agent": config.USER_AGENT}, **netguard.client_options()) as client:
                 resp = await client.post(f"{cfg['realm_url'].rstrip('/')}/realm/v1/me/sync", json=payload,
                                          headers={"Authorization": f"Bearer {token}"})  # fmt: skip
         except httpx.HTTPError as exc:

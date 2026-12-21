@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .. import config, settings
+from .. import config, netguard, settings
 from ..services.realm_sync import realm_sync
 
 router = APIRouter(prefix="/api/realm", tags=["realm"])
@@ -47,7 +47,7 @@ async def _call(method: str, url: str, token: str | None = None, **kwargs: Any) 
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
+        async with httpx.AsyncClient(timeout=15, **netguard.client_options()) as client:
             return await client.request(method, url, headers=headers, **kwargs)
     except httpx.HTTPError as exc:
         raise HTTPException(502, f"Can't reach the realm right now ({exc.__class__.__name__}).") from exc

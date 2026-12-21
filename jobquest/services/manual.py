@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import BaseModel, Field
 
-from .. import config, prompts, settings
+from .. import config, netguard, prompts, settings
 from ..llm import LLMProvider
 from ..models import Job
 from ..schemas import StrList, Text
@@ -63,8 +63,13 @@ async def fetch_posting(url: str) -> str:
         if _on(url, BIG_BOARD_PAGES):
             raise FetchRefused("Turn on the big job boards in Settings to read these links, or paste the posting text instead.")
         raise FetchRefused("That site doesn't allow apps to read its pages. Copy the posting text and paste it instead.")
-    async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": config.USER_AGENT}) as client:
-        resp = await client.get(url)
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": config.USER_AGENT}, **netguard.client_options()) as client:
+        try:
+            resp = await client.get(url)
+        except httpx.ConnectError as exc:
+            if "private network" in str(exc):
+                raise FetchRefused("That link points at a private network, which JobQuest won't open. Paste the posting text instead.") from exc
+            raise
     if resp.status_code != 200:
         raise FetchRefused(f"The page answered with {resp.status_code}. Paste the posting text instead.")
     raw = resp.text[:MAX_PAGE_BYTES]

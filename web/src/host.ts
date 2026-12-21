@@ -1,0 +1,28 @@
+// Who's using JobQuest: the desktop app's own person, or someone signed in to a shared JobQuest.
+import { useEffect, useState } from 'react'
+import type { Me } from './api'
+
+export const DESKTOP: Me = { host_mode: false, signed_in: true, needs_setup: false, role: 'owner', name: null, username: null }
+
+let current: Me | null = null
+const listeners = new Set<(me: Me) => void>()
+
+export function setMe(me: Me) {
+  current = me
+  listeners.forEach((f) => f(me))
+}
+
+export function useMe(): Me | null {
+  const [me, set] = useState<Me | null>(current)
+  useEffect(() => {
+    listeners.add(set)
+    return () => {
+      listeners.delete(set)
+    }
+  }, [])
+  return me
+}
+
+/** Signed in to someone else's shared JobQuest: the computer-wide controls belong to its owner. */
+export const isGuest = (me: Me | null) => !!me && me.host_mode && me.role === 'member'
+export const isOwner = (me: Me | null) => !me || me.role === 'owner'

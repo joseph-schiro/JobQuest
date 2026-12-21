@@ -127,7 +127,7 @@ export function PowerLive({ power }: { power: Power }) {
 
 /** The sidebar corner: who's working (Bramble searching, Mumblewick reviewing), the power meter and what's going on.
  *  Click for the controls. */
-export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused: boolean }) {
+export function AiDock({ doing, scanPaused, readOnly = false }: { doing: string | null; scanPaused: boolean; readOnly?: boolean }) {
   const { power, restLeft, change } = usePower()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -146,14 +146,15 @@ export function AiDock({ doing, scanPaused }: { doing: string | null; scanPaused
   }, [open])
   const mood = doing ? 'casting' : 'idle'
   const who = isSearching(doing) ? <ScoutSprite mood="sniffing" size={34} title={`${SCOUT_NAME} is searching`} /> : <WizardSprite mood={mood} size={34} />
-  if (!power || !power.local) {
+  if (!power || !power.local || readOnly) {
+    // readOnly: someone using a shared JobQuest; the host computer's power is its owner's to set.
     return (
       <div className="ai-dock">
         <div className="ai-dock-btn static">
           {who}
           <span className="ai-dock-text">
             <span className="ai-dock-top">Your AI</span>
-            <small>{doing ?? (scanPaused ? 'Job search paused' : 'Watching for new jobs')}</small>
+            <small>{doing ?? (scanPaused ? 'Job search paused' : readOnly && power?.paused ? 'Resting while the host computer is busy' : 'Watching for new jobs')}</small>
           </span>
         </div>
       </div>

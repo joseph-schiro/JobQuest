@@ -31,7 +31,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .. import config, prompts, settings
+from .. import config, db, prompts, settings
 from ..db import Base, session_scope
 from ..llm import LLMProvider
 from ..models import Job, Profile, utcnow
@@ -117,7 +117,7 @@ class StaleResume(ValueError):
 
 
 def resume_dir() -> Path:
-    return config.DATA_DIR / "resume"
+    return db.tenant().folder / "resume"  # each person's own, on a shared host
 
 
 def _saved_name(filename: str) -> str:

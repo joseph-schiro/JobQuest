@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .. import config, prompts
+from .. import config, netguard, prompts
 from ..llm import LLMError, LLMProvider
 from ..models import Job
 from ..schemas import LegitReview
@@ -177,6 +177,7 @@ async def collect_signals(job: Job) -> tuple[list[Signal], str]:
 
     # Company web presence and domain age
     async with httpx.AsyncClient(
+        **netguard.client_options(),
         headers={"User-Agent": config.USER_AGENT}, follow_redirects=True, timeout=15
     ) as client:
         site, snapshot = await _find_company_site(job, client)

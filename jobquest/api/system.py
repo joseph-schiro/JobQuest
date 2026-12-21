@@ -130,7 +130,7 @@ def get_settings() -> dict:
 # On a shared host, guests keep their hands off the computer-wide settings and the Squire (it drives a browser
 # on the host computer, which they can't see).
 GUEST_LOCKED = settings.HOST_KEYS | {"squire_mode", "squire_daily_cap", "squire_tailor", "squire_cover_letter", "squire_autopilot",
-                                     "squire_autopilot_min_fit", "tour_done"}  # fmt: skip
+                                     "squire_autopilot_min_fit"}  # fmt: skip
 
 
 @router.put("/settings")

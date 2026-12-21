@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .. import config, settings
+from .. import config, db, settings
 from ..db import session_scope
 from ..models import Job
 from ..services import squire
@@ -63,7 +63,7 @@ async def upload_resume_file(file: UploadFile) -> dict:
 
 
 def save_resume_file(name: str, data: bytes) -> None:
-    folder = config.DATA_DIR / "resume"
+    folder = db.tenant().folder / "resume"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*"):
         if old.is_file():
