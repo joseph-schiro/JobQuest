@@ -192,6 +192,12 @@ const PATHS = {
       <path d="M16.5 6v12.5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V17h11M6.5 4a2 2 0 0 0-2 2v11M9 9h4.5M9 12.5h4.5" />
     </>
   ),
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 13h.01M18 13h.01M9 13h6M7.5 15.5h9" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS

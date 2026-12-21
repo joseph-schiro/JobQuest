@@ -6,6 +6,7 @@ import { blip, listen, listVoices, loadVoices, micLevel, naturalReady, pickVoice
 import { DragonScene, type DragonMood } from './Dragon'
 import './InterviewCall.css'
 import { kept } from '../host'
+import { Icon } from '../components/Icon'
 
 type Who = 'dragon' | 'you'
 type Line = { who: Who; text: string; at: number; kind?: 'question' | 'reaction' | 'answer' | 'followup' | 'chat'; q?: number }
@@ -548,15 +549,21 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
           </div>
           <div className="ring-actions">
             <button className="ring-btn decline" onClick={onClose} aria-label="Decline">
-              <span>✆</span>
+              <span>
+                <Icon name="phone" size={26} />
+              </span>
               <small>Decline</small>
             </button>
             <button className="ring-btn accept" onClick={() => answer(true)} disabled={!sttSupported()} title={sttSupported() ? 'Talk out loud' : "This browser can't transcribe speech"}>
-              <span>🎙️</span>
+              <span>
+                <Icon name="mic" size={26} />
+              </span>
               <small>Answer with mic</small>
             </button>
             <button className="ring-btn type" onClick={() => answer(false)}>
-              <span>⌨️</span>
+              <span>
+                <Icon name="keyboard" size={26} />
+              </span>
               <small>Answer by typing</small>
             </button>
           </div>
