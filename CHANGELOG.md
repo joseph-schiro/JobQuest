@@ -28,7 +28,8 @@
   dodge by faking their address, sign-in cookies other sites can't use, a content security policy and no
   framing by other sites, a new password signs you out everywhere else, and links people paste are never
   fetched from the host's home network (even if a web address switches to a private one mid-request).
-  Guests can't see what the host computer's owner is doing on it.
+  The sign-in cookie is only ever sent over HTTPS on your public address, even behind a tunnel that
+  doesn't say so. Guests can't see what the host computer's owner is doing on it.
 - **A new look: the Field Kit.** JobQuest's own style instead of a generic one: parchment pages, a
   pine-green cover down the side (the tab bar on a phone), moss for actions, gold only for rewards,
   Rubik headings and the very readable Atkinson Hyperlegible for text, buttons with a hard edge that
