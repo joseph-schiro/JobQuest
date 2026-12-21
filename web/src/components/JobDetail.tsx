@@ -375,7 +375,7 @@ export function JobDetail({
                           <span className="spacer" />
                           <span className="big-score fit">{job.match_score ?? '–'}%</span>
                         </div>
-                        {m?.rule_only && <div className="info-box small">Scored by keyword rules only (no AI set up).</div>}
+                        {m?.rule_only && <div className="info-box small">Scored by JobQuest’s own rules: title, skills, keywords and the checks above. Turn on an AI in Settings for a full read.</div>}
                         {m?.toward_goal != null && (
                           <p className="jd-path small">
                             <b>Toward your path: {m.toward_goal}%</b> {m.goal_note}

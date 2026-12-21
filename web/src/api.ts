@@ -516,7 +516,7 @@ export type SourceInfo = {
   status: { at: string; fetched: number; new: number; error: string | null; blocked_until: string | null } | null
 }
 export type Settings = {
-  llm_provider: 'ollama' | 'claude'
+  llm_provider: 'ollama' | 'claude' | 'none' // none: the AI is off and JobQuest works on its own rules
   ollama_url: string
   ollama_model: string
   ollama_background_model: string

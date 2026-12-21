@@ -17,7 +17,17 @@ const FOCUS: { key: PathFocus; label: string; icon: IconName; hint: string }[] =
 const KIND_ICON: Record<string, IconName> = { learn: 'book', build: 'gear', certify: 'scroll', apply: 'send', network: 'users', resume: 'doc' }
 
 /** Choose your path: tell the wizard where you want to go; he finds the stepping stones. */
-export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath | null; currentClass: string; onChanged: (p: CareerPath | null) => void }) {
+export function PathPanel({
+  path,
+  currentClass,
+  onChanged,
+  aiReady = true,
+}: {
+  path: CareerPath | null
+  currentClass: string
+  onChanged: (p: CareerPath | null) => void
+  aiReady?: boolean
+}) {
   const [wish, setWish] = useState(path?.wish ?? '')
   const [focus, setFocus] = useState<PathFocus>(path?.focus ?? 'blend')
   const [busy, setBusy] = useState(false)
@@ -75,7 +85,9 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
               ? castLine
               : oops
                 ? `${wizardLine.oops()} (${oops})`
-                : `Your sheet says ${currentClass}. A fine class! But is it the road you want? Tell me where you’d like to end up and I’ll find the stepping stones.`
+                : !aiReady
+                  ? 'Plotting a path takes an AI, and yours is off. Turn one on in Settings → Your AI and I’ll find the stepping stones.'
+                  : `Your sheet says ${currentClass}. A fine class! But is it the road you want? Tell me where you’d like to end up and I’ll find the stepping stones.`
           }
         />
         <label className="field">
@@ -91,7 +103,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
         </div>
         <FocusPicker focus={focus} onPick={setFocus} disabled={busy} />
         <div className="row">
-          <button className="btn primary" disabled={busy || wish.trim().length < 2} onClick={plan}>
+          <button className="btn primary" disabled={busy || !aiReady || wish.trim().length < 2} onClick={plan}>
             {busy ? 'The wizard is plotting…' : 'Plan my path'}
           </button>
           {path && (

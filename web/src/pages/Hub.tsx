@@ -91,7 +91,7 @@ export function Hub({
         {/* The one thing to do next, with whoever is doing it */}
         <section className="quest-card">
           <span className="quest-art" aria-hidden="true">
-            {waiting.length || (!feed.length && status.llm_configured) ? (
+            {waiting.length || (!feed.length && (status.llm_configured || status.llm_provider === 'none')) ? (
               <ScoutSprite mood={waiting.length ? 'happy' : sc.scanning ? 'sniffing' : 'idle'} size={84} />
             ) : (
               <WizardSprite mood={topSaved ? 'happy' : 'idle'} size={84} />
@@ -128,7 +128,7 @@ export function Hub({
                 <h2>You’re caught up</h2>
                 <p>Pick up where you left off in Applications, or browse everything that matched.</p>
               </>
-            ) : !status.llm_configured ? (
+            ) : !status.llm_configured && status.llm_provider !== 'none' ? (
               <>
                 <h2>Set up your AI</h2>
                 <p>JobQuest needs an AI to judge how well each job fits you. It takes a couple of minutes.</p>
@@ -137,7 +137,9 @@ export function Hub({
               <>
                 <h2>Looking for jobs</h2>
                 <p>
-                  The first search takes a while, because every job gets a real review.{' '}
+                  {status.llm_provider === 'none'
+                    ? 'The first search takes a while: JobQuest checks every job against your resume.'
+                    : 'The first search takes a while, because every job gets a real review.'}{' '}
                   {me?.host_mode ? 'You can close this page: JobQuest keeps searching on its own.' : 'You can close this window: JobQuest keeps working from the tray.'}
                 </p>
               </>
@@ -171,7 +173,7 @@ export function Hub({
                   Matches
                 </button>
               </>
-            ) : !status.llm_configured ? (
+            ) : !status.llm_configured && status.llm_provider !== 'none' ? (
               <button className="btn primary" onClick={() => onGo('settings')}>
                 Set it up
               </button>
@@ -185,7 +187,7 @@ export function Hub({
 
         <ComingUp onOpenJob={onOpenJob} version={version} />
 
-        {status.scrapers_ok === false && status.llm_configured && !isGuest(me) && <BoardsOffer onDone={refreshGame} />}
+        {status.scrapers_ok === false && (status.llm_configured || status.llm_provider === 'none') && !isGuest(me) && <BoardsOffer onDone={refreshGame} />}
 
         {game && game.energy == null && !game.rested_today && (
           <section className="energy">

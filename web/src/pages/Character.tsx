@@ -16,7 +16,22 @@ import { AVATARS } from './Tavern'
 type Tab = 'sheet' | 'path' | 'prefs'
 
 /** Profile: what JobQuest knows about you, where you want to go, and what you're looking for. */
-export function Character({ profile, avatar, onChanged, onSettings, game }: { profile: Profile; game: GameSummary | null; avatar: string; theme: string; onChanged: () => void; onSettings: () => void }) {
+export function Character({
+  profile,
+  avatar,
+  onChanged,
+  onSettings,
+  game,
+  aiReady = true,
+}: {
+  profile: Profile
+  game: GameSummary | null
+  avatar: string
+  theme: string
+  onChanged: () => void
+  onSettings: () => void
+  aiReady?: boolean
+}) {
   const [tab, setTab] = useState<Tab>(() => (window.location.hash === '#path' ? 'path' : 'sheet'))
   const [building, setBuilding] = useState<'new' | 'update' | 'continue' | null>(null)
   const [draftWaiting, setDraftWaiting] = useState(false)
@@ -69,7 +84,7 @@ export function Character({ profile, avatar, onChanged, onSettings, game }: { pr
       )}
       {profile.analysis_status === 'error' && <div className="error-box">The last read of your resume failed: {profile.analysis_error}</div>}
 
-      {tab === 'path' && profile.analysis && <PathPanel path={profile.analysis.path ?? null} currentClass={profile.analysis.sheet.character_class} onChanged={() => onChanged()} />}
+      {tab === 'path' && profile.analysis && <PathPanel path={profile.analysis.path ?? null} currentClass={profile.analysis.sheet.character_class} onChanged={() => onChanged()} aiReady={aiReady} />}
       {tab === 'path' && !profile.analysis && <div className="info-box">Upload your resume first, then JobQuest can plan a path with you.</div>}
 
       {tab === 'sheet' && (
@@ -119,7 +134,7 @@ export function Character({ profile, avatar, onChanged, onSettings, game }: { pr
           {profile.analysis && (
             <>
               <CharacterSheet analysis={profile.analysis} game={game} />
-              {!profile.analysis.path && (
+              {!profile.analysis.path && aiReady && (
                 <section className="panel path-teaser">
                   <div>
                     <strong>Want to head somewhere new?</strong>

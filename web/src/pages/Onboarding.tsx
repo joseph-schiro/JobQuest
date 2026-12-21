@@ -96,7 +96,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
       {step === 'ai' && (
         <section className="onboard-card wide">
           <h2>Choose your oracle</h2>
-          <p className="muted">JobQuest uses AI to analyze your resume, judge jobs and write cover letters. Let's set it up.</p>
+          <p className="muted">An AI reads your resume, judges each job and writes cover letters. JobQuest also works without one, on its own rules.</p>
           <AIWizard mode="onboarding" onDone={() => setStep('resume')} onExit={() => setStep('welcome')} />
         </section>
       )}

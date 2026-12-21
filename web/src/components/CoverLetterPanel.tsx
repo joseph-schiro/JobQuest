@@ -383,7 +383,7 @@ function ComposeForm({
           onChange={(e) => setOptions({ ...options, instructions: e.target.value })}
         />
       </label>
-      {!aiReady && <div className="error-box small">Cover letters need an AI. Set one up in Settings → AI oracle.</div>}
+      {!aiReady && <div className="error-box small">Cover letters need an AI. Turn one on in Settings → Your AI.</div>}
       <div className="row">
         <button
           className="btn primary"

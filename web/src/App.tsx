@@ -238,7 +238,7 @@ function Shell({ me }: { me: Me }) {
         {pages.filter((p) => p.more).map(navButton)}
         <div className="sidebar-foot">
           {meChip}
-          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} />
+          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} aiOff={status.llm_provider === 'none'} />
           <div className="version">
             JobQuest {status.version}
             {me.host_mode && <SignOut />}
@@ -259,7 +259,7 @@ function Shell({ me }: { me: Me }) {
             {page === 'journal' && <Journal />}
             {page === 'squire' && <Squire onOpenJob={setOpenJob} />}
             {page === 'tavern' && <Tavern game={game} profile={profile} />}
-            {page === 'character' && <Character profile={profile} game={game} avatar={status.avatar} theme={status.theme} onChanged={refreshAll} onSettings={() => go('settings')} />}
+            {page === 'character' && <Character profile={profile} game={game} avatar={status.avatar} theme={status.theme} onChanged={refreshAll} onSettings={() => go('settings')} aiReady={status.llm_configured} />}
             {page === 'settings' && <SettingsPage onChanged={refreshAll} />}
           </ErrorBoundary>
         </div>
@@ -293,7 +293,7 @@ function Shell({ me }: { me: Me }) {
                 </button>
               ))}
             </div>
-            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} />
+            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} aiOff={status.llm_provider === 'none'} />
             {me.host_mode && <SignOut />}
           </div>
         </div>

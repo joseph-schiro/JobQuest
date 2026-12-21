@@ -69,7 +69,8 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
         if (st.tasks.pull.status === 'running') setStep('download')
         else if (st.tasks.install.status === 'running') setStep('ollama')
         else {
-          const configured = c.settings.llm_provider === 'claude' ? c.secrets.claude_api_key : Boolean(c.settings.ollama_model)
+          const off = c.settings.llm_provider === 'none'
+          const configured = off || (c.settings.llm_provider === 'claude' ? c.secrets.claude_api_key : Boolean(c.settings.ollama_model))
           setStep(mode === 'settings' && configured ? 'summary' : 'welcome')
         }
       })
@@ -193,6 +194,22 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
     if (mode === 'settings') load().then(() => setStep('summary'))
   }
 
+  const chooseNone = async () => {
+    setBusy(true)
+    try {
+      await api.saveSettings({ llm_provider: 'none' })
+      if (mode === 'onboarding') onDone()
+      else {
+        await load()
+        setStep('summary')
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (step === 'loading' || !status || !advice || !cfg) {
     return error ? <div className="error-box">{error}</div> : <Checking />
   }
@@ -222,7 +239,11 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
             <div className="row">
               <span className="faint small">Using</span>
               <strong>
-                {cfg.settings.llm_provider === 'claude' ? `Claude · ${cfg.settings.claude_model}` : `${nameOf(cfg.settings.ollama_model)} on Ollama`}
+                {cfg.settings.llm_provider === 'none'
+                  ? 'No AI: JobQuest’s own rules'
+                  : cfg.settings.llm_provider === 'claude'
+                    ? `Claude · ${cfg.settings.claude_model}`
+                    : `${nameOf(cfg.settings.ollama_model)} on Ollama`}
               </strong>
               {cfg.settings.llm_provider === 'ollama' && <span className="faint small">({cfg.settings.ollama_model})</span>}
             </div>
@@ -239,11 +260,18 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
                 </button>
               )}
               <button className="btn" onClick={() => setStep('welcome')}>
-                Run the setup wizard
+                {cfg.settings.llm_provider === 'none' ? 'Set up an AI' : 'Run the setup wizard'}
               </button>
-              <button className="btn ghost" onClick={() => setStep('test')}>
-                Test it
-              </button>
+              {cfg.settings.llm_provider !== 'none' && (
+                <>
+                  <button className="btn ghost" onClick={() => setStep('test')}>
+                    Test it
+                  </button>
+                  <button className="btn ghost" disabled={busy} onClick={chooseNone}>
+                    Turn AI off
+                  </button>
+                </>
+              )}
             </div>
           </div>
           {cfg.settings.llm_provider === 'ollama' && updatePanel}
@@ -284,6 +312,20 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
               </button>
             </div>
           </div>
+          {!(mode === 'settings' && cfg.settings.llm_provider === 'none') && (
+            <div className="panel engine-off">
+              <div className="engine-title">
+                <Icon name="ban" size={18} /> No AI for now
+              </div>
+              <p className="small muted">
+                JobQuest still finds, screens and ranks jobs with its own rules, reads employer emails, gives you interview questions and fills in
+                applications. Cover letters, the Forge and feedback on practice answers need an AI. You can add one here any time.
+              </p>
+              <button className="btn ghost" disabled={busy} onClick={chooseNone}>
+                Continue without AI
+              </button>
+            </div>
+          )}
           {(mode === 'settings' || onExit) && (
             <div className="wizard-actions">
               <button className="btn ghost" onClick={() => (mode === 'settings' ? setStep('summary') : onExit?.())}>
