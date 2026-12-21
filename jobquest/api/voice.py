@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from .. import settings
+from .. import hosting, settings
 from ..services.voice import SAMPLE, voices
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
@@ -23,6 +23,8 @@ def status() -> dict:
 @router.post("/prepare")
 def prepare() -> dict:
     """Load the voices in the background (downloading the model the first time)."""
+    if hosting.is_guest() and not voices.status()["downloaded"]:
+        return voices.status()  # on a shared JobQuest the first download (about 200 MB) is the owner's call
     return voices.prepare()
 
 

@@ -8,6 +8,7 @@ import { CharacterSheet } from '../components/CharacterSheet'
 import { PreferencesForm } from '../components/PreferencesForm'
 import { useServerEvents } from '../events'
 import { WizardSprite } from '../components/Wizard'
+import { isGuest, useMe } from '../host'
 import './Onboarding.css'
 
 type Step = 'welcome' | 'ai' | 'resume' | 'analyzing' | 'reveal' | 'prefs'
@@ -21,6 +22,7 @@ const LOADING_LINES = [
 ]
 
 export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () => void }) {
+  const guest = isGuest(useMe()) // on a shared JobQuest the AI is the owner's: no AI step
   const [step, setStep] = useState<Step>(() => {
     if (profile.analysis_status === 'running') return 'analyzing'
     if (profile.analysis_status === 'done') return profile.preferences ? 'reveal' : 'reveal'
@@ -68,7 +70,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
 
   return (
     <div className="onboard">
-      <Steps step={step} />
+      <Steps step={step} skipAi={guest} />
       {step === 'welcome' && (
         <section className="onboard-card hero">
           <img src="/favicon.svg" alt="" width={84} height={84} />
@@ -81,7 +83,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
           <p className="muted small" style={{ maxWidth: 560 }}>
             Everything stays on this computer. Your resume is only sent to an AI provider you choose.
           </p>
-          <button className="btn primary" onClick={() => setStep('ai')}>Begin your journey →</button>
+          <button className="btn primary" onClick={() => setStep(guest ? 'resume' : 'ai')}>Begin your journey →</button>
         </section>
       )}
 
@@ -100,7 +102,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
             setCurrent({ ...current, analysis_status: 'running' })
             setStep('analyzing')
           }}
-          onBack={() => setStep('ai')}
+          onBack={() => setStep(guest ? 'welcome' : 'ai')}
         />
       )}
 
@@ -151,9 +153,11 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
   )
 }
 
-function Steps({ step }: { step: Step }) {
-  const order: Step[] = ['welcome', 'ai', 'resume', 'analyzing', 'reveal', 'prefs']
-  const labels = ['Welcome', 'Your AI', 'Resume', 'Reading', 'About you', 'Preferences']
+function Steps({ step, skipAi = false }: { step: Step; skipAi?: boolean }) {
+  const all: [Step, string][] = [['welcome', 'Welcome'], ['ai', 'Your AI'], ['resume', 'Resume'], ['analyzing', 'Reading'], ['reveal', 'About you'], ['prefs', 'Preferences']]
+  const shown = all.filter(([s]) => !(skipAi && s === 'ai'))
+  const order = shown.map(([s]) => s)
+  const labels = shown.map(([, l]) => l)
   const idx = order.indexOf(step)
   return (
     <ol className="steps">

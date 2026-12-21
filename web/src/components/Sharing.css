@@ -1,0 +1,24 @@
+.share-lede { margin: 0; }
+.share-form { gap: 12px; }
+.share-owner { border: var(--border-w) solid var(--border); border-radius: 12px; padding: 10px 14px 14px; margin: 0; }
+.share-owner legend { font-weight: 700; padding: 0 6px; }
+.share-owner p { margin: 0 0 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
+.share-restart { display: flex; gap: 10px; align-items: flex-start; }
+.share-restart svg { flex: none; margin-top: 3px; }
+
+.family-invite .row input { flex: 1; min-width: 0; }
+.family-link { border: var(--border-w) dashed var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.family-link code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; }
+.family-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.family-people li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
+.family-people li:first-child { border-top: 0; }
+.family-people li.paused .family-who { opacity: 0.6; }
+.family-who { flex: 1; min-width: 200px; }
+.family-who .chip { margin-left: 6px; }
+.family-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.family-open { gap: 4px; }
+
+.account-password input { flex: 1; min-width: 160px; }
+.sign-out { margin-left: 8px; font-size: 0.8rem; }

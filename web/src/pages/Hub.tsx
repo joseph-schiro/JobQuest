@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Page } from '../App'
 import { api, timeAgo, type Energy, type GameSummary, type JobCard as Job, type Status } from '../api'
 import { BoardsOffer } from '../components/BoardsOffer'
+import { isGuest, useMe } from '../host'
 import { ComingUp } from '../components/ComingUp'
 import { DailyChest } from '../components/DailyChest'
 import { Icon } from '../components/Icon'
@@ -33,6 +34,7 @@ export function Hub({
   version: number
 }) {
   const toast = useToast()
+  const me = useMe()
   const [chestShowing, setChestShowing] = useState(false) // keep the chest up while its result shows
   const sc = status.scanner
   const waiting = feed.filter((j) => j.user_status == null)
@@ -161,7 +163,7 @@ export function Hub({
 
         <ComingUp onOpenJob={onOpenJob} version={version} />
 
-        {status.scrapers_ok === false && status.llm_configured && <BoardsOffer onDone={refreshGame} />}
+        {status.scrapers_ok === false && status.llm_configured && !isGuest(me) && <BoardsOffer onDone={refreshGame} />}
 
         {game && game.energy == null && !game.rested_today && (
           <section className="panel energy">

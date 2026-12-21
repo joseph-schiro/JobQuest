@@ -107,20 +107,20 @@ export function SignIn({ me }: { me: Me }) {
             {mode === 'setup' && (
               <label className="field">
                 Setup code
-                <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required />
+                <input type="text" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required />
               </label>
             )}
             {(mode === 'join' || mode === 'setup') && (
               <label className="field">
                 Your name
                 <span className="hint">What friends see, like “Sam” or “Sam R.”</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" maxLength={40} required />
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" maxLength={40} required />
               </label>
             )}
             {mode !== 'reset' && (
               <label className="field">
                 Username
-                <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
               </label>
             )}
             <label className="field">

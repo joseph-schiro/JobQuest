@@ -12,6 +12,8 @@ import { useToast } from '../components/Toasts'
 import { isCalm, setCalm } from '../game/calm'
 import { isMuted, setMuted } from '../game/sfx'
 import { getChatter, setChatter, WIZARD_NAME, type Chatter } from '../game/wizard'
+import { AccountSettings, FamilyPanel, ShareSettings } from '../components/Sharing'
+import { isGuest, useMe } from '../host'
 
 const SECRET_LABELS: Record<string, string> = {
   usajobs_api_key: 'USAJOBS API key',
@@ -36,6 +38,8 @@ const PLAIN_LABELS: Record<string, keyof Settings> = {
 export function SettingsPage({ onChanged }: { onChanged: () => void }) {
   const [data, setData] = useState<SettingsResponse | null>(null)
   const toast = useToast()
+  const me = useMe()
+  const guest = isGuest(me) // using someone else's shared JobQuest: its AI, power and updates are the owner's
 
   const load = () => api.settings().then(setData)
   useEffect(() => {
@@ -64,17 +68,24 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
         </div>
       </header>
 
-      <section className="panel col">
-        <h3>Your AI</h3>
-        <AIWizard mode="settings" onDone={onChanged} />
-        <PowerSettings />
-      </section>
+      {me?.host_mode && <AccountSettings me={me} />}
+
+      {!guest && (
+        <section className="panel col">
+          <h3>Your AI</h3>
+          <AIWizard mode="settings" onDone={onChanged} />
+          <PowerSettings />
+        </section>
+      )}
 
       <DisplaySettings theme={s.theme} onChanged={onChanged} />
 
-      <VoiceSettings />
+      {!guest && <VoiceSettings />}
 
-      <UpdateSettings />
+      {!guest && <UpdateSettings />}
+
+      {me && !guest && <ShareSettings me={me} />}
+      {me?.host_mode && !guest && <FamilyPanel />}
 
       <section className="panel col">
         <h3>Job search</h3>
@@ -82,7 +93,7 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
         <Slider label="Minimum fit" value={s.min_match} onChange={(v) => setLocal({ min_match: v })} onCommit={(v) => save({ min_match: v })} />
         <Slider label="Minimum trustworthiness" value={s.min_legit} onChange={(v) => setLocal({ min_legit: v })} onCommit={(v) => save({ min_legit: v })} />
         <label className="check">
-          <input type="checkbox" checked={s.notifications} onChange={(e) => save({ notifications: e.target.checked })} /> Desktop notifications for new matches
+          <input type="checkbox" checked={s.notifications} onChange={(e) => save({ notifications: e.target.checked })} /> {guest ? 'Notifications' : 'Desktop notifications'} for new matches
         </label>
         <label className="check">
           <input type="checkbox" checked={s.paused} onChange={(e) => save({ paused: e.target.checked })} /> Pause searching for now
@@ -103,25 +114,29 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
             <input type="number" min={1} max={100} value={s.ai_budget_per_scan} onChange={(e) => setLocal({ ai_budget_per_scan: Number(e.target.value) })} onBlur={() => save({ ai_budget_per_scan: Math.max(1, s.ai_budget_per_scan) })} />
           </label>
         </div>
-        <div className="row">
-          <button
-            type="button"
-            className="btn sm ghost"
-            onClick={() => {
-              if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
-              api.testNotification()
-            }}
-          >
-            Send a test notification
-          </button>
-        </div>
-        <AutostartToggle />
-        <div className="row">
-          <button type="button" className="btn sm ghost" onClick={() => save({ tour_done: false })}>
-            Replay the welcome tour
-          </button>
-          <span className="faint small">Where JobQuest lives, bookmarking, and the desktop shortcut.</span>
-        </div>
+        {!guest && (
+          <>
+            <div className="row">
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
+                  api.testNotification()
+                }}
+              >
+                Send a test notification
+              </button>
+            </div>
+            <AutostartToggle />
+            <div className="row">
+              <button type="button" className="btn sm ghost" onClick={() => save({ tour_done: false })}>
+                Replay the welcome tour
+              </button>
+              <span className="faint small">Where JobQuest lives, bookmarking, and the desktop shortcut.</span>
+            </div>
+          </>
+        )}
           </div>
         </details>
       </section>
@@ -131,7 +146,7 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
           Job sites JobQuest searches <Icon name="chevron" size={16} />
         </summary>
         <div className="col" style={{ gap: 18, paddingTop: 8 }}>
-      <BigBoards data={data} save={save} />
+      <BigBoards data={data} save={save} guest={guest} />
 
       <section className="panel col">
         <h3>Job feeds</h3>
@@ -217,17 +232,27 @@ function PowerSettings() {
 }
 
 /** Indeed, LinkedIn, Dice, ClearanceJobs and Built In: no public API, so they need the user's informed opt-in. */
-function BigBoards({ data, save }: { data: SettingsResponse; save: (c: Partial<Settings>) => Promise<void> }) {
+function BigBoards({ data, save, guest = false }: { data: SettingsResponse; save: (c: Partial<Settings>) => Promise<void>; guest?: boolean }) {
   const s = data.settings
   const boards = data.sources.filter((src) => src.unofficial)
   const [asking, setAsking] = useState(false)
   const [understood, setUnderstood] = useState(false)
+  if (guest && !s.scrapers_ok) {
+    return (
+      <section className="panel col big-boards">
+        <h3 style={{ margin: 0 }}>The big job boards</h3>
+        <p className="muted small" style={{ margin: 0 }}>
+          Indeed, LinkedIn, Dice, ClearanceJobs and Built In are off on this JobQuest. The person who runs it can turn them on in their settings.
+        </p>
+      </section>
+    )
+  }
   return (
     <section className="panel col big-boards">
       <div className="row">
         <h3 style={{ margin: 0 }}>The big job boards</h3>
         <span className="spacer" />
-        {s.scrapers_ok && (
+        {s.scrapers_ok && !guest && (
           <button className="btn sm ghost" onClick={() => save({ scrapers_ok: false })}>
             Turn off
           </button>
@@ -337,7 +362,7 @@ function SecretField({ name, label, isSet, onSaved }: { name: string; label: str
   const [value, setValue] = useState('')
   return (
     <label className="field">
-      {label} {isSet && <span className="hint">✅ saved in Windows Credential Manager</span>}
+      {label} {isSet && <span className="hint">✅ saved</span>}
       <div className="row">
         <input type="password" value={value} placeholder={isSet ? '••••••••' : ''} onChange={(e) => setValue(e.target.value)} style={{ flex: 1 }} autoComplete="off" />
         <button type="button" className="btn sm" disabled={!value} onClick={() => api.saveSecret(name, value).then(() => (setValue(''), onSaved()))}>

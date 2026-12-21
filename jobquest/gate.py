@@ -16,7 +16,7 @@ from . import config, db, hosting
 COOKIE = "jq_session"
 OPEN_PATHS = ("/api/health", "/api/auth/")
 OWNER_ONLY = ("/api/ollama", "/api/updates", "/api/desktop", "/api/autostart", "/api/host", "/api/squire",
-              "/api/llm/test", "/api/notify/test", "/api/voice/prepare")  # fmt: skip
+              "/api/llm/test", "/api/notify/test")  # fmt: skip
 OWNER_ONLY_CHANGES = ("/api/power",)  # everyone may see whether the host computer is busy
 GUEST_CHANGES = (300, 600)  # a guest's changes per 10 minutes: plenty for a person, a wall for a runaway script
 
