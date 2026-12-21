@@ -5,6 +5,7 @@ import { isSearching, SCOUT_NAME } from '../game/scout'
 import { Icon } from './Icon'
 import { ScoutSprite } from './Scout'
 import { WizardSprite } from './Wizard'
+import { isGuest, useMe } from '../host'
 import './Power.css'
 
 export function PowerBars({ level, size = 'md' }: { level: PowerKey; size?: 'sm' | 'md' }) {
@@ -198,7 +199,8 @@ export function AiDock({ doing, scanPaused, readOnly = false, queue = 0 }: { doi
 /** First meeting: what local AI costs, said kindly, and the choice. Hidden once they've picked. */
 export function PowerIntro({ onDone, force = false }: { onDone?: () => void; force?: boolean }) {
   const { power, change } = usePower(30000)
-  if (!power || !power.local || (power.explained && !force)) return null
+  const guest = isGuest(useMe()) // the host computer's power is its owner's to set
+  if (guest || !power || !power.local || (power.explained && !force)) return null
   return (
     <section className="panel power-intro">
       <div className="power-intro-head">
