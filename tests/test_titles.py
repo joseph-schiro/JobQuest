@@ -81,3 +81,29 @@ def test_words_in_front_specialize_the_job_and_words_after_change_it():
     for title in ["Case Manager - RN", "Nurse Manager (RN)"]:
         assert ctx(["Registered Nurse"]).title_fit(title)[1] is None, title
     assert ctx(["DevOps Engineer"]).title_fit("Engineering Manager, SRE")[1] is None
+
+
+SAME = [("IT Support Specialist", t) for t in ["Help Desk Technician II", "Entry Level Help Desk Technician", "Help Desk Technician Tier 2",
+        "IT Desktop Support Technician - Remote", "Remote - Help Desk Technician", "Help Desk / Desktop Support Technician",
+        "IT Support / Help Desk Technician", "Cloud Desktop Support Technician"]] + [
+    ("DevOps Engineer", "Senior SRE, Managed Gateways"), ("DevOps Engineer", "Snr. Site Reliability Engineer (Remote in Brazil)"),
+    ("Security Analyst", "Tier 2 SOC Analyst"), ("Security Analyst", "SOC Analyst - Tier 2"), ("RN", "ICU Registered Nurse"),
+    ("RN", "Registered Nurse - ICU"), ("RN", "Registered Nurse Per Diem"), ("Registered Nurse", "PRN - RN"),
+    ("Retail Associate", "(USA) Sales Associate"), ("Warehouse Associate", "Part-Time Material Handler"),
+    ("Warehouse Associate", "Seasonal - Warehouse Worker"), ("Warehouse Associate", "Forklift Operator / Material Handler"),
+    ("Administrative Assistant", "Receptionist / Office Assistant"), ("Application Support Analyst", "Clinical Applications Support Specialist"),
+]  # fmt: skip
+NOT_SAME = [("DevOps Engineer", t) for t in ["SRE Manager", "Engineering Manager, SRE"]] + [
+    ("Registered Nurse", t) for t in ["RN Supervisor", "Case Manager - RN", "Nurse Manager (RN)", "Director of Nursing RN", "Nurse Manager RN",
+                                      "House Supervisor RN", "Case Manager RN"]] + [
+    ("Database Administrator", "DBA Manager"), ("IT Support Specialist", "IT Technician Supervisor"), ("IT Support Specialist", "Pharmacy Technician"),
+    ("Administrative Assistant", "Executive Administrative Assistant"), ("Sysadmin", "Network Systems Administrator"),
+    ("Administrative Assistant", "Front Office Assistant"), ("Paraprofessional", "Graduate Teaching Assistant"),
+    ("UX Designer", "Industrial Product Designer"), ("QA Engineer", "Supplier Quality Assurance Engineer"),
+]  # fmt: skip
+
+
+def test_every_reviewed_title_is_judged_right():
+    wrong = [f"{t} should be the same job as {r}" for r, t in SAME if ctx([r]).title_fit(t)[1] is None]
+    wrong += [f"{t} isn't the same job as {r}" for r, t in NOT_SAME if ctx([r]).title_fit(t)[1] is not None]
+    assert not wrong, wrong

@@ -64,6 +64,17 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2 and w not in _STOP}
 
 
+def _named(text: str, company: str) -> tuple[bool, str]:
+    """Whether the email names this company, and the name without "Inc" or "LLC". A name with a real word in it is
+    found as whole words in any case ("Unity" isn't in "opportunity"); a short one ("AT&T", "HP") or one that's all
+    filler ("The Limited", "X Corp") only exactly as written, so a stray "x" or "the" can't pick a job."""
+    core = _LEGAL.sub("", company).strip(" ,.") or company
+    if _words(core):
+        return contains_phrase(text, core), core
+    whole = company.strip()
+    return len(whole) >= 2 and re.search(rf"(?<![A-Za-z0-9]){re.escape(whole)}(?![A-Za-z0-9])", text) is not None, core
+
+
 def tracked_jobs() -> list[dict]:
     with session_scope() as s:
         rows = s.scalars(select(Job).where(Job.user_status.in_(("saved", "applied", "interviewing", "offer"))).order_by(Job.status_updated_at.desc()))
@@ -74,13 +85,15 @@ def match_jobs(text: str, jobs: list[dict]) -> list[tuple[int, float]]:
     """Rank tracked jobs by how strongly the email names them: the company counts most, then the title. Only a named
     company can lift a job to SURE: a title alone ("Support Specialist") turns up inside other companies' titles."""
     words = _words(text)
+    seen = [(job, *_named(text, job["company"])) for job in jobs]
+    named_cores = {core.lower() for _, named, core in seen if named}
     ranked = []
-    for job in jobs:
-        name = _LEGAL.sub("", job["company"]).strip(" ,.") or job["company"]  # "Microsoft Corporation" -> "Microsoft"
-        company = _words(name)
+    for job, named, core in seen:
+        if named and any(other != core.lower() and contains_phrase(other, core) for other in named_cores):
+            named = False  # "Acme" inside "Acme Health": when the email names the longer company, that one wins
+        company = _words(core)
         title = _words(job["title"])
         score = 0.0
-        named = bool(re.search(r"[A-Za-z0-9]", name)) and contains_phrase(text, name)  # whole words: "Unity" isn't in "opportunity"
         if named:
             score += 3
         elif company:

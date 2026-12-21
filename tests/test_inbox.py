@@ -129,3 +129,15 @@ def test_short_and_legal_company_names_are_found():
     assert inbox.match_jobs("Thank you for applying to AT&T for the Network Engineer role.", att)[0][1] >= inbox.SURE
     msft = [{"id": 2, "title": "Support Engineer", "company": "Microsoft Corporation", "status": "applied"}]
     assert inbox.match_jobs("Thanks for your interest in Microsoft. We're not moving forward.", msft)[0][1] >= inbox.SURE
+
+
+def test_stray_letters_and_the_more_specific_company():
+    x = [{"id": 1, "title": "Analyst", "company": "X Corp.", "status": "applied"}]
+    footer = "Thanks for applying to Northwind. Follow us on LinkedIn | X | Instagram. We chose another candidate."
+    assert not inbox.match_jobs(footer, x) or inbox.match_jobs(footer, x)[0][1] < inbox.SURE
+    the = [{"id": 2, "title": "Buyer", "company": "The Limited", "status": "applied"}]
+    assert not inbox.match_jobs("Thank you for the time you spent with us.", the)
+    acme = [{"id": 3, "title": "Data Analyst", "company": "Acme Co", "status": "applied"},
+            {"id": 4, "title": "Data Analyst", "company": "Acme Health", "status": "applied"}]  # fmt: skip
+    ranked = inbox.match_jobs("Thank you for applying to Acme Health for the Data Analyst role.", acme)
+    assert ranked[0][0] == 4 and ranked[0][1] > ranked[1][1]

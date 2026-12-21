@@ -32,7 +32,7 @@ FAMILIES: tuple[tuple[str, ...], ...] = (
     ("Full Stack Developer", "Full-Stack Developer", "Fullstack Developer", "Full Stack Engineer", "Full-Stack Engineer"),
     ("Web Developer", "Web Programmer", "Website Developer"),
     ("Mobile Developer", "Mobile App Developer", "Mobile Application Developer"),
-    ("QA Engineer", "Quality Assurance Engineer", "QA Analyst", "Quality Assurance Analyst", "Software Tester", "Software Test Engineer", "QA Tester"),
+    ("QA Engineer", "QA Analyst", "Software Tester", "Software Test Engineer", "QA Tester"),
     ("Database Administrator", "DBA", "Database Admin"),
     ("Data Analyst", "Data Reporting Analyst"),
     ("Business Intelligence Analyst", "BI Analyst", "Business Intelligence Developer", "BI Developer"),
@@ -42,7 +42,7 @@ FAMILIES: tuple[tuple[str, ...], ...] = (
     ("Systems Analyst", "IT Systems Analyst", "Computer Systems Analyst"),
     ("Application Support Analyst", "Application Support Specialist", "Application Support Engineer", "Applications Analyst", "Production Support Analyst"),
     ("IT Project Manager", "Technical Project Manager", "Technology Project Manager"),
-    ("UX Designer", "User Experience Designer", "UX/UI Designer", "UI/UX Designer", "Product Designer"),
+    ("UX Designer", "User Experience Designer", "UX/UI Designer", "UI/UX Designer"),
     ("Technical Writer", "Technical Documentation Specialist", "Technical Communicator", "Documentation Writer"),
     ("Knowledge Management Specialist", "Knowledge Management Analyst", "Knowledge Base Specialist"),
     # Office, customers and sales
@@ -96,16 +96,42 @@ for _i, _family in enumerate(FAMILIES):
 TRAILING = {"remote", "onsite", "on-site", "hybrid", "temporary", "temp", "contract", "contractor", "part-time", "full-time", "seasonal",
             "prn", "per", "diem", "night", "nights", "day", "days", "evening", "evenings", "weekend", "weekends", "shift", "tier",
             "level", "us", "usa"}  # fmt: skip
-_PARTS = re.compile(r"\s[-\u2013\u2014|/]\s|[,(:)]")  # "Site Reliability Engineer - Payments (Remote, US)"
+# In front of a name, these make it a different job: "Nurse Manager RN", "Graduate Teaching Assistant".
+ROLE_WORDS = {"manager", "director", "supervisor", "coordinator", "educator", "head", "chief", "officer", "president", "vp", "owner",
+              "instructor", "trainer", "consultant", "architect", "graduate", "research", "supplier"}  # fmt: skip
+_PARTS = re.compile(r"\s[-\u2013\u2014|]\s|[,(:)]")  # "Site Reliability Engineer - Payments (Remote, US)"
+_ALTERNATIVES = re.compile(r"\s/\s")  # "Help Desk / Desktop Support Technician" (but "UX/UI Designer" is one name)
+_BY_LENGTH = sorted(((tuple(words(n)), i) for i, family in enumerate(FAMILIES) for n in family), key=lambda pair: -len(pair[0]))
+
+
+def _family_at_end(phrase: list[str]) -> tuple[int, int] | None:
+    """The family of the longest name this phrase ends with, and that name's length: "Front Office Assistant" is a
+    receptionist's name, though it ends with "Office Assistant"."""
+    for name, family in _BY_LENGTH:
+        if name and tuple(phrase[-len(name):]) == name:
+            return family, len(name)
+    return None
 
 
 def names_the_job(title: str, name: str) -> bool:
-    """The title is this name for the job: its first part ends with the name, give or take a level, a shift or a
-    tier after it. "Case Manager - RN" is a case manager; "Registered Nurse - ICU" is a registered nurse."""
-    first, want = words(_PARTS.split(title, maxsplit=1)[0]), words(name)
-    while first and (first[-1] in TRAILING or first[-1].isdigit()):
-        first.pop()
-    return bool(want) and first[-len(want):] == want
+    """The title is a name for the same job as `name`: the first part that names a job ("(USA)", "Remote" and "PRN"
+    don't) ends with a name from the same family, give or take a level, a shift or a tier after it, and with no role
+    in front ("Nurse Manager RN"). " / " lists alternatives, any of which may match. "Case Manager - RN" is a case manager."""
+    family = _FAMILY_OF.get(_key(name))
+    if family is None:
+        return False
+    for part in _PARTS.split(title):
+        options = [words(option) for option in _ALTERNATIVES.split(part)]
+        if not any(w not in TRAILING and not w.isdigit() for option in options for w in option):
+            continue
+        for option in options:
+            while option and (option[-1] in TRAILING or option[-1].isdigit()):
+                option.pop()
+            found = _family_at_end(option)
+            if found and found[0] == family and not set(option[: -found[1]]) & ROLE_WORDS:
+                return True
+        return False  # the first part that names a job decides
+    return False
 
 
 def other_names(roles: list[str]) -> dict[str, str]:
