@@ -1,7 +1,7 @@
 // Who's using JobQuest: the desktop app's own person, or someone signed in to a shared JobQuest.
 import { useEffect, useState } from 'react'
 import type { Me } from './api'
-import { enableEvents, reconnectEvents } from './events'
+import { enableEvents } from './events'
 
 export const DESKTOP: Me = { host_mode: false, signed_in: true, needs_setup: false, role: 'owner', name: null, username: null }
 
@@ -11,8 +11,7 @@ const listeners = new Set<(me: Me) => void>()
 export function setMe(me: Me) {
   const changed = current !== null && (current.username !== me.username || current.signed_in !== me.signed_in)
   current = me
-  enableEvents(me.signed_in)
-  if (changed) reconnectEvents() // someone else now: the old live stream was the previous person's
+  enableEvents(me.signed_in, changed) // someone else now: the old live stream was the previous person's
   listeners.forEach((f) => f(me))
 }
 

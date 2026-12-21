@@ -9,12 +9,13 @@ import { ScoutPanel } from './components/Scout'
 import { ToastProvider } from './components/Toasts'
 import { UpdateBanner } from './components/Updates'
 import { HomeScreenTip } from './components/HomeScreenTip'
+import { NotifyTip } from './components/NotifyTip'
 import { WelcomeTour } from './components/WelcomeTour'
 import { useServerEvents } from './events'
 import { GameFX } from './game/fx'
 import { applyTheme } from './game/themes'
 import { DESKTOP, isGuest, setMe, useMe } from './host'
-import { popUp } from './notify'
+import { popUp, popUpFind } from './notify'
 import { Character } from './pages/Character'
 import { Hub } from './pages/Hub'
 import { Hunt } from './pages/Hunt'
@@ -93,23 +94,32 @@ function Shell({ me }: { me: Me }) {
   const [version, setVersion] = useState(0) // bump to make pages refetch
   const [error, setError] = useState<string | null>(null)
 
-  const refreshStatus = useCallback(() => api.status().then(setStatus).catch((e) => setError(e.message)), [])
+  const refreshStatus = useCallback(
+    () =>
+      api
+        .status()
+        .then((st) => {
+          setStatus(st)
+          return st
+        })
+        .catch((e) => {
+          setError(e.message)
+          return null
+        }),
+    [],
+  )
   const refreshProfile = useCallback(() => api.profile().then(setProfile), [])
   const refreshGame = useCallback(() => api.game().then(setGame), [])
   const refreshFeed = useCallback(() => api.jobs('feed').then(setFeed), [])
   const refreshAll = useCallback(() => {
     // The game (and today's "you showed up" reward) starts once setup is done, not over the welcome screen.
-    api
-      .status()
-      .then((st) => {
-        setStatus(st)
-        if (st.onboarded) refreshGame()
-      })
-      .catch((e) => setError(e.message))
+    refreshStatus().then((st) => {
+      if (st?.onboarded) refreshGame()
+    })
     refreshProfile()
     refreshFeed()
     setVersion((v) => v + 1)
-  }, [refreshProfile, refreshGame, refreshFeed])
+  }, [refreshStatus, refreshProfile, refreshGame, refreshFeed])
 
   useEffect(() => {
     refreshAll()
@@ -131,7 +141,7 @@ function Shell({ me }: { me: Me }) {
 
   useServerEvents((e) => {
     if (me.host_mode && status?.notifications !== false) {
-      if (e.type === 'job_found') popUp('A new job for you', String(e.data.line ?? ''))
+      if (e.type === 'job_found') popUpFind(String(e.data.line ?? ''))
       if (e.type === 'notify') popUp(String(e.data.title ?? 'JobQuest'), String(e.data.message ?? ''))
     }
     if (e.type === 'scanner' || e.type === 'scan_done' || e.type === 'settings') refreshStatus()
@@ -239,6 +249,7 @@ function Shell({ me }: { me: Me }) {
         <div className={`page-wrap page-${page}`}>
           {!guest && <UpdateBanner />}
           {me.host_mode && <HomeScreenTip />}
+          {me.host_mode && page === 'hub' && status.notifications !== false && <NotifyTip />}
           {/* Keyed by page: a crash on one page doesn't lock you out of the others. */}
           <ErrorBoundary key={page}>
             {page === 'hub' && <Hub status={status} game={game} feed={feed} onOpenJob={setOpenJob} onGo={go} refreshGame={refreshGame} setGame={setGame} firstName={firstName} version={version} />}

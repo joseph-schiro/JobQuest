@@ -7,6 +7,7 @@ to each request. That also means the realm needs no CORS rules for the desktop a
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -20,6 +21,7 @@ from .. import builtin_realm, config, hosting, netguard, settings
 from ..services.realm_sync import realm_sync
 
 router = APIRouter(prefix="/api/realm", tags=["realm"])
+log = logging.getLogger(__name__)
 _PATH_RE = re.compile(r"^[A-Za-z0-9_\-/]+$")
 
 
@@ -67,8 +69,11 @@ def _detail(resp: httpx.Response) -> str:
 @router.get("/status")
 def status() -> dict:
     who = hosting.signed_in()
-    if config.HOST_MODE and who is not None and not settings.get("realm_url"):
-        builtin_realm.connect(who.id, who.username, who.display_name)  # on a shared JobQuest the Tavern is simply part of it
+    if config.HOST_MODE and who is not None:
+        try:
+            builtin_realm.connect(who.id, who.username, who.display_name)  # on a shared JobQuest the Tavern is simply part of it
+        except Exception:
+            log.exception("Couldn't connect %s to the built-in realm", who.username)
     cfg = settings.get_all()
     return {
         "url": cfg["realm_url"],

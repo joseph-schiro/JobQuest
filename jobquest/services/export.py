@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 
@@ -31,6 +32,11 @@ Nothing here is shared with anyone. Keep it somewhere safe: it's personal.
 """
 
 
+def _safe(name: str) -> str:
+    """A file name every system can unzip (no <>:\"/\\|?* or control characters)."""
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", name).strip(" .-")[:80] or "file"
+
+
 def _dump(obj: object) -> str:
     return json.dumps(obj, indent=2, default=str, ensure_ascii=False)
 
@@ -48,18 +54,17 @@ def build() -> bytes:
                     "resume_file": p.resume_filename, "analysis": p.analysis, "preferences": p.preferences, "contact": p.contact,
                 }))  # fmt: skip
             jobs = s.scalars(select(Job).where(or_(Job.user_status.is_not(None), Job.notes.is_not(None))).order_by(Job.found_at)).all()
-            events = {}
-            for e in s.scalars(select(tracker.JobEvent)).all():
+            events: dict[int, list] = {}
+            for e in s.scalars(select(tracker.JobEvent).where(tracker.JobEvent.job_id.in_([j.id for j in jobs]))).all():
                 events.setdefault(e.job_id, []).append(tracker.as_dict(e))
             z.writestr("applications.json", _dump([{
                 "title": j.title, "company": j.company, "location": j.location, "url": j.apply_url or j.url, "status": j.user_status,
                 "applied_at": j.applied_at, "close_reason": j.close_reason, "fit": j.match_score, "notes": j.notes, "offer": j.offer,
                 "dates": events.get(j.id, []),
             } for j in jobs]))  # fmt: skip
-            letters = s.scalars(select(CoverLetter).order_by(CoverLetter.id)).all()
-            for letter in letters:
-                job = s.get(Job, letter.job_id)
-                name = f"{(job.company if job else 'job')}-{letter.id}".replace("/", "-").replace("\\", "-")[:80]
+            rows = s.execute(select(CoverLetter, Job.company).join(Job, Job.id == CoverLetter.job_id, isouter=True).order_by(CoverLetter.id)).all()
+            for letter, company in rows:
+                name = _safe(f"{company or 'job'}-{letter.id}")
                 if letter.content:
                     z.writestr(f"cover_letters/{name}.txt", letter.content)
             for entry in s.scalars(select(journal.JournalEntry).order_by(journal.JournalEntry.id)).all():

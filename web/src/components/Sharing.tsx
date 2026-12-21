@@ -94,6 +94,7 @@ export function ShareSettings({ me }: { me: Me }) {
         </p>
       )}
 
+      {!state.forced && (
       <form className="col share-form" onSubmit={(e) => save(true, e)}>
         {!state.has_owner && !state.enabled && (
           <fieldset className="share-owner">
@@ -127,14 +128,19 @@ export function ShareSettings({ me }: { me: Me }) {
           <button className="btn primary" disabled={busy}>
             {state.enabled ? 'Save address' : 'Turn on sharing'}
           </button>
-          {state.enabled && !state.forced && (
+          {state.enabled && (
             <button type="button" className="btn ghost" disabled={busy} onClick={() => save(false)}>
               Turn off sharing
             </button>
           )}
         </div>
       </form>
-      {state.forced && <p className="faint small">Sharing is switched on by this server’s own settings (JOBQUEST_HOST_MODE), so it stays on.</p>}
+      )}
+      {state.forced && (
+        <p className="faint small">
+          Sharing and its web address are set by this server’s own settings (JOBQUEST_HOST_MODE and JOBQUEST_PUBLIC_URLS), so they’re changed there.
+        </p>
+      )}
       {state.restart_needed && (
         <div className="info-box share-restart">
           <Icon name="bell" size={16} />

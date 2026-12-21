@@ -53,8 +53,9 @@ def _realm_name(username: str, account_id: int) -> str:
 def connect(account_id: int, username: str, display_name: str) -> None:
     """Give the person whose work this is (db.tenant()) a realm account here and sign them in, unless they
     already use a realm. The same JobQuest account always gets the same realm account back."""
-    if not _mounted or settings.get("realm_url"):
-        return
+    url = settings.get("realm_url")
+    if not _mounted or (url and not (is_builtin(url) and not settings.get_secret("realm_token"))):
+        return  # they use another realm, or are already signed in to this one
     from sqlalchemy import select
 
     from realm.app import _issue, _post

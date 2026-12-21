@@ -481,3 +481,16 @@ def test_everyone_can_download_their_own_data_and_only_theirs(shared):
     assert [a["title"] for a in apps] == ["Alex's applied job"] and apps[0]["notes"] == "talked to Pat"
     owner_apps = json.loads(zipfile.ZipFile(io.BytesIO(owner.get("/api/profile/export").content)).read("applications.json"))
     assert all(a["title"] != "Alex's applied job" for a in owner_apps)
+
+
+def test_a_lost_tavern_sign_in_comes_back_by_itself(shared):
+    from jobquest import builtin_realm
+
+    owner = owner_client()
+    guest = guest_client(owner, "alex_relink")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_relink")
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        settings.set_secret("realm_token", None)  # e.g. the realm session expired; the address still points here
+        assert settings.get("realm_url") == builtin_realm.base_url()
+    status = guest.get("/api/realm/status").json()
+    assert status["connected"] and status["builtin"]

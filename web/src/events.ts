@@ -8,19 +8,33 @@ const listeners = new Set<Listener>()
 let source: EventSource | null = null
 let enabled = false // only once someone is signed in (always, on the desktop app)
 
-/** Open the stream once someone is in; close it when they sign out. */
-export function enableEvents(on: boolean) {
+let retry: number | undefined
+
+/** Open the stream once someone is in; close it when they sign out. `fresh`: someone else now, so start over. */
+export function enableEvents(on: boolean, fresh = false) {
   enabled = on
-  if (!on) {
+  if (!on || fresh) {
     source?.close()
     source = null
-  } else if (listeners.size) connect()
+  }
+  if (on && listeners.size) connect()
 }
 
 function connect() {
   if (source || !enabled) return
-  source = new EventSource('/api/events')
-  source.onmessage = (msg) => {
+  const es = new EventSource('/api/events')
+  source = es
+  es.onerror = () => {
+    // The browser retries on its own after a dropped connection, but gives up for good after an error answer (a
+    // restart behind a proxy, an expired sign-in). Then start over in a few seconds, if anyone's still listening.
+    if (es.readyState !== EventSource.CLOSED || source !== es) return
+    source = null
+    window.clearTimeout(retry)
+    retry = window.setTimeout(() => {
+      if (listeners.size) connect()
+    }, 5000)
+  }
+  es.onmessage = (msg) => {
     try {
       const event = JSON.parse(msg.data) as ServerEvent
       listeners.forEach((l) => l(event))
@@ -28,13 +42,6 @@ function connect() {
       /* ignore malformed */
     }
   }
-}
-
-/** Start over with a fresh connection: after signing in or out, the stream must be the new person's. */
-export function reconnectEvents() {
-  source?.close()
-  source = null
-  if (listeners.size) connect()
 }
 
 export function useServerEvents(handler: Listener) {
