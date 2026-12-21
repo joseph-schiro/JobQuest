@@ -53,6 +53,18 @@ def _wanted(path: Path, root: Path) -> bool:
     return not (name.endswith(SKIP_ENDINGS) or ".log." in name)  # jobquest.log.1 and friends too
 
 
+def _copy_database(path: Path, copy: Path) -> None:
+    """A consistent snapshot through SQLite's backup API, even mid-write. Opened read-only, so a database removed a
+    moment ago (someone taken off the shared JobQuest) isn't recreated empty in their old folder."""
+    source = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=30)
+    dest = sqlite3.connect(copy)
+    try:
+        source.backup(dest)
+    finally:
+        dest.close()
+        source.close()
+
+
 def run(today: str | None = None) -> Path:
     """Make today's backup (replacing one already made today) and drop the oldest beyond KEEP."""
     root = config.DATA_DIR
@@ -66,16 +78,13 @@ def run(today: str | None = None) -> Path:
                 continue
             copy = staging / path.relative_to(root)
             copy.parent.mkdir(parents=True, exist_ok=True)
-            if path.suffix.lower() == ".db":
-                source = sqlite3.connect(path, timeout=30)  # only read; waits out a write in progress
-                dest = sqlite3.connect(copy)
-                try:
-                    source.backup(dest)  # a consistent snapshot, even mid-write
-                finally:
-                    dest.close()
-                    source.close()
-            else:
-                shutil.copy2(path, copy)
+            try:
+                if path.suffix.lower() == ".db":
+                    _copy_database(path, copy)
+                else:
+                    shutil.copy2(path, copy)
+            except (OSError, sqlite3.Error) as exc:  # one unreadable file shouldn't cost everyone else their backup
+                log.warning("Left %s out of today's backup: %s", path, exc)
         partial = folder() / f".jobquest-{day}.zip.part"
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(staging.rglob("*")):

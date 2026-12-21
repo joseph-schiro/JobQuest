@@ -50,3 +50,18 @@ def test_only_the_last_week_is_kept(tmp_path, monkeypatch):
     assert kept == [f"jobquest-2026-12-{d:02d}.zip" for d in range(4, 11)]
     assert backup.status()["kept"] == backup.KEEP
     assert not list(backup.folder().glob(".*"))  # no half-made files left behind
+
+
+def test_a_database_that_vanished_isnt_recreated_and_the_rest_still_back_up(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    make_db(tmp_path / "jobquest.db", ["mine"]).close()
+    gone = tmp_path / "people" / "3" / "jobquest.db"
+    gone.parent.mkdir(parents=True)
+    copy = tmp_path / "copy.db"
+    try:
+        backup._copy_database(gone, copy)  # removed a moment ago: read-only opening fails instead of making it again
+    except sqlite3.Error:
+        pass
+    assert not gone.exists()
+    with zipfile.ZipFile(backup.run("2026-12-22")) as archive:
+        assert "jobquest.db" in archive.namelist()
