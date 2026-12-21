@@ -95,3 +95,15 @@ def test_email_endpoints():
     res = c.post("/api/tracker/email/apply", json={"job_id": job_id, "kind": "offer", "summary": "An offer!"})
     assert res.status_code == 200
     assert c.get(f"/api/jobs/{job_id}").json()["user_status"] == "offer"
+
+
+def test_shared_title_words_alone_dont_pick_the_job():
+    import asyncio
+
+    from jobquest.services import inbox
+
+    jobs = [{"id": 1, "title": "IT Support Specialist", "company": "LifeMD", "status": "applied"}]
+    ranked = inbox.match_jobs("Thank you for your interest in the Technical Support Specialist role with Action Labor & Staffing.", jobs)
+    assert ranked and ranked[0][1] < 2.5  # on the shortlist, not chosen
+    ranked = inbox.match_jobs("Thanks for applying to LifeMD.", jobs)
+    assert ranked and ranked[0][1] >= 2.5  # the company named: chosen

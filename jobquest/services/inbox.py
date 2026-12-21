@@ -114,7 +114,10 @@ async def read(text: str) -> dict:
     text = text.strip()[:8000]
     jobs = tracked_jobs()
     ranked = match_jobs(text, jobs)
-    guess = {"kind": guess_kind(text), "job_id": ranked[0][0] if ranked else None, "summary": "", "interview_at": None,
+    # Picked for them only on real evidence (the company named, or the exact title); shared title words alone
+    # ("Support Specialist") just put the job on the shortlist, so a rejection never lands on the wrong application.
+    sure = ranked[0][0] if ranked and ranked[0][1] >= 2.5 else None
+    guess = {"kind": guess_kind(text), "job_id": sure, "summary": "", "interview_at": None,
              "interview_kind": "", "with_whom": "", "to_do": "", "ai": False}  # fmt: skip
     provider = llm.get_provider("interactive")
     if provider is not None:
