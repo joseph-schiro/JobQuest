@@ -70,7 +70,7 @@ export function SignIn({ me }: { me: Me }) {
   const heading =
     mode === 'join'
       ? invite?.from
-        ? `${invite.from} saved you a seat`
+        ? `${invite.from} saved you a seat${me.house ? ` at ${me.house.replace(/^the /i, 'the ')}` : ''}`
         : 'You’re invited'
       : mode === 'reset'
         ? 'Pick a new password'
@@ -87,7 +87,7 @@ export function SignIn({ me }: { me: Me }) {
           <img src="/favicon.svg" alt="" />
           <span>JobQuest</span>
         </div>
-        <p className="signin-tag">{me.house ? `${me.house}. A job hunt with good company.` : 'A job hunt with good company.'}</p>
+        <p className="signin-tag">A job hunt with good company.</p>
         <div className="signin-party" aria-hidden="true">
           <WizardSprite size={76} mood="happy" />
           <ScoutSprite size={70} mood="happy" />

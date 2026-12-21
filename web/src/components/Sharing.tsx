@@ -292,7 +292,7 @@ export function FamilyPanel({ me }: { me: Me }) {
 /** A friendly note to send with an invite link. */
 function inviteMessage(link: string, who: string, me: Me) {
   const hi = who ? `Hi ${who.split(' ')[0]}!` : 'Hi!'
-  return `${hi} I set up JobQuest${me.house ? ` (${me.house})` : ''} for job hunting: it searches the big job boards for you, sorts out the real openings, and helps with resumes, cover letters and interview practice. Your account is private to you.\n\nHere's your invite (it works once, for the next week): ${link}\n\n${me.name ?? ''}`.trim()
+  return `${hi} I set up JobQuest${me.house ? ` (${me.house})` : ''} for job hunting: it searches the big job boards for you, sorts out the real openings, and helps with resumes, cover letters and interview practice. Nobody else on it sees your resume or your jobs.\n\nHere's your invite (it works once, for the next week): ${link}\n\n${me.name ?? ''}`.trim()
 }
 
 /** Signed in to a shared JobQuest: who you are, a new password, and signing out. */
