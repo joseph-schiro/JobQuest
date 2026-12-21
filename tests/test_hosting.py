@@ -281,3 +281,13 @@ def test_restart_answers_first_then_restarts(monkeypatch):
     c = TestClient(create_app(), base_url="http://127.0.0.1:8765")
     assert c.post("/api/host/restart").json() == {"ok": True}
     assert called.wait(3)
+
+
+def test_a_guest_cant_hog_the_shared_ai(shared, monkeypatch):
+    from jobquest import gate
+
+    monkeypatch.setattr(gate, "GUEST_AI", (3, 600))
+    owner = owner_client()
+    guest = guest_client(owner, "alex_ai")
+    codes = [guest.post("/api/jobs/999999/letters", json={}).status_code for _ in range(4)]
+    assert codes[:3] != [429, 429, 429] and codes[3] == 429

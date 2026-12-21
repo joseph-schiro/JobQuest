@@ -34,6 +34,12 @@ async def _nothing() -> None:
     return None
 
 
+def _recover() -> None:
+    """A resume read or cover letter cut off by a restart goes back to where it can be tried again."""
+    profile_service.recover_interrupted()
+    letter_service.recover_interrupted()
+
+
 async def _stop_scanner() -> None:
     await scanner.stop()
     scanner.drop(db.tenant().id)  # type: ignore[attr-defined]
@@ -48,6 +54,7 @@ async def _stop_realm_sync() -> None:
 background.register(start=lambda: scanner.start(), stop=_stop_scanner)
 background.register(start=lambda: realm_sync.start(), stop=_stop_realm_sync)
 background.register(start=settings.migrate_look, stop=_nothing)  # each person's one-time look moves
+background.register(start=_recover, stop=_nothing)
 
 
 def _start_sharing() -> None:
@@ -64,8 +71,6 @@ def _start_sharing() -> None:
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
     bus.bind_loop(asyncio.get_running_loop())
-    profile_service.recover_interrupted()
-    letter_service.recover_interrupted()
     background.live = True
     background.start(0)  # this computer's own person
     if config.HOST_MODE:

@@ -31,6 +31,7 @@ log = logging.getLogger(__name__)
 
 MIN_PREFILTER = 25  # below this a job isn't worth an AI call
 FORCED_SCAN_MIN_GAP = timedelta(minutes=10)  # even "Scan now" won't hammer an API faster than this
+GUEST_FORCED_GAP = timedelta(minutes=60)  # a guest's "Search now", per board
 BLOCKED_COOLDOWN = (timedelta(hours=6), timedelta(hours=24))  # after a site pushes back: once, twice in a row
 
 # Shared by everyone on this computer (one person on the desktop app; several on a shared host):
@@ -356,6 +357,8 @@ def _source_due(key: str, min_minutes: int, forced: bool) -> bool:
         return True
     last = last if last.tzinfo else last.replace(tzinfo=timezone.utc)
     gap = FORCED_SCAN_MIN_GAP if forced else timedelta(minutes=min_minutes)
+    if forced and db.tenant().id != 0:
+        gap = max(gap, GUEST_FORCED_GAP)  # on a shared host, one home connection searches for everyone
     return datetime.now(timezone.utc) - last >= gap
 
 

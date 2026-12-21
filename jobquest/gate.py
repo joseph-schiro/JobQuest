@@ -19,6 +19,10 @@ OWNER_ONLY = ("/api/ollama", "/api/updates", "/api/desktop", "/api/autostart", "
               "/api/llm/test", "/api/notify/test")  # fmt: skip
 OWNER_ONLY_CHANGES = ("/api/power",)  # everyone may see whether the host computer is busy
 GUEST_CHANGES = (300, 600)  # a guest's changes per 10 minutes: plenty for a person, a wall for a runaway script
+# Requests that set the shared AI to work (letters, the Forge, practice calls, briefs, chats): one person can't hog it.
+AI_WORDS = ("letter", "forge", "interview", "brief", "email", "builder", "scout", "followup", "thanks", "counter", "reach", "draft",
+            "path", "analyze", "resume", "manual", "debrief", "reflect")  # fmt: skip
+GUEST_AI = (60, 600)
 
 
 def _cookie(header: str) -> str | None:
@@ -77,6 +81,9 @@ class HostGate:
                     return
                 if method not in ("GET", "HEAD") and not hosting.limiter.allow(f"changes:{who.id}", *GUEST_CHANGES):
                     await _reply(send, 429, "That's a lot at once. Give it a minute.")
+                    return
+                if method == "POST" and any(w in path for w in AI_WORDS) and not hosting.limiter.allow(f"ai:{who.id}", *GUEST_AI):
+                    await _reply(send, 429, "The AI is shared, and you've kept it busy for a while. Give it a few minutes.")
                     return
         member_token = hosting.current.set(who)
         tenant_token = db._current.set(hosting.tenant_for(who)) if who is not None else None  # noqa: SLF001
