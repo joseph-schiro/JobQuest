@@ -12,6 +12,8 @@ import { dayDiff, parseUtc, whenWord } from '../components/when'
 const DEFAULT_FOLLOWUP = 'Follow up if you haven’t heard back'
 import '../components/Timeline.css'
 
+const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches // no dragging between columns on a phone
+
 const COLUMNS: { status: Exclude<UserStatus, null | 'hidden'>; title: string }[] = [
   { status: 'saved', title: 'Saved' },
   { status: 'applied', title: 'Applied' },
@@ -62,7 +64,9 @@ export function QuestLog({ onOpenJob, version, onChanged }: { onOpenJob: (id: nu
       <header className="page-head">
         <div>
           <h1>Applications</h1>
-          <p>Drag a card to the next column as things move along. You’ll get a reminder to follow up a week after you apply.</p>
+          <p>
+            {touch ? 'Tap a job to move it along.' : 'Drag a card to the next column as things move along.'} You’ll get a reminder to follow up a week after you apply.
+          </p>
         </div>
         <div className="row">
           <PasteEmail onChanged={() => (api.jobs('tracker').then(setJobs), onChanged())} className="btn ghost" />

@@ -5,6 +5,7 @@ import { BoardsOffer } from '../components/BoardsOffer'
 import { isGuest, useMe } from '../host'
 import { ComingUp } from '../components/ComingUp'
 import { DailyChest } from '../components/DailyChest'
+import { Medal } from '../components/Medal'
 import { Icon } from '../components/Icon'
 import { PowerIntro } from '../components/Power'
 import { ScoutSprite } from '../components/Scout'
@@ -355,12 +356,12 @@ export function Hub({
           </section>
 
           {game && (
-            <section className="panel">
+            <section className="panel ach-panel">
               <h3>Achievements</h3>
               <div className="achievements">
                 {game.achievements.map((a) => (
                   <div key={a.key} className={`ach ${a.unlocked_at ? 'on' : ''}`} title={a.description}>
-                    <span className="ach-icon">{a.unlocked_at ? a.icon : <Icon name="lock" size={18} />}</span>
+                    <Medal id={a.key} earned={!!a.unlocked_at} size={38} />
                     <div>
                       <div className="ach-title">{a.title}</div>
                       <div className="faint small">{a.description}</div>

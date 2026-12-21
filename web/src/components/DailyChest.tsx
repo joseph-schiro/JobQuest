@@ -3,6 +3,7 @@ import { api } from '../api'
 import { burst, confetti, RARITY_COLORS } from '../game/fx'
 import { sfx } from '../game/sfx'
 import './DailyChest.css'
+import { ChestArt } from './ChestArt'
 
 type Result = { rarity: string; xp: number; tip: string }
 
@@ -29,7 +30,9 @@ export function DailyChest({ onStart, onOpened }: { onStart: () => void; onOpene
   return (
     <section className={`panel chest-card ${phase} ${result ? `rarity-${result.rarity}` : ''}`}>
       <button ref={chest} className="chest-btn" onClick={open} disabled={phase !== 'closed'} aria-label="Open today's chest">
-        <span className="chest-art">{phase === 'open' ? '💰' : '🎁'}</span>
+        <span className="chest-art">
+          <ChestArt open={phase === 'open'} />
+        </span>
       </button>
       <div className="chest-text">
         {phase !== 'open' ? (
@@ -44,7 +47,7 @@ export function DailyChest({ onStart, onOpened }: { onStart: () => void; onOpene
                 <span className="rarity-tag">{result.rarity}</span>
                 <strong className="gold">+{result.xp} XP</strong>
               </div>
-              <p className="chest-tip">📜 {result.tip}</p>
+              <p className="chest-tip">{result.tip}</p>
               <button className="btn sm ghost" onClick={onOpened}>
                 Nice!
               </button>

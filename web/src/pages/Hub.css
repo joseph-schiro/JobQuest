@@ -72,9 +72,10 @@
 .how-list { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
 .how-list strong { color: var(--text); font-weight: 600; }
 
-.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.ach { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); opacity: 0.45; filter: grayscale(0.8); }
-.ach.on { opacity: 1; filter: none; }
+.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.ach-panel { grid-column: 1 / -1; }
+.ach { display: flex; gap: 10px; align-items: center; padding: 6px 4px; }
+.ach:not(.on) .ach-title { color: var(--muted); }
 .ach-icon { font-size: 1.3rem; }
 .ach-title { font-weight: 600; font-size: 0.9rem; }
 
