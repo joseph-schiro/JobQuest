@@ -47,3 +47,23 @@
 /* Calm mode: everything still works, nothing bounces, flashes or sparkles. */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.05s !important; }
 :root.calm .fx-canvas { display: none; }
+
+/* the stamp: lands with a thump, holds a moment, fades */
+.fx-stamp { position: fixed; inset: 0; z-index: 125; display: grid; place-items: center; pointer-events: none; }
+.fx-stamp span {
+  font-family: var(--display); font-weight: 900; font-size: clamp(2.6rem, 8vw, 5rem); letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--good, #3a7434); border: 6px solid currentColor; border-radius: 14px; padding: 6px 26px; transform: rotate(-10deg);
+  background: color-mix(in srgb, var(--panel, #fff) 82%, transparent); mix-blend-mode: multiply; opacity: 0;
+  animation: fx-stamp 1.5s ease forwards;
+}
+.fx-stamp.status_offer span { color: var(--gold-ink, var(--gold)); }
+.fx-stamp.status_interviewing span { color: var(--accent-2); }
+@keyframes fx-stamp {
+  0% { opacity: 0; transform: rotate(-10deg) scale(2.2); }
+  14% { opacity: 1; transform: rotate(-10deg) scale(0.94); }
+  22% { transform: rotate(-10deg) scale(1.03); }
+  30%, 72% { opacity: 1; transform: rotate(-10deg) scale(1); }
+  100% { opacity: 0; transform: rotate(-10deg) scale(1); }
+}
+:root[data-theme='field-night'] .fx-stamp span, :root[data-theme='calm-night'] .fx-stamp span { mix-blend-mode: normal; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+@media (prefers-reduced-motion: reduce) { .fx-stamp { display: none; } }

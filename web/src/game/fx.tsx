@@ -11,6 +11,9 @@ import './fx.css'
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; spin: number; rot: number; shape: 'dot' | 'square' | 'star' }
 type Floater = { id: number; text: string; x: number; y: number; cls: string }
+/** Milestones that deserve a stamp on the page (reward kinds from services/game.py). */
+const STAMPS: Record<string, string> = { job_applied: 'Applied!', status_interviewing: 'Interview!', status_offer: 'Offer!' }
+
 type Banner = { id: number; icon: string; title: string; body: string; kind: 'quest' | 'achievement' }
 
 const particles: Particle[] = []
@@ -83,6 +86,7 @@ export function GameFX() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [floaters, setFloaters] = useState<Floater[]>([])
   const [banners, setBanners] = useState<Banner[]>([])
+  const [stamp, setStamp] = useState<{ id: number; text: string; kind: string } | null>(null)
   const [levelUp, setLevelUp] = useState<{ level: number; title: string } | null>(null)
 
   useEffect(() => {
@@ -150,6 +154,13 @@ export function GameFX() {
   useServerEvents((e) => {
     if (e.type !== 'xp') return
     const r = e.data as unknown as Reward & { kind: string }
+    // The big steps get an ink stamp: you did the hard part.
+    const stampText = STAMPS[r.kind]
+    if (stampText && r.xp_gained > 0 && !isCalm()) { // once per job: moving a card back and forth doesn't stamp again
+      const id = nextId++
+      setStamp({ id, text: stampText, kind: r.kind })
+      setTimeout(() => setStamp((s) => (s?.id === id ? null : s)), 1500)
+    }
     // After a rejection or a closed application: acknowledge it quietly. No confetti, no pop-up over the kind words.
     const gentle = r.kind === 'rejection_logged' || r.kind === 'loop_closed'
     if (r.xp_gained > 0) {
@@ -202,6 +213,11 @@ export function GameFX() {
           </div>
         ))}
       </div>
+      {stamp && (
+        <div className={`fx-stamp ${stamp.kind}`} key={stamp.id} aria-hidden>
+          <span>{stamp.text}</span>
+        </div>
+      )}
       {levelUp && (
         <div className="levelup" role="dialog" aria-label="Level up" onClick={() => setLevelUp(null)}>
           <div className="levelup-card" onClick={(e) => e.stopPropagation()}>
