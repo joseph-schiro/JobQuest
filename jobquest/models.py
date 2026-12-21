@@ -43,7 +43,7 @@ class Job(Base):
     """A job posting plus everything JobQuest has worked out about it.
 
     Pipeline `stage` values:
-      duplicate      same company+title already stored (counted on the original)
+      duplicate      the same job already stored, from this or another board (counted on the original)
       filtered       rejected by the cheap rule-based prefilter
       queued_match   waiting for the AI fit check
       match_low      fit score under the user's threshold
@@ -76,13 +76,16 @@ class Job(Base):
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     found_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
-    dedupe_key: Mapped[str] = mapped_column(String(500), index=True)
+    dedupe_key: Mapped[str] = mapped_column(String(500), index=True)  # company|title|place, tidied (services/dedupe.py)
     duplicate_count: Mapped[int] = mapped_column(Integer, default=0)
+    also_at: Mapped[list | None] = mapped_column(JSON)  # the same job listed elsewhere: [{"source", "url"}]
+    simhash: Mapped[str | None] = mapped_column(String(16))  # fingerprint of the description, for spotting reposts
 
     stage: Mapped[str] = mapped_column(String(16), default="filtered", index=True)
     stage_error: Mapped[str | None] = mapped_column(Text)
     prefilter_score: Mapped[float] = mapped_column(Float, default=0)
     prefilter_notes: Mapped[list | None] = mapped_column(JSON)
+    fit: Mapped[dict | None] = mapped_column(JSON)  # what the rules worked out: level, years, skills, eligibility (services/prefilter.py)
     match_score: Mapped[int | None] = mapped_column(Integer)
     match_detail: Mapped[dict | None] = mapped_column(JSON)
     legit_score: Mapped[int | None] = mapped_column(Integer)
