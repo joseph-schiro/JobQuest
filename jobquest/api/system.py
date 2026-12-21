@@ -32,10 +32,15 @@ def health() -> dict:
 # ---------------------------------------------------------------- power: how hard the local AI works
 
 
+_ollama_down_until = [0.0]  # Ollama didn't answer: don't make every power change wait on it again for a bit
+
+
 async def _ollama_memory() -> dict | None:
     """What the local models hold in memory right now, from Ollama itself (None when not using Ollama)."""
+    import time
+
     cfg = settings.get_all()
-    if cfg["llm_provider"] != "ollama":
+    if cfg["llm_provider"] != "ollama" or time.monotonic() < _ollama_down_until[0]:
         return None
     import httpx
 
@@ -43,6 +48,7 @@ async def _ollama_memory() -> dict | None:
         async with httpx.AsyncClient(timeout=1.5) as client:
             loaded = (await client.get(f"{cfg['ollama_url'].rstrip('/')}/api/ps")).json().get("models", [])
     except (httpx.HTTPError, ValueError):
+        _ollama_down_until[0] = time.monotonic() + 15  # on Windows a refused local connection can take a second or two
         return None
     models = [{"name": pretty_name(m.get("name", "")), "gb": round(m.get("size", 0) / 1024**3, 1),
                "vram_gb": round(m.get("size_vram", 0) / 1024**3, 1)} for m in loaded]  # fmt: skip
