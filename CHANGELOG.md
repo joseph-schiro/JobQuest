@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0: AI optional
 
 - **AI is optional.** Choose *No AI for now* during setup, or *Turn AI off* in Settings → Your AI, and
   JobQuest runs on its own rules. It reads your resume in code for the character sheet (your name, job
