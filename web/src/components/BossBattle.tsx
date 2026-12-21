@@ -6,6 +6,7 @@ import { WizardWorking } from './Wizard'
 import { DragonScene } from '../call/Dragon'
 import { InterviewCall } from '../call/InterviewCall'
 import './BossBattle.css'
+import { Icon } from './Icon'
 
 const KIND: Record<string, string> = { behavioral: '🧠 Behavioral', technical: '🛠️ Technical', role: '🎯 Role', company: '🏢 Company', curveball: '🌀 Curveball' }
 
@@ -117,10 +118,10 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
       <section className="panel call-invite">
         <div className="call-invite-tile" aria-hidden>
           <DragonScene mood="idle" name={prep.boss.name} />
-          <span className="call-invite-live">● LIVE</span>
+          <span className="call-invite-live">Live</span>
         </div>
         <div className="call-invite-text">
-          <h3>📞 Take the interview call</h3>
+          <h3>Take the interview call</h3>
           <p className="muted small" style={{ margin: 0 }}>
             {prep.boss.name} calls you for a mock video interview: questions out loud, captions, a transcript, and real follow-ups. Answer by talking (great
             practice for the real thing) or by typing. Every answer still damages the boss.
@@ -128,7 +129,7 @@ export function BossBattle({ job, aiReady }: { job: JobDetail; aiReady: boolean 
           {prep.calls && prep.calls.length > 0 && <LastCall call={prep.calls[prep.calls.length - 1]} />}
         </div>
         <button className="btn primary call-invite-btn" onClick={startCall}>
-          📞 Start the call
+          <Icon name="phone" size={18} /> Start the call
         </button>
       </section>
       {call && (

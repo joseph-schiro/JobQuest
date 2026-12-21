@@ -309,6 +309,15 @@
   & .onboard-card { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; }
 }
 
+/* the practice call: still a call screen, but at the pine camp, in JobQuest's own type */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) .call {
+  --c-bg: #0c120f; --c-panel: #17221c; --c-panel-2: #23312a; --c-line: #33443b; --c-text: #eee6d3; --c-muted: #bdb5a1; --c-faint: #a39c89;
+  --c-accent: #7db9e6; --c-green: #5aa84a; --c-red: #d9583c; --c-gold: #f2c04e;
+  font-family: var(--body);
+}
+:is(:root[data-theme='field'], :root[data-theme='field-night']) .call-ringing { background: radial-gradient(60% 60% at 50% 40%, #23382b, #0c120f 75%); }
+:is(:root[data-theme='field'], :root[data-theme='field-night']) .call :is(h1, h2, h3, .call-title) { font-family: var(--display); }
+
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* quiet: no bounce, no grain-heavy paint on low-power setups */

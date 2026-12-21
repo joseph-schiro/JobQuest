@@ -179,7 +179,7 @@ export function JobDetail({
               <div className="jd-chips">
                 {job.match_score != null && (
                   <span className={`fit-chip ${job.match_score >= 85 ? 'great' : job.match_score >= 70 ? 'good' : 'meh'}`}>
-                    {fitWord(job.match_score)} · {job.match_score}%
+                    <b>{job.match_score}%</b> {fitWord(job.match_score)}
                   </span>
                 )}
                 <span className={`trust-chip ${legitClass(job.legit_score)}`}>{trustWord(job.legit_score)}</span>
