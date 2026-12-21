@@ -13,55 +13,57 @@ for each step, streaks that forgive a missed day, and a "rest day" button that c
 
 **Highlights**
 
-- 🏕️ **Share it with family and friends**: one always-on computer runs JobQuest for everyone; each
+- **Share it with family and friends**: one always-on computer runs JobQuest for everyone; each
   person signs in from any browser and their data stays theirs. Invite links, password resets, and a
-  fair share of the AI for each person. About $0 a month (see [HOSTING.md](HOSTING.md)).
-- 🌲 **The Field Kit look**: parchment and pine green, buttons you can press, one clear next step on
+  fair share of the AI for each person, and everyone's data backed up daily. About $0 a month (see
+  [HOSTING.md](HOSTING.md)).
+- **The Field Kit look**: parchment and pine green, buttons you can press, one clear next step on
   Home, and details only when you ask for them. Day, Night or Auto; other looks are one click away.
-- 🎯 **Screening that respects your time**: one card per job across boards, jobs you can't take set
-  aside with the reason (where you live, clearance, a big level jump), years and tools weighed, fresh
+- **Screening that respects your time**: one card per job across boards, jobs you can't take set
+  aside with the reason (where you live, clearance, a big level jump), years and tools weighed, other
+  names for the same job counted (a Help Desk Technician posting for an IT Support Specialist), fresh
   postings first, and learning from what you keep and pass on.
-- ⚡ **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
+- **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
   gentle mode on battery, and a pause while you game. A live meter shows what it's doing.
-- 🗓️ **Applications that remember for you**: follow-up reminders after you apply, interview dates with
+- **Applications that remember for you**: follow-up reminders after you apply, interview dates with
   reminders and a calendar file, thank-you notes afterwards, and *Coming up* on Home. Paste an
   employer's email and JobQuest updates the right application.
-- 🌱 **Kind on the hard days**: closing a job asks what happened; a rejection gets a kind word, your
+- **Kind on the hard days**: closing a job asks what happened; a rejection gets a kind word, your
   own plan for a day like this, and XP for facing it. A private journal, an end-of-day wrap, and a
   week of days you showed up instead of a streak to break.
-- 👻 **Ghost-job hints, your numbers, typical pay**: old and reposted listings flagged with reasons,
+- **Ghost-job hints, your numbers, typical pay**: old and reposted listings flagged with reasons,
   what's getting replies, and what jobs like yours pay.
-- 🤝 **People and offers**: who you know at each company, with a referral ask drafted from your notes;
+- **People and offers**: who you know at each company, with a referral ask drafted from your notes;
   offers compared side by side, with a polite *ask for more* email.
-- 🃏 **New jobs**: one card at a time with the essentials; swipe (or press ← →) to keep or pass.
-- 🐕 **Bramble, your job scout**: wrong kind of jobs coming back? Tell him in plain words ("too much
+- **New jobs**: one card at a time with the essentials; swipe (or press ← →) to keep or pass.
+- **Bramble, your job scout**: wrong kind of jobs coming back? Tell him in plain words ("too much
   experience, no COBOL") and he remembers, on every search.
-- 🐸 **Mossworth builds your resume**: no resume, or an old one? He asks easy questions (typed, or as a
+- **Mossworth builds your resume**: no resume, or an old one? He asks easy questions (typed, or as a
   voice call) and writes it with you, only from your own words.
-- 📋 **Job briefs**: every posting boiled down to boxes: pay, where, schedule, level, must-haves
+- **Job briefs**: every posting boiled down to boxes: pay, where, schedule, level, must-haves
   (checked against your skills), nice-to-haves, duties, tools, perks, deal-breakers. The full
   posting is one tab away, cleanly formatted.
-- 🏰 **The big boards** (opt-in): Indeed, LinkedIn, Dice and ClearanceJobs searched every few hours
+- **The big boards** (opt-in): Indeed, LinkedIn, Dice and ClearanceJobs searched every few hours
   alongside the free feeds, plus We Work Remotely and Workable, Recruitee and SmartRecruiters boards.
-- 🤺 **The Squire**: fills in job applications for you in its own browser window, from your saved
+- **The Squire**: fills in job applications for you in its own browser window, from your saved
   details and resume (optionally tailored per job). It asks you about anything it can't back up,
   learns your answers, and only auto-submits if you choose that mode.
-- 🧭 **Choose your path**: tell the wizard the career you *want*, not just the one you have. He finds
+- **Choose your path**: tell the wizard the career you *want*, not just the one you have. He finds
   stepping-stone jobs you can land now, scores your readiness, and gives you a quest line; the Hunt
   leans toward it as much as you like.
-- 🧙 **Mumblewick the Mostly Wise**: the (mildly forgetful) wizard who does all the AI work, with
+- **Mumblewick the Mostly Wise**: the (mildly forgetful) wizard who does all the AI work, with
   his own sprite and animations. Talkative or quiet, your call.
-- 🔍 **Check a job**: paste anything (a posting, a recruiter's message) or a link, and get the same
+- **Check a job**: paste anything (a posting, a recruiter's message) or a link, and get the same
   fit, legitimacy and brief checks.
-- ⚒️ **The Forge**: tailors *your own* resume to one job. A Word file is edited in place (your name,
+- **The Forge**: tailors *your own* resume to one job. A Word file is edited in place (your name,
   fonts and layout untouched); every change is checked, highlighted and can be switched off.
-- 🐉 **Interview boss battles**: likely questions for that exact job, practice answers, kind and
+- **Interview boss battles**: likely questions for that exact job, practice answers, kind and
   honest AI feedback. Good answers deal damage until the boss falls.
-- 📞 **The interview call**: the boss calls you. A talking dragon asks the questions out loud, with
+- **The interview call**: the boss calls you. A talking dragon asks the questions out loud, with
   captions and a transcript; answer with your mic or by typing.
-- 🍺 **The Tavern** (optional, online): friends, parties with a shared weekly goal, guilds with
+- **The Tavern** (optional, online): friends, parties with a shared weekly goal, guilds with
   weekly chest quests, chat, cheers and leaderboards, through a JobQuest *Realm* server.
-- 📱 Works on a phone-sized screen (bottom tab bar, swipeable cards), ready for a future website.
+- Works on a phone (bottom tab bar, swipeable cards, the job's tabs all on screen), including a shared JobQuest opened in a phone's browser.
 
 ## Install (Windows)
 
