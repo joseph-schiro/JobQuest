@@ -16,8 +16,11 @@
   automatically and can find each other, send cheers, form a party with a weekly goal, or start a
   guild, with no realm server to set up. Nobody from outside can sign up to it.
 - **Restart now**: switching sharing on or off restarts JobQuest with one click.
-- **Make it yours**: give your shared JobQuest a name for the sign-in page ("The Schiro house"), and each
-  invite link comes with a friendly message to copy and send. When several people ask the AI for things
+- **Daily backups**: a shared JobQuest copies everyone's data once a day and keeps the last week, safely
+  even while people are using it. The Family panel shows when the newest one was made, and HOSTING.md
+  covers copying them to another drive and restoring one.
+- **Make it yours**: give your shared JobQuest a name ("Joseph saved you a seat at the Schiro house"), and
+  each invite link comes with a friendly message to copy and send. When several people ask the AI for things
   at once, the side panel says it's busy and how many are in line, so a slow answer has a reason.
 - People using a shared JobQuest from a browser get **browser notifications** for new finds and
   reminders while the tab is in the background.
