@@ -8,9 +8,11 @@
 .share-restart { display: flex; gap: 10px; align-items: flex-start; }
 .share-restart svg { flex: none; margin-top: 3px; }
 
-.family-invite .row input { flex: 1; min-width: 0; }
+.family-invite .row { flex-wrap: wrap; }
+.family-invite .row input { flex: 1 1 200px; min-width: 0; }
 .family-link { border: var(--border-w) dashed var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.family-link code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; }
+.family-link .row { flex-wrap: wrap; }
+.family-link code { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; }  /* on a phone the link gets its own line */
 .family-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .family-people li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
 .family-people li:first-child { border-top: 0; }
