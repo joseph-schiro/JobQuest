@@ -253,6 +253,7 @@ class SyncWeek(BaseModel):
 class Badge(BaseModel):
     icon: str = Field(max_length=EMOJI_MAX)
     title: str = Field(max_length=40)
+    key: str | None = Field(default=None, max_length=40)  # the achievement, for clients that draw their own emblems
 
 
 class Sync(BaseModel):

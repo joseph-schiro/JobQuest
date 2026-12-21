@@ -611,7 +611,7 @@ export type RealmUser = {
   bio: string
   online: boolean
   week: RealmWeek
-  badges?: { icon: string; title: string }[]
+  badges?: { icon: string; title: string; key?: string }[]
 }
 export type RealmMe = RealmUser & {
   discoverable: boolean

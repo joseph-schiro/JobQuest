@@ -21,18 +21,24 @@ import { burst, RARITY_COLORS } from '../game/fx'
 import { sfx } from '../game/sfx'
 import './Tavern.css'
 import { kept } from '../host'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
+import { Medal } from '../components/Medal'
 
 type Tab = 'hall' | 'friends' | 'party' | 'guild' | 'ranks' | 'me'
 /** Open someone's profile card from anywhere in the Tavern. */
 const ProfileCtx = createContext<(username: string) => void>(() => {})
 export const AVATARS = ['🧝', '🧙', '🛡️', '🏹', '🗡️', '🎻', '✨', '🌿', '⚙️', '🔮', '⚔️', '🧘', '🧭', '🐉', '🦊', '🦉', '🐺', '🦁', '🐢', '🌟', '🔥', '🌙', '🍀', '🐙']
 const EMBLEMS = ['🏰', '🔥', '🐉', '🦉', '⚔️', '🛡️', '🌙', '🌟', '🍀', '🦊', '🐺', '💎', '🏹', '🧭', '📜', '🗝️']
-const GOALS: Record<RealmParty['goal_kind'], { label: string; icon: string }> = {
-  applications: { label: 'applications sent', icon: '⚔️' },
-  hunts: { label: 'Hunt decisions', icon: '🎯' },
-  xp: { label: 'XP earned', icon: '⭐' },
-  quests: { label: 'quests completed', icon: '📜' },
+const GOALS: Record<RealmParty['goal_kind'], { label: string; icon: IconName }> = {
+  applications: { label: 'applications sent', icon: 'send' },
+  hunts: { label: 'Hunt decisions', icon: 'cards' },
+  xp: { label: 'XP earned', icon: 'star' },
+  quests: { label: 'quests completed', icon: 'scroll' },
+}
+// What each kind of milestone in the hall looks like (the realm sends an emoji too, for older clients).
+const FEED_ICON: Record<string, IconName> = {
+  applied: 'send', interview: 'phone', offer: 'trophy', achievement: 'star', level_up: 'spark', streak: 'flame', friend: 'users',
+  party: 'flag', joined: 'leaf',
 }
 
 export function Tavern({ game, profile }: { game: GameSummary | null; profile: Profile }) {
@@ -205,11 +211,11 @@ function RealmHub({ status, onSignedOut, onStatus }: { status: RealmStatus; onSi
           title="Share your latest progress now"
           onClick={async () => {
             const r = await api.realmSync()
-            toast(r.ok ? '🔄 Synced with the realm' : "Couldn't sync", r.ok ? (r.added ? `${r.added} new milestone${r.added === 1 ? '' : 's'} shared.` : 'Your stats are up to date.') : r.reason)
+            toast(r.ok ? 'Synced with the realm' : "Couldn't sync", r.ok ? (r.added ? `${r.added} new milestone${r.added === 1 ? '' : 's'} shared.` : 'Your stats are up to date.') : r.reason)
             loadMe()
           }}
         >
-          🔄 Sync
+          <Icon name="refresh" size={16} /> Sync
         </button>
       </section>
 
@@ -250,7 +256,7 @@ function ProfileCard({ username, me, onClose }: { username: string; me: RealmMe;
   }, [username])
   const add = async () => {
     const r = await api.realm<{ status: string }>('POST', 'friends/request', { username })
-    toast(r.status === 'accepted' ? '🤝 You are now friends!' : '📨 Friend request sent', `@${username}`)
+    toast(r.status === 'accepted' ? 'You are now friends!' : 'Friend request sent', `@${username}`)
     setP((cur) => (cur ? { ...cur, relation: r.status === 'accepted' ? 'friend' : 'outgoing' } : cur))
     sfx.click()
   }
@@ -285,11 +291,17 @@ function ProfileCard({ username, me, onClose }: { username: string; me: RealmMe;
             {p.bio && <p className="profile-bio">“{p.bio}”</p>}
             {(p.badges?.length ?? 0) > 0 && (
               <div className="badges" aria-label="Achievements">
-                {p.badges!.map((b) => (
-                  <span key={b.title} className="badge-icon" title={b.title}>
-                    {b.icon}
-                  </span>
-                ))}
+                {p.badges!.map((b) =>
+                  b.key ? (
+                    <span key={b.title} title={b.title}>
+                      <Medal id={b.key} earned size={34} />
+                    </span>
+                  ) : (
+                    <span key={b.title} className="badge-icon" title={b.title}>
+                      {b.icon}
+                    </span>
+                  ),
+                )}
               </div>
             )}
             {p.guild && (
@@ -308,7 +320,8 @@ function ProfileCard({ username, me, onClose }: { username: string; me: RealmMe;
                 <div className="faint small" style={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>Recent milestones</div>
                 {p.recent.slice(0, 5).map((a) => (
                   <div key={a.id} className="small">
-                    {a.icon} {a.text} <span className="faint">· {timeAgo(a.created_at)}</span>
+                    <Icon name={FEED_ICON[a.kind] ?? 'spark'} size={14} className="lead" />
+                    {a.text} <span className="faint">· {timeAgo(a.created_at)}</span>
                   </div>
                 ))}
               </div>
@@ -316,16 +329,18 @@ function ProfileCard({ username, me, onClose }: { username: string; me: RealmMe;
             {p.username !== me.username && (
               <div className="row">
                 {p.relation === 'friend' ? (
-                  <span className="chip">🤝 Friends</span>
+                  <span className="chip">Friends</span>
                 ) : p.relation === 'outgoing' ? (
-                  <span className="chip">📨 Request sent</span>
+                  <span className="chip">Request sent</span>
                 ) : (
                   <button className="btn primary sm" onClick={add}>
-                    {p.relation === 'incoming' ? '🤝 Accept friend request' : '+ Add friend'}
+                    {p.relation === 'incoming' ? 'Accept friend request' : '+ Add friend'}
                   </button>
                 )}
                 <span className="spacer" />
-                <button className="btn sm ghost" onClick={() => setReporting(true)}>⚑ Report or block</button>
+                <button className="btn sm ghost" onClick={() => setReporting(true)}>
+                  <Icon name="flag" size={14} /> Report or block
+                </button>
               </div>
             )}
             {reporting && <SafetyDialog target={{ username: p.username, display_name: p.display_name }} onClose={() => setReporting(false)} onBlocked={onClose} />}
@@ -361,7 +376,7 @@ function SafetyDialog({ target, onClose, onBlocked }: { target: ReportTarget; on
     try {
       if (reason) await api.realm('POST', 'reports', { username: target.username, reason, details, activity_id: target.activity_id, message_id: target.message_id })
       if (alsoBlock) await api.realm('POST', 'blocks', { username: target.username })
-      toast(reason ? '⚑ Report sent' : '🚫 Blocked', alsoBlock ? `You won't see ${target.display_name} anymore.` : "The realm's keepers will take a look.")
+      toast(reason ? 'Report sent' : 'Blocked', alsoBlock ? `You won't see ${target.display_name} anymore.` : "The realm's keepers will take a look.")
       if (alsoBlock) onBlocked?.()
       onClose()
     } catch (e) {
@@ -377,7 +392,7 @@ function SafetyDialog({ target, onClose, onBlocked }: { target: ReportTarget; on
         <div className="row">
           {(['spam', 'harassment', 'scam', 'other'] as const).map((r) => (
             <button key={r} className={`chip toggle ${reason === r ? 'on' : ''}`} onClick={() => setReason(reason === r ? null : r)}>
-              {{ spam: '📢 Spam', harassment: '😠 Harassment', scam: '🚩 Scam', other: '❔ Other' }[r]}
+              {{ spam: 'Spam', harassment: 'Harassment', scam: 'Scam', other: 'Other' }[r]}
             </button>
           ))}
         </div>
@@ -428,7 +443,7 @@ function Hall({ me }: { me: RealmMe }) {
   if (!items.length)
     return (
       <div className="panel empty-hall">
-        <div style={{ fontSize: '2.4rem' }}>🕯️</div>
+        <Icon name="users" size={40} className="empty-hall-icon" />
         <h3>The hall is quiet</h3>
         <p className="muted">Add friends or join a guild, and their wins show up here. Your own milestones appear as you play.</p>
       </div>
@@ -446,13 +461,15 @@ function Hall({ me }: { me: RealmMe }) {
             </div>
             <div className="faint small">{timeAgo(a.created_at)}</div>
           </div>
-          <span className="feed-icon" aria-hidden>{a.icon}</span>
+          <span className="feed-icon" aria-hidden>
+            <Icon name={FEED_ICON[a.kind] ?? 'spark'} size={20} />
+          </span>
           <button className={`cheer ${a.cheered ? 'on' : ''}`} onClick={(e) => cheer(a, e.currentTarget)} title={a.cheered ? 'Undo cheer' : 'Cheer!'}>
             <Icon name="heart" size={14} /> {a.cheers || ''}
           </button>
           {a.user.username !== me.username && (
             <button className="flag" title="Report or block" onClick={() => setReporting({ username: a.user.username, display_name: a.user.display_name, activity_id: a.id })}>
-              ⚑
+              <Icon name="flag" size={14} />
             </button>
           )}
         </article>
@@ -498,7 +515,7 @@ function Friends({ onChanged }: { onChanged: () => void }) {
 
   const add = async (username: string) => {
     const r = await api.realm<{ status: string }>('POST', 'friends/request', { username })
-    toast(r.status === 'accepted' ? '🤝 You are now friends!' : '📨 Friend request sent', `@${username}`)
+    toast(r.status === 'accepted' ? 'You are now friends!' : 'Friend request sent', `@${username}`)
     sfx.click()
     setResults((list) => list.map((u) => (u.username === username ? { ...u, relation: r.status === 'accepted' ? 'friend' : 'outgoing' } : u)))
     load()
@@ -518,16 +535,16 @@ function Friends({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="col" style={{ gap: 14 }}>
       <section className="panel">
-        <h3>🔎 Find adventurers</h3>
+        <h3>Find adventurers</h3>
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by username or name" />
         {results.length > 0 && (
           <div className="people" style={{ marginTop: 10 }}>
             {results.map((u) => (
               <PersonRow key={u.id} user={u}>
                 {u.relation === 'friend' ? (
-                  <span className="chip small">🤝 Friends</span>
+                  <span className="chip small">Friends</span>
                 ) : u.relation === 'outgoing' ? (
-                  <span className="chip small">📨 Requested</span>
+                  <span className="chip small">Requested</span>
                 ) : (
                   <button className="btn sm primary" onClick={() => add(u.username)}>
                     {u.relation === 'incoming' ? 'Accept' : '+ Add'}
@@ -540,7 +557,7 @@ function Friends({ onChanged }: { onChanged: () => void }) {
       </section>
       {data && data.incoming.length > 0 && (
         <section className="panel">
-          <h3>📨 Friend requests</h3>
+          <h3>Friend requests</h3>
           <div className="people">
             {data.incoming.map((u) => (
               <PersonRow key={u.id} user={u}>
@@ -552,7 +569,7 @@ function Friends({ onChanged }: { onChanged: () => void }) {
         </section>
       )}
       <section className="panel">
-        <h3>👥 Your friends {data ? `(${data.friends.length})` : ''}</h3>
+        <h3>Your friends {data ? `(${data.friends.length})` : ''}</h3>
         {!data ? (
           <div className="spinner" />
         ) : data.friends.length === 0 ? (
@@ -562,7 +579,7 @@ function Friends({ onChanged }: { onChanged: () => void }) {
             {data.friends.map((u) => (
               <PersonRow key={u.id} user={u} showWeek>
                 <button className="btn sm ghost" onClick={() => setReporting({ username: u.username, display_name: u.display_name })} title="Report or block">
-                  ⚑
+                  <Icon name="flag" size={14} />
                 </button>
                 <button className="btn sm ghost danger" onClick={() => window.confirm(`Remove ${u.display_name} from your friends?`) && remove(u.friendship_id)} title="Remove friend">
                   ✕
@@ -641,7 +658,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
           </form>
         </section>
         <section className="panel">
-          <h3>🔑 Join with a code</h3>
+          <h3>Join with a code</h3>
           <p className="muted small">Got a 6-letter party code from a friend? Enter it here.</p>
           <form className="row" onSubmit={(e) => (e.preventDefault(), act(() => api.realm('POST', 'parties/join', { code })))}>
             <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABC123" maxLength={8} required style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.2em' }} />
@@ -664,15 +681,16 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
           <button
             className="chip toggle"
             title="Copy the invite code"
-            onClick={() => navigator.clipboard.writeText(party.code).then(() => toast('📋 Party code copied', `Send ${party.code} to a friend so they can join.`))}
+            onClick={() => navigator.clipboard.writeText(party.code).then(() => toast('Party code copied', `Send ${party.code} to a friend so they can join.`))}
           >
-            🔑 {party.code}
+            <Icon name="key" size={14} /> {party.code}
           </button>
         </div>
         <div className="party-goal">
           <div className="row small">
             <strong>
-              {goal.icon} Weekly goal: {party.goal_target} {goal.label}
+              <Icon name={goal.icon} size={14} className="lead" />
+              Weekly goal: {party.goal_target} {goal.label}
             </strong>
             <span className="spacer" />
             <span className={pct >= 100 ? 'gold' : 'muted'}>{pct >= 100 ? 'Goal reached! +100 XP each' : `${party.progress} / ${party.goal_target} · +100 XP each when reached`}</span>
@@ -685,7 +703,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
               <GoalEditor party={party} onSave={(g) => act(() => api.realm('PATCH', 'parties/mine', g)).then(() => setEditGoal(false))} />
             ) : (
               <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setEditGoal(true)}>
-                ✏️ Change goal
+                Change goal
               </button>
             ))}
         </div>
@@ -695,7 +713,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
               <UserAvatar user={m} size={38} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="person-name">
-                  {m.display_name} {m.leader && <span title="Party leader">👑</span>} {m.username === me.username && <span className="faint small">(you)</span>}
+                  {m.display_name} {m.leader && <span className="chip small">Leader</span>} {m.username === me.username && <span className="faint small">(you)</span>}
                 </div>
                 <div className="bar" style={{ height: 7, marginTop: 4 }}>
                   <div style={{ width: `${(m.week[party.goal_kind] / top) * 100}%` }} />
@@ -710,7 +728,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
       <Chat messages={party.messages} me={me} onSend={(text) => act(() => api.realm('POST', 'parties/mine/chat', { text }))} placeholder="Message your party…" />
       {error && <div className="error-box small">{error}</div>}
       <button className="btn sm ghost danger" style={{ alignSelf: 'flex-start' }} onClick={() => window.confirm('Leave this party?') && act(() => api.realm('POST', 'parties/leave'))}>
-        🚪 Leave party
+        Leave party
       </button>
     </div>
   )
@@ -724,7 +742,7 @@ function GoalEditor({ party, onSave }: { party: RealmParty; onSave: (g: { goal_k
       <select value={kind} onChange={(e) => setKind(e.target.value as RealmParty['goal_kind'])} style={{ maxWidth: 220 }}>
         {Object.entries(GOALS).map(([k, g]) => (
           <option key={k} value={k}>
-            {g.icon} {g.label}
+            {g.label}
           </option>
         ))}
       </select>
@@ -745,7 +763,7 @@ function Chat({ messages, me, onSend, placeholder }: { messages: RealmMessage[];
   }, [messages.length])
   return (
     <section className="panel chat">
-      <h3>💬 Chat</h3>
+      <h3>Chat</h3>
       <div className="chat-log" ref={box}>
         {messages.length === 0 && <div className="faint small">No messages yet. Say hi!</div>}
         {messages.map((m) => (
@@ -759,7 +777,7 @@ function Chat({ messages, me, onSend, placeholder }: { messages: RealmMessage[];
             </div>
             {m.user.username !== me.username && (
               <button className="flag" title="Report or block" onClick={() => setReporting({ username: m.user.username, display_name: m.user.display_name, message_id: m.id })}>
-                ⚑
+                <Icon name="flag" size={14} />
               </button>
             )}
           </div>
@@ -827,7 +845,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
       <div className="col" style={{ gap: 14 }}>
         <section className="panel">
           <div className="row">
-            <h3 style={{ margin: 0 }}>🏰 Guilds recruiting</h3>
+            <h3 style={{ margin: 0 }}>Guilds recruiting</h3>
             <span className="spacer" />
             <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search guilds" style={{ maxWidth: 220 }} />
           </div>
@@ -854,7 +872,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
         </section>
         <div className="grid-2">
           <form className="panel col" onSubmit={(e) => (e.preventDefault(), act(() => api.realm('POST', 'guilds', form), true))}>
-            <h3 style={{ margin: 0 }}>⚒️ Found a guild</h3>
+            <h3 style={{ margin: 0 }}>Found a guild</h3>
             <div className="row">
               <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Guild name" minLength={3} maxLength={40} required style={{ flex: 2 }} />
               <input type="text" value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value.toUpperCase() })} placeholder="TAG" minLength={2} maxLength={5} required style={{ flex: 1, textTransform: 'uppercase' }} />
@@ -873,7 +891,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
             <button className="btn primary">Found guild</button>
           </form>
           <form className="panel col" onSubmit={(e) => (e.preventDefault(), act(() => api.realm('POST', 'guilds/join-code', { invite_code: invite }), true))}>
-            <h3 style={{ margin: 0 }}>🗝️ Have an invite code?</h3>
+            <h3 style={{ margin: 0 }}>Have an invite code?</h3>
             <p className="muted small" style={{ margin: 0 }}>Private guilds hand out invite codes.</p>
             <input type="text" value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())} placeholder="Invite code" maxLength={10} required style={{ letterSpacing: '0.15em' }} />
             <button className="btn">Join guild</button>
@@ -895,14 +913,14 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
               {guild.name} <span className="guild-tag">[{guild.tag}]</span>
             </h2>
             <div className="faint small">
-              {guild.members}/{guild.max} members · {guild.public ? 'Public' : 'Invite only'} · you are {guild.role === 'leader' ? 'the leader 👑' : guild.role === 'officer' ? 'an officer ⭐' : 'a member'}
+              {guild.members}/{guild.max} members · {guild.public ? 'Public' : 'Invite only'} · you are {guild.role === 'leader' ? 'the leader' : guild.role === 'officer' ? 'an officer' : 'a member'}
             </div>
             {guild.description && <p className="muted small" style={{ margin: '6px 0 0' }}>{guild.description}</p>}
           </div>
           <span className="spacer" />
           {guild.invite_code && (
-            <button className="chip toggle" onClick={() => navigator.clipboard.writeText(guild.invite_code!).then(() => toast('📋 Invite code copied', guild.invite_code!))}>
-              🗝️ {guild.invite_code}
+            <button className="chip toggle" onClick={() => navigator.clipboard.writeText(guild.invite_code!).then(() => toast('Invite code copied', guild.invite_code!))}>
+              <Icon name="key" size={14} /> {guild.invite_code}
             </button>
           )}
         </div>
@@ -917,7 +935,9 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
             <div className="chest-fill" style={{ width: `${pct}%` }} />
             {guild.tiers.map((t) => (
               <div key={t.name} className={`chest ${guild.week_xp >= t.xp ? 'open' : ''}`} style={{ left: `${(t.xp / gold) * 100}%` }} title={`${t.name}: ${t.xp} XP`}>
-                <span>{guild.week_xp >= t.xp ? t.icon : '🔒'}</span>
+                <span>
+                  <Icon name={guild.week_xp >= t.xp ? 'chest' : 'lock'} size={16} />
+                </span>
                 <small>{t.xp}</small>
               </div>
             ))}
@@ -926,13 +946,13 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
       </section>
       <div className="grid-2">
         <section className="panel">
-          <h3>🛡️ Members</h3>
+          <h3>Members</h3>
           <div className="people">
             {guild.member_list.map((m) => (
-              <PersonRow key={m.id} user={m} showWeek extra={<span title={m.role}>{m.role === 'leader' ? ' 👑' : m.role === 'officer' ? ' ⭐' : ''}</span>}>
+              <PersonRow key={m.id} user={m} showWeek extra={m.role !== 'member' ? <span className="chip small">{m.role === 'leader' ? 'Leader' : 'Officer'}</span> : undefined}>
                 {guild.role === 'leader' && m.username !== me.username && (
                   <button className="btn sm ghost" title={m.role === 'officer' ? 'Make member' : 'Make officer'} onClick={() => act(() => api.realm('POST', `guilds/mine/members/${m.id}/role`, { role: m.role === 'officer' ? 'member' : 'officer' }))}>
-                    {m.role === 'officer' ? '⬇️' : '⭐'}
+                    {m.role === 'officer' ? 'Make member' : 'Make officer'}
                   </button>
                 )}
                 {guild.role !== 'member' && m.role !== 'leader' && m.username !== me.username && !(guild.role === 'officer' && m.role === 'officer') && (
@@ -948,7 +968,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
       </div>
       {error && <div className="error-box small">{error}</div>}
       <button className="btn sm ghost danger" style={{ alignSelf: 'flex-start' }} onClick={() => window.confirm('Leave this guild?') && act(() => api.realm('POST', 'guilds/leave'))}>
-        🚪 Leave guild
+        Leave guild
       </button>
     </div>
   )
@@ -971,7 +991,7 @@ function Ranks({ me }: { me: RealmMe }) {
         <div className="seg">
           {(['friends', 'guild', 'global'] as const).map((s) => (
             <button key={s} className={scope === s ? 'on' : ''} onClick={() => setScope(s)} disabled={s === 'guild' && !me.guild}>
-              {s === 'friends' ? '👥 Friends' : s === 'guild' ? '🏰 Guild' : '🌍 Realm'}
+              {s === 'friends' ? 'Friends' : s === 'guild' ? 'Guild' : 'Realm'}
             </button>
           ))}
         </div>
@@ -979,8 +999,8 @@ function Ranks({ me }: { me: RealmMe }) {
         <select value={metric} onChange={(e) => setMetric(e.target.value as typeof metric)} style={{ maxWidth: 200 }}>
           <option value="xp">XP this week</option>
           <option value="applications">Applications</option>
-          <option value="hunts">🎯 Hunt decisions</option>
-          <option value="quests">📜 Quests</option>
+          <option value="hunts">Hunt decisions</option>
+          <option value="quests">Quests</option>
         </select>
       </div>
       {!board ? (
@@ -997,7 +1017,7 @@ function Ranks({ me }: { me: RealmMe }) {
                     <div className="podium-score">
                       {r.week[metric]} <small>{label}</small>
                     </div>
-                    <div className="podium-block">{['🥈', '🥇', '🥉'][i]}</div>
+                    <div className="podium-block">{r.rank}</div>
                   </div>
                 ) : (
                   <div key={i} className="podium-spot empty" />
@@ -1042,7 +1062,7 @@ function ProfileTab({ me, status, onChanged, onStatus, onSignedOut }: { me: Real
   return (
     <div className="grid-2">
       <section className="panel col">
-        <h3 style={{ margin: 0 }}>🪪 How others see you</h3>
+        <h3 style={{ margin: 0 }}>How others see you</h3>
         <label className="field">
           Display name
           <input type="text" value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} onBlur={() => displayName.trim() && displayName !== me.display_name && patch({ display_name: displayName.trim() })} />

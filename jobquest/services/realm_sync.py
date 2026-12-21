@@ -104,7 +104,7 @@ def build_payload(synced: dict, share_details: bool) -> tuple[dict, dict]:
         "achievements": len(unlocked),
         "character_class": character_class[:60],
         "avatar": settings.get("avatar") or class_icon(character_class),
-        "badges": [{"icon": a.icon, "title": a.title} for a in game.ACHIEVEMENTS if a.key in unlocked],
+        "badges": [{"icon": a.icon, "title": a.title, "key": a.key} for a in game.ACHIEVEMENTS if a.key in unlocked],
         "week": {
             "week": _iso_week(today),
             "xp": int(week_xp),
