@@ -358,3 +358,11 @@ def test_guests_are_told_who_can_set_up_the_ai(shared):
         job_id = job.id
     r = guest.post(f"/api/jobs/{job_id}/brief")
     assert r.status_code == 409 and "runs this JobQuest" in r.json()["detail"]  # who can fix it, not "Settings"
+
+
+
+def test_the_shared_site_sends_browser_protections(shared):
+    r = client().get("/")
+    assert r.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"

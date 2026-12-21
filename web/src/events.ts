@@ -6,9 +6,19 @@ type Listener = (e: ServerEvent) => void
 
 const listeners = new Set<Listener>()
 let source: EventSource | null = null
+let enabled = false // only once someone is signed in (always, on the desktop app)
+
+/** Open the stream once someone is in; close it when they sign out. */
+export function enableEvents(on: boolean) {
+  enabled = on
+  if (!on) {
+    source?.close()
+    source = null
+  } else if (listeners.size) connect()
+}
 
 function connect() {
-  if (source) return
+  if (source || !enabled) return
   source = new EventSource('/api/events')
   source.onmessage = (msg) => {
     try {

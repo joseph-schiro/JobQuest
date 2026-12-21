@@ -14,6 +14,16 @@ from urllib.parse import urlsplit
 from . import builtin_realm, config, db, hosting
 
 COOKIE = "jq_session"
+# A website on the internet gets the usual browser protections: no framing by other sites (clickjacking), scripts
+# only from JobQuest itself, no guessing file types, and no full addresses leaking to the sites jobs link to.
+SECURITY_HEADERS = [
+    (b"content-security-policy", b"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; "
+                                 b"media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"),
+    (b"x-frame-options", b"DENY"),
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"same-origin"),
+    (b"permissions-policy", b"camera=(), geolocation=(), microphone=(self)"),
+]  # fmt: skip
 OPEN_PATHS = ("/api/health", "/api/auth/")
 OWNER_ONLY = ("/api/ollama", "/api/updates", "/api/desktop", "/api/autostart", "/api/host", "/api/squire",
               "/api/llm/test", "/api/notify/test")  # fmt: skip
@@ -88,10 +98,15 @@ class HostGate:
                 if method == "POST" and any(w in path for w in AI_WORDS) and not hosting.limiter.allow(f"ai:{who.id}", *GUEST_AI):
                     await _reply(send, 429, "The AI is shared, and you've kept it busy for a while. Give it a few minutes.")
                     return
+        async def send_with_headers(message) -> None:  # type: ignore[no-untyped-def]
+            if message["type"] == "http.response.start":
+                message = {**message, "headers": [*message.get("headers", []), *SECURITY_HEADERS]}
+            await send(message)
+
         member_token = hosting.current.set(who)
         tenant_token = db._current.set(hosting.tenant_for(who)) if who is not None else None  # noqa: SLF001
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, send_with_headers)
         finally:
             if tenant_token is not None:
                 db._current.reset(tenant_token)  # noqa: SLF001
