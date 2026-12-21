@@ -125,6 +125,9 @@ def main() -> None:
 
     if args.no_tray:
         server = _make_server()
+        from . import desktop
+
+        desktop.register_server(server)
         if not args.no_browser:
             threading.Timer(1.5, webbrowser.open, args=(config.BASE_URL,)).start()
         server.run()
@@ -174,6 +177,7 @@ def main() -> None:
         settings.on_change(on_settings_change)
         notifier.set_sink(tray.notify)
         desktop.register_tray(tray)
+        desktop.register_server(server)
         tray.mark_ready(f"{config.APP_NAME}: scouting for jobs")
         if not args.no_browser:
             webbrowser.open(config.BASE_URL)

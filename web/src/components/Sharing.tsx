@@ -22,6 +22,7 @@ export function ShareSettings({ me }: { me: Me }) {
   const [url, setUrl] = useState('')
   const [owner, setOwner] = useState({ display_name: '', username: '', password: '' })
   const [busy, setBusy] = useState(false)
+  const [restarting, setRestarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     api
@@ -33,6 +34,31 @@ export function ShareSettings({ me }: { me: Me }) {
       .catch(() => setState(null))
   }, [])
   if (!state) return null
+
+  /** Restart, wait for the new JobQuest to answer, then reload the page (which then asks everyone to sign in). */
+  const restart = async () => {
+    setRestarting(true)
+    try {
+      await api.restart()
+    } catch {
+      /* it may already be going down */
+    }
+    await new Promise((r) => setTimeout(r, 2500))
+    for (let i = 0; i < 90; i++) {
+      try {
+        const r = await fetch('/api/health', { cache: 'no-store' })
+        if (r.ok) {
+          window.location.reload()
+          return
+        }
+      } catch {
+        /* not up yet */
+      }
+      await new Promise((r) => setTimeout(r, 1000))
+    }
+    setRestarting(false)
+    setError('JobQuest didn’t come back on its own. Open it again from the Start menu.')
+  }
 
   const save = async (enabled: boolean, e?: FormEvent) => {
     e?.preventDefault()
@@ -112,8 +138,13 @@ export function ShareSettings({ me }: { me: Me }) {
         <div className="info-box share-restart">
           <Icon name="bell" size={16} />
           <span>
-            <b>Restart JobQuest to finish.</b> Right-click the JobQuest icon in the system tray, choose Quit, then open JobQuest again.
+            <b>Restart JobQuest to finish.</b>
             {state.enabled && !me.host_mode && ' After that you’ll sign in with the username and password you just picked.'}
+            <span className="row" style={{ marginTop: 8 }}>
+              <button className="btn sm primary" disabled={restarting} onClick={restart}>
+                {restarting ? 'Restarting…' : 'Restart now'}
+              </button>
+            </span>
           </span>
         </div>
       )}

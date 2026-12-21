@@ -269,3 +269,15 @@ def test_resume_files_are_kept_per_person(shared):
     with db.acting_for(db.tenant_by_id(alex["id"])):
         assert forge.resume_dir() == config.DATA_DIR / "people" / str(alex["id"]) / "resume"
     assert forge.resume_dir() == config.DATA_DIR / "resume"
+
+
+def test_restart_answers_first_then_restarts(monkeypatch):
+    import threading
+
+    from jobquest import desktop
+
+    called = threading.Event()
+    monkeypatch.setattr(desktop, "restart", called.set)
+    c = TestClient(create_app(), base_url="http://127.0.0.1:8765")
+    assert c.post("/api/host/restart").json() == {"ok": True}
+    assert called.wait(3)

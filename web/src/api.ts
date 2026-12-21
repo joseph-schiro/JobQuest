@@ -817,6 +817,7 @@ export const api = {
   setPersonPaused: (id: number, disabled: boolean) => request<PeopleState>('PUT', `/api/host/people/${id}`, { disabled }),
   removePerson: (id: number) => request<PeopleState>('DELETE', `/api/host/people/${id}`),
   share: () => request<ShareState>('GET', '/api/host/share'),
+  restart: () => request<{ ok: boolean }>('POST', '/api/host/restart'),
   saveShare: (body: { enabled: boolean; public_urls: string[]; owner?: NewAccount }) => request<ShareState>('PUT', '/api/host/share', body),
   status: () => request<Status>('GET', '/api/status'),
   power: () => request<Power>('GET', '/api/power'),

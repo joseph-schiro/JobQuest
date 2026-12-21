@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .. import config, hosting
+from .. import config, desktop, hosting
 from ..gate import COOKIE
 from ..tenancy import background
 
@@ -265,6 +265,17 @@ def _share_state() -> dict:
         "restart_needed": enabled != config.HOST_MODE or (enabled and urls != config.PUBLIC_URLS),
         "port": config.PORT,
     }
+
+
+@host.post("/restart")
+def restart() -> dict:
+    """Restart JobQuest (after switching sharing on or off), half a second after answering."""
+    if config.HOST_MODE:
+        _owner()
+    import threading
+
+    threading.Timer(0.5, desktop.restart).start()
+    return {"ok": True}
 
 
 @host.get("/share")

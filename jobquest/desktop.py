@@ -9,7 +9,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import config, tray_pointer
 from .hardware import NO_WINDOW
@@ -18,11 +18,49 @@ if TYPE_CHECKING:
     from .tray import Tray
 
 _tray: Tray | None = None
+_server: Any = None  # the running uvicorn server, so JobQuest can restart itself
 
 
 def register_tray(tray: Tray) -> None:
     global _tray
     _tray = tray
+
+
+def register_server(server: Any) -> None:
+    global _server
+    _server = server
+
+
+def restart() -> None:
+    """Start a fresh JobQuest once this one has exited (e.g. after switching sharing on), then exit.
+
+    A small hidden PowerShell waits for this process to end, so the new one can take over the data folder
+    and the port; it inherits the same environment (data folder, port)."""
+    args = [a for a in sys.argv[1:] if a != "--no-browser"] + ["--no-browser"]  # the open tab reconnects by itself
+    if getattr(sys, "frozen", False):
+        exe, arguments = sys.executable, args
+    else:
+        exe, arguments = sys.executable, ["-m", "jobquest", *args]
+    quoted = ",".join("'" + a.replace("'", "''") + "'" for a in arguments)
+    script = (f"Wait-Process -Id {os.getpid()} -Timeout 60 -ErrorAction SilentlyContinue; "
+              f"Start-Process -FilePath '{exe.replace(chr(39), chr(39) * 2)}' -WorkingDirectory '{os.getcwd().replace(chr(39), chr(39) * 2)}'"
+              + (f" -ArgumentList {quoted}" if arguments else ""))  # fmt: skip
+    if sys.platform == "win32":
+        # A hidden console, not DETACHED_PROCESS: PowerShell's Start-Process silently does nothing without a console.
+        # Breaking away from any job object keeps the helper alive when this process exits (if the job allows it).
+        command = ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script]
+        flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | NO_WINDOW
+        try:
+            subprocess.Popen(command, creationflags=flags | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000), close_fds=True)
+        except OSError:
+            subprocess.Popen(command, creationflags=flags, close_fds=True)
+    else:
+        subprocess.Popen(["sh", "-c", f"while kill -0 {os.getpid()} 2>/dev/null; do sleep 1; done; exec \"$0\" \"$@\"", exe, *arguments],
+                         start_new_session=True, close_fds=True)  # fmt: skip
+    if _tray is not None and _tray.ready:
+        _tray.icon.stop()
+    if _server is not None:
+        _server.should_exit = True
 
 
 def status() -> dict:
