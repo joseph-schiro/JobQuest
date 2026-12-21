@@ -38,7 +38,7 @@
     [hidden] { display: none !important; }
     html, body { margin: 0; }
     body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
-    img { max-width: 100%; display: block; }
+    img { max-width: 100%; height: auto; display: block; }  /* keep each screenshot's own shape when it's shrunk to fit */
     a { color: var(--lake); text-underline-offset: 3px; }
     h1, h2, h3 { font-family: var(--display); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; margin: 0 0 0.4em; }
     h1 { font-size: clamp(2.3rem, 1.6rem + 3.4vw, 4.2rem); font-weight: 800; }
@@ -82,7 +82,7 @@
     /* a day with JobQuest: alternating rows, not a grid of boxes */
     .day { padding: clamp(24px, 5vw, 64px) 0; }
     .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; padding: clamp(18px, 3vw, 36px) 0; }
-    @media (min-width: 900px) { .row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; } .row.flip > :first-child { order: 2; } }
+    @media (min-width: 900px) { .row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; } .row.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); } .row.flip > :first-child { order: 2; } }
     .row ul { margin: 0; padding-left: 1.1em; color: var(--ink-2); }
     .row li { margin: 0.25em 0; }
     .row li::marker { color: var(--moss); }
