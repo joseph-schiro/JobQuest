@@ -14,6 +14,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from . import builtin_realm, config, db, hosting, settings
 from .api import auth, builder, desktop, jobs, letters, journal, ollama, people, profile, realm, scout, squire, system, tracker, updates, voice
@@ -90,6 +91,18 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
+class HashedFiles(StaticFiles):
+    """Vite's build output: every build gets new file names, so browsers may keep these for a year."""
+
+    def file_response(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"  # already zipped
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title=config.APP_NAME, version=config.VERSION, lifespan=lifespan)
     if config.HOST_MODE:
@@ -115,6 +128,10 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": "Cross-origin request blocked"}, status_code=403)
             return await call_next(request)
 
+    # Compressed, the app's script is a fifth of its size. Tunnels like Tailscale Funnel pass bytes through as
+    # they are, so a phone opening a shared JobQuest feels this. Live updates (text/event-stream) are left alone.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6, exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, DOCX))
+
     for router in (system.router, profile.router, jobs.router, letters.router, ollama.router, desktop.router, realm.router, squire.router,
                    scout.router, builder.router, tracker.router, people.router, journal.router, voice.router, updates.router,
                    auth.router, auth.host):
@@ -125,7 +142,7 @@ def create_app() -> FastAPI:
 
     assets = config.STATIC_DIR / "assets"
     if assets.is_dir():
-        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+        app.mount("/assets", HashedFiles(directory=assets), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):  # type: ignore[no-untyped-def]
@@ -136,7 +153,7 @@ def create_app() -> FastAPI:
             return FileResponse(candidate)
         index = config.STATIC_DIR / "index.html"
         if index.is_file():
-            return FileResponse(index)
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})  # always checked, so an update shows up at once
         return HTMLResponse("<h1>JobQuest API is running</h1><p>The web UI hasn't been built yet: run build.bat.</p>")
 
     return app
