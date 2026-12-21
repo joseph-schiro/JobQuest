@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobQuest</title>
+  <meta name="description" content="JobQuest searches the job boards for you, sorts the real openings from the noise, and helps you apply, practice and follow up, with good company along the way." />
+  <meta name="theme-color" content="#23382b" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <style>
+    /* Fonts are served from this site: no third-party requests. */
+    @font-face { font-family: 'Rubik'; src: url(fonts/rubik-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+    @font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+
+    :root {
+      --paper: #f2e9d8; --sheet: #fbf6ec; --sunken: #e7dcc5; --cover: #23382b; --cover-2: #2d4636; --on-cover: #efe7d4; --cover-ink: #b8c6b2;
+      --line: #d3c4a6; --line-strong: #8c7b5c; --ink: #1f2a22; --ink-2: #4b5446; --ink-3: #5f5d4e;
+      --moss: #3a7434; --moss-edge: #24501f; --moss-tint: #dcead0; --gold-fill: #e8b13a; --gold-edge: #a8741a; --gold-ink: #7a5300; --lake: #2b6a9b;
+      --display: 'Rubik', system-ui, sans-serif; --body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) {
+        --paper: #121a16; --sheet: #1a2520; --sunken: #0c120f; --cover: #0c120f; --cover-2: #17221c; --on-cover: #eee6d3; --cover-ink: #a9b4a6;
+        --line: #33443b; --line-strong: #7e8f84; --ink: #eee6d3; --ink-2: #bdb5a1; --ink-3: #a39c89;
+        --moss: #7fc06b; --moss-edge: #3e7a33; --moss-tint: #1e3324; --gold-fill: #f2c04e; --gold-edge: #9c6e12; --gold-ink: #f2c04e; --lake: #7db9e6;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme='dark'] {
+      --paper: #121a16; --sheet: #1a2520; --sunken: #0c120f; --cover: #0c120f; --cover-2: #17221c; --on-cover: #eee6d3; --cover-ink: #a9b4a6;
+      --line: #33443b; --line-strong: #7e8f84; --ink: #eee6d3; --ink-2: #bdb5a1; --ink-3: #a39c89;
+      --moss: #7fc06b; --moss-edge: #3e7a33; --moss-tint: #1e3324; --gold-fill: #f2c04e; --gold-edge: #9c6e12; --gold-ink: #f2c04e; --lake: #7db9e6;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+    img { max-width: 100%; display: block; }
+    a { color: var(--lake); text-underline-offset: 3px; }
+    h1, h2, h3 { font-family: var(--display); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; margin: 0 0 0.4em; }
+    h1 { font-size: clamp(2.3rem, 1.6rem + 3.4vw, 4.2rem); font-weight: 800; }
+    h2 { font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.4rem); font-weight: 800; }
+    h3 { font-size: 1.25rem; font-weight: 700; }
+    p { margin: 0 0 1em; text-wrap: pretty; }
+    .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+
+    /* the cover: a pine band across the top, like the app's side cover */
+    .cover { background: var(--cover); color: var(--on-cover); }
+    .cover .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; font: 800 1.25rem var(--display); color: var(--on-cover); text-decoration: none; }
+    .brand img { width: 30px; height: 30px; }
+    .cover nav { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
+    .cover nav a { color: var(--cover-ink); font: 600 0.98rem var(--display); text-decoration: none; }
+    .cover nav a:hover { color: var(--on-cover); }
+
+    /* buttons you can press */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 20px; border-radius: 12px;
+      font: 700 1.02rem/1.1 var(--display); text-decoration: none; border: 1.5px solid var(--line-strong); background: var(--sheet); color: var(--ink);
+      box-shadow: 0 3px 0 var(--line-strong); margin-bottom: 3px; transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
+    .btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line-strong); }
+    .btn.primary { background: var(--moss); border-color: var(--moss); color: #fff; box-shadow: 0 3px 0 var(--moss-edge); }
+    :root[data-theme='dark'] .btn.primary, .dark-ok .btn.primary { color: #0e1a10; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .btn.primary { color: #0e1a10; } }
+    .btn.primary:active { box-shadow: 0 0 0 var(--moss-edge); }
+    .btn:focus-visible { outline: 3px solid var(--lake); outline-offset: 3px; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .small { font-size: 0.92rem; color: var(--ink-2); }
+
+    /* the opening: words on the left, the app on the right */
+    .hero { padding: clamp(36px, 6vw, 84px) 0 clamp(30px, 5vw, 64px); }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: center; }
+    @media (min-width: 980px) { .hero .wrap { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } }
+    .lede { font-size: clamp(1.08rem, 1rem + 0.4vw, 1.3rem); color: var(--ink-2); max-width: 34em; }
+    .shots { position: relative; padding: 0 0 40px 0; }
+    .frame { border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 6px 6px 0 var(--ink); background: var(--sheet); }
+    .shots .phone { position: absolute; right: -6px; bottom: 0; width: 30%; max-width: 210px; border-radius: 22px; border-width: 2px; box-shadow: 5px 5px 0 var(--ink); }
+    @media (min-width: 980px) { .shots .desk { transform: rotate(0.6deg); } .shots .phone { transform: rotate(-2deg); } }
+
+    /* a day with JobQuest: alternating rows, not a grid of boxes */
+    .day { padding: clamp(24px, 5vw, 64px) 0; }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; padding: clamp(18px, 3vw, 36px) 0; }
+    @media (min-width: 900px) { .row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; } .row.flip > :first-child { order: 2; } }
+    .row ul { margin: 0; padding-left: 1.1em; color: var(--ink-2); }
+    .row li { margin: 0.25em 0; }
+    .row li::marker { color: var(--moss); }
+
+    /* the company you keep */
+    .party { background: var(--cover); color: var(--on-cover); padding: clamp(36px, 6vw, 72px) 0; }
+    .party h2 { color: var(--on-cover); }
+    .party .art { width: min(100%, 520px); margin: 8px 0 26px; }
+    .crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px 36px; }
+    .crew h3 { color: var(--on-cover); margin-bottom: 4px; }
+    .crew p { color: var(--cover-ink); margin: 0; }
+
+    .notes { padding: clamp(36px, 6vw, 72px) 0; }
+    .notes .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    @media (min-width: 900px) { .notes .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; } }
+    details { border-top: 1.5px solid var(--line); padding: 12px 0; }
+    details:last-child { border-bottom: 1.5px solid var(--line); }
+    summary { cursor: pointer; font: 700 1.08rem var(--display); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; color: var(--moss); font-weight: 800; }
+    details[open] summary::after { content: '–'; }
+    details p { margin: 10px 0 0; color: var(--ink-2); }
+
+    footer { border-top: 1.5px solid var(--line); padding: 26px 0 40px; color: var(--ink-3); font-size: 0.92rem; }
+    footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header class="cover">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="favicon.svg" alt="" /> JobQuest</a>
+      <nav aria-label="Page">
+        <a href="#day">How it works</a>
+        <a href="#crew">The crew</a>
+        <a href="#questions">Questions</a>
+        <a href="https://github.com/joseph-schiro/JobQuest">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>A job hunt with good company.</h1>
+          <p class="lede">
+            JobQuest searches the job boards for you, sorts the real openings from the noise, and helps you write, practice and follow up.
+            A small game keeps you going on the days the search feels long.
+          </p>
+          <div class="actions">
+            <a class="btn primary" id="open" href="#" hidden>Open JobQuest</a>
+            <a class="btn" href="https://github.com/joseph-schiro/JobQuest/releases/latest">Download for Windows</a>
+          </div>
+          <p class="small" id="invite-note">Were you invited? Open the link you were sent, pick a password, and you're in. Nothing to install.</p>
+        </div>
+        <div class="shots">
+          <img class="frame desk" src="img/home.webp" alt="JobQuest's home page: today's next step, the week so far, and what's coming up." width="1280" height="800" />
+          <img class="frame phone" src="img/phone-home.webp" alt="The same page on a phone." width="390" height="844" />
+        </div>
+      </div>
+    </section>
+
+    <section class="day" id="day">
+      <div class="wrap">
+        <h2>A day with JobQuest</h2>
+        <div class="row">
+          <div>
+            <h3>It searches while you get on with your day</h3>
+            <p>Indeed, LinkedIn, Dice, Built In, company career sites and remote-work boards, every few hours. The same job posted on five boards shows up once.</p>
+            <ul>
+              <li>Jobs you can't take are set aside with the reason: wrong state, a clearance you don't have, a Director role when you're starting out.</li>
+              <li>Each job left gets a real read for fit and for warning signs before you see it.</li>
+              <li>Postings from the last three days are flagged, because early applicants hear back more often.</li>
+            </ul>
+          </div>
+          <img class="frame" src="img/matches.webp" alt="A page of matched jobs, each showing its fit, pay, place and level." width="1280" height="800" />
+        </div>
+        <div class="row flip">
+          <div>
+            <h3>Keep or pass, one card at a time</h3>
+            <p>New finds arrive one by one. Keep the ones you like, pass on the rest, and say why if you feel like it: Bramble, the scout, learns what you don't want and stops bringing it.</p>
+          </div>
+          <img class="frame" src="img/newjobs-night.webp" alt="A job card in the night theme, with pay, the must-haves you already have, and Keep and Pass buttons." width="1280" height="800" />
+        </div>
+        <div class="row">
+          <div>
+            <h3>Every application, followed through</h3>
+            <p>Drag jobs from saved to applied to interviewing. JobQuest reminds you to follow up a week later, writes the follow-up and the thank-you note, and keeps the dates straight.</p>
+            <ul>
+              <li>A resume tailored to each job, from your own words, never invented.</li>
+              <li>Cover letters checked against your resume before you send them.</li>
+              <li>Practice interviews by voice, with a dragon who asks the hard questions.</li>
+            </ul>
+          </div>
+          <img class="frame" src="img/applications.webp" alt="The applications board: saved, applied, interviewing, offers and closed." width="1280" height="800" />
+        </div>
+      </div>
+    </section>
+
+    <section class="party" id="crew">
+      <div class="wrap">
+        <h2>The crew</h2>
+        <img class="art" src="img/party.webp" alt="Mumblewick the wizard, Bramble the hound and Mossworth the frog." width="507" height="110" />
+        <div class="crew">
+          <div>
+            <h3>Mumblewick</h3>
+            <p>The wizard who does the AI work: reading your resume, sizing up each job, drafting letters.</p>
+          </div>
+          <div>
+            <h3>Bramble</h3>
+            <p>The hound who scouts the boards. Tell him what's off and he adjusts every search after.</p>
+          </div>
+          <div>
+            <h3>Mossworth</h3>
+            <p>The innkeeper frog who builds a resume with you, by chat or out loud, if you don't have one yet.</p>
+          </div>
+          <div>
+            <h3>Vyrmathrax</h3>
+            <p>An ancient dragon, and your practice interviewer. Kinder than he sounds.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes" id="questions">
+      <div class="wrap">
+        <div>
+          <h2>Kind by design</h2>
+          <p>Job hunting is hard enough. JobQuest never takes points away, rest days keep your streak, and a rejection still earns something for having tried. On a low-energy day it asks for one small step and calls that enough.</p>
+          <p>Your resume, your jobs and your journal are yours. The AI runs on the computer that hosts JobQuest, not on some company's servers, and nothing you write is used for anything else.</p>
+        </div>
+        <div>
+          <h2>Questions</h2>
+          <details>
+            <summary>Does it cost anything?</summary>
+            <p>No. JobQuest is free and open source. It runs on one computer at home, and everyone else uses it from a browser.</p>
+          </details>
+          <details>
+            <summary>Do I have to install something?</summary>
+            <p>Not if someone invited you: open your invite link on any phone or computer. To run your own copy, download the Windows app; it can also be shared with family and friends.</p>
+          </details>
+          <details>
+            <summary>Who can see my information?</summary>
+            <p>Only you can see your resume, jobs and notes inside JobQuest. They're stored on the host's computer, so pick a host you trust, the way you would with any shared computer.</p>
+          </details>
+          <details>
+            <summary>Will it apply to jobs for me?</summary>
+            <p>Only if you ask. Auto-apply fills in application forms for you to check, and nothing is sent until you press Submit.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>JobQuest is open source under the MIT license.</span>
+      <a href="https://github.com/joseph-schiro/JobQuest">github.com/joseph-schiro/JobQuest</a>
+    </div>
+  </footer>
+
+  <script>
+    // The shared JobQuest's address. Put yours between the quotes (from Settings -> Share in JobQuest)
+    // and the "Open JobQuest" button appears.
+    const JOBQUEST_URL = ''
+
+    if (JOBQUEST_URL) {
+      const open = document.getElementById('open')
+      open.href = JOBQUEST_URL
+      open.hidden = false
+    }
+  </script>
+</body>
+</html>
