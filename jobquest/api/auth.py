@@ -152,6 +152,7 @@ async def join(body: NewAccount, request: Request, response: Response) -> dict:
             pass  # the Tavern can be joined later; it must never stop someone signing up
     background.start(who.tenant_id)  # their own job search, from now on
     house = hosting.meta("house_name") or "your JobQuest"
+    house = "the " + house[4:] if house.lower().startswith("the ") else house  # "joined the Schiro house"
     with db.acting_for(db.OWNER):  # the owner's open tabs hear that the invite worked
         bus.publish("notify", {"title": f"{who.display_name} joined {house}", "message": f"Your invite worked: @{who.username} can use JobQuest now."})
     result = await asyncio.to_thread(hosting.sign_in, body.username, body.password, request.headers.get("user-agent", ""))
