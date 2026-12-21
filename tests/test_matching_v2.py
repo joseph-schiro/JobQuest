@@ -286,3 +286,20 @@ def test_a_read_resume_without_a_clearance_means_none():
     assert ctx.person is not None and ctx.person.clearance == 0 and ctx.person.state == "OH"
     result = prefilter.score(job(description="An active Secret clearance is required."), ctx)
     assert result.rejected and result.notes == ["Needs an active Secret clearance"]
+
+
+def test_a_title_from_another_line_of_work_drops():
+    from jobquest.models import Job
+    from jobquest.services import prefilter
+
+    ctx = prefilter.ProfileContext.from_profile({"sheet": {"skills": [{"name": "PowerShell", "level": 4}], "seniority": "mid"}},
+                                               {"target_roles": ["Systems Engineer"], "work_modes": ["remote"], "country": "United States"})  # fmt: skip
+    it = prefilter.score(Job(title="Systems Engineer", company="A", description="Windows, PowerShell, remote", remote=True), ctx)
+    power = prefilter.score(Job(title="Power Systems Engineer", company="B", description="Windows, PowerShell, remote", remote=True), ctx)
+    assert power.score < it.score - 15
+    assert any("different line of work" in n for n in power.notes)
+    # a word that's part of what they do doesn't count against them
+    ctx2 = prefilter.ProfileContext.from_profile({"sheet": {"skills": [], "seniority": "mid"}},
+                                                {"target_roles": ["Sales Engineer"], "work_modes": ["remote"], "country": "United States"})  # fmt: skip
+    sales = prefilter.score(Job(title="Sales Engineer", company="C", description="remote", remote=True), ctx2)
+    assert not any("different line of work" in n for n in sales.notes)

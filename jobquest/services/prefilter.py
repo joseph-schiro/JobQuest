@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ..models import Job
-from ..sources.textmatch import best_title_match, contains_phrase
+from ..sources.textmatch import best_title_match, contains_phrase, tokens
 from . import eligibility, experience, scout
 from .brief import _ALIASES, _TOOLS
 from .path import roles_for_search
@@ -179,6 +179,34 @@ def _tool_coverage(job: Job, ctx: ProfileContext, required: str) -> dict | None:
     return {"asked": asked, "have": have, "missing": [t for t in asked if t not in have], "plus_missing": [t for t in plus if not _has_tool(t, ctx)][:5]}
 
 
+# Words that put a title in a different line of work: "Power Systems Engineer" matches every word of "Systems Engineer"
+# but is an electrical-grid job. A title only drops when the word is nowhere in the roles or keywords the person wants.
+OTHER_FIELDS = {
+    "power": "power engineering", "electrical": "electrical engineering", "mechanical": "mechanical engineering",
+    "civil": "civil engineering", "structural": "structural engineering", "chemical": "chemical engineering",
+    "nuclear": "nuclear engineering", "aerospace": "aerospace", "spacecraft": "aerospace", "missile": "defense hardware",
+    "propulsion": "aerospace", "avionic": "avionics", "rf": "radio engineering", "antenna": "radio engineering",
+    "optical": "optics", "mechatronic": "mechatronics", "manufacturing": "manufacturing", "hvac": "building trades",
+    "plumbing": "building trades", "automotive": "automotive", "biomedical": "biomedical", "clinical": "clinical care",
+    "nurse": "nursing", "nursing": "nursing", "pharmacy": "pharmacy", "sales": "sales", "marketing": "marketing",
+    "geotechnical": "civil engineering", "petroleum": "petroleum engineering", "hydraulic": "mechanical engineering",
+    "welding": "the trades", "facilities": "facilities",
+}  # fmt: skip
+
+
+def _other_field(job: Job, ctx: ProfileContext) -> str | None:
+    words = ctx.extra.get("own_words")
+    if words is None:
+        words = set()
+        for phrase in [*ctx.target_roles, *ctx.keywords]:  # not tool names: "Power BI" says nothing about power plants
+            words |= tokens(phrase)
+        ctx.extra["own_words"] = words
+    for word in tokens(job.title or ""):
+        if word in OTHER_FIELDS and word not in words:
+            return OTHER_FIELDS[word]
+    return None
+
+
 def _wanted(job: Job, ctx: ProfileContext) -> bool:
     """The title is the kind of job they're after: worth telling them why it was ruled out, instead of quietly dropping it."""
     return best_title_match(job.title, ctx.target_roles) >= 0.5
@@ -242,6 +270,9 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
 
     # Soft scoring
     title_fit = best_title_match(job.title, ctx.target_roles)
+    if title_fit >= 0.5 and (field := _other_field(job, ctx)):
+        title_fit *= 0.5
+        notes.append(f"Looks like a {field} job, a different line of work")
     skill_weight = sum(level for _, level in ctx.skills) or 1
     skill_hits = [(name, level) for name, level in ctx.skills if _skill_in(text, name)]
     skill_fit = min(1.0, sum(level for _, level in skill_hits) / (skill_weight * 0.35))
