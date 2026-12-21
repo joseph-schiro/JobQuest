@@ -25,7 +25,7 @@ _instance_lock: IO[str] | None = None
 
 
 def _setup_logging() -> None:
-    handlers: list[logging.Handler] = [RotatingFileHandler(config.LOG_PATH, maxBytes=2_000_000, backupCount=3)]
+    handlers: list[logging.Handler] = [RotatingFileHandler(config.LOG_PATH, maxBytes=2_000_000, backupCount=3, encoding="utf-8")]  # Windows' default (cp1252) drops any line with → or …
     if sys.stdout is not None:  # windowed builds have no console
         handlers.append(logging.StreamHandler())
     logging.basicConfig(
