@@ -21,6 +21,7 @@ from .api import auth, builder, desktop, jobs, letters, journal, ollama, people,
 from .db import init_db
 from .events import bus
 from .gate import HostGate
+from .services import backup
 from .services import letters as letter_service
 from .services import power
 from .services import profile as profile_service
@@ -80,12 +81,15 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if config.HOST_MODE:
         _start_sharing()
     watcher = asyncio.create_task(power.watch())  # quiet during games, and memory let go at once
+    backups = asyncio.create_task(backup.keep_daily()) if config.HOST_MODE else None  # everyone's data, once a day
     squire_runner.bind_main_loop(asyncio.get_running_loop())
     yield
     await asyncio.to_thread(squire_runner.shutdown)
     await background.stop_all()
     background.live = False
     watcher.cancel()
+    if backups:
+        backups.cancel()
 
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")

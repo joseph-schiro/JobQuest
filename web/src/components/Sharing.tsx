@@ -285,6 +285,13 @@ export function FamilyPanel({ me }: { me: Me }) {
             ))}
         </div>
       )}
+      {data.backups && (
+        <p className="faint small family-backups">
+          <Icon name="shield" size={14} className="lead" />
+          {`Everyone's data is backed up once a day, and the last week of copies is kept${data.backups.last ? ` (newest ${timeAgo(data.backups.last)})` : ''}, in ${data.backups.folder}.`}{' '}
+          A copy on another drive is still a good idea now and then.
+        </p>
+      )}
     </section>
   )
 }

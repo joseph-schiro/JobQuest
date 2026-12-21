@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .. import builtin_realm, config, db, desktop, hosting
 from ..gate import COOKIE
+from ..services import backup
 from ..tenancy import background
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -193,7 +194,7 @@ async def password(body: PasswordChange, request: Request) -> dict:
 @host.get("/people")
 def people() -> dict:
     _owner()
-    return {"people": hosting.people(), "invites": hosting.invites()}
+    return {"people": hosting.people(), "invites": hosting.invites(), "backups": backup.status()}
 
 
 class HouseIn(BaseModel):

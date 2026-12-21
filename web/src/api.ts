@@ -777,7 +777,7 @@ export type HostPerson = {
   data_mb: number | null
 }
 export type Invite = { id: number; kind: 'join' | 'reset'; note: string; created_at: string; expires_at: string }
-export type PeopleState = { people: HostPerson[]; invites: Invite[] }
+export type PeopleState = { people: HostPerson[]; invites: Invite[]; backups?: { last: string | null; kept: number; folder: string } }
 export type InviteInfo = { kind: 'join' | 'reset'; from: string | null; username: string | null; expires_at: string }
 export type ShareState = { running: boolean; enabled: boolean; forced?: boolean; public_urls: string[]; has_owner: boolean; restart_needed: boolean; port: number }
 export type NewAccount = { username: string; password: string; display_name: string; code?: string }
@@ -1012,7 +1012,7 @@ export function formatSalary(j: { salary_min: number | null; salary_max: number 
 
 export function timeAgo(iso: string | null): string {
   if (!iso) return ''
-  const then = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z').getTime()
+  const then = new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + 'Z').getTime() // no zone given means UTC
   const mins = Math.round((Date.now() - then) / 60000)
   if (mins < 1) return 'just now'
   if (mins < 60) return `${mins}m ago`

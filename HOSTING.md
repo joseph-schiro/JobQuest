@@ -140,9 +140,14 @@ updates JobQuest uses, and the address changes every time.
   deleting anything; **Remove** deletes their account and everything they saved.
 - **Updates:** update the desktop's JobQuest as usual (*Settings → Updates*). Everyone gets the new
   version the next time they load the page.
-- **Backups:** everything lives in `%LOCALAPPDATA%\JobQuest` on the desktop: your data, `host.db`
-  (accounts) and `people\` (one folder per person). Copy that folder somewhere safe now and then (an
-  external drive, or an encrypted cloud folder). Quit JobQuest first for a clean copy.
+- **Backups:** JobQuest backs up everyone's data once a day by itself and keeps the last seven, as zip
+  files in `%LOCALAPPDATA%\JobQuest\backups` (Settings → Family and friends shows when the last one was
+  made). Those live on the same disk, so now and then copy that `backups` folder somewhere else too (an
+  external drive, or an encrypted cloud folder). Everything else is in `%LOCALAPPDATA%\JobQuest` as well:
+  your data, `host.db` (accounts) and `people\` (one folder per person).
+- **Restoring a backup:** quit JobQuest (tray icon → Quit), move the current `%LOCALAPPDATA%\JobQuest`
+  folder aside (rename it), make a new empty `JobQuest` folder, unzip the backup into it, and open JobQuest.
+  Everyone is back to that day; anything newer is in the folder you moved aside.
 - **If it's unreachable:** check the desktop is on and JobQuest's tray icon is there, then run
   `tailscale funnel status` (or check the tunnel in the Cloudflare dashboard).
 

@@ -502,4 +502,5 @@ def test_the_owner_can_name_the_house(shared):
     assert client().get("/api/auth/me").json()["house"] == "The Schiro house"  # shown before anyone signs in
     guest = guest_client(owner, "alex_house")
     assert guest.put("/api/host/house", json={"name": "Mine now"}).status_code == 403
+    assert "backups" in owner.get("/api/host/people").json()
     owner.put("/api/host/house", json={"name": ""})
