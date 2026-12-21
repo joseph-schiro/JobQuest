@@ -59,6 +59,20 @@ What about the other options?
 3. Set it to start with Windows: **Settings → Job search → More options → Start JobQuest when I log in**.
    Then set Windows to sign in automatically, or leave the desktop signed in.
 
+### 2½. Bring your own JobQuest along (optional)
+
+If you already use JobQuest on another computer and want to keep your jobs, journal and progress, move
+them to the desktop before you turn on sharing. Your account on a shared JobQuest is the desktop app's own
+data, so it picks everything up:
+
+1. On the old computer, quit JobQuest (tray icon → Quit).
+2. Copy the whole `%LOCALAPPDATA%\JobQuest` folder to the desktop, into the same place
+   (`%LOCALAPPDATA%\JobQuest`), replacing the new, empty one. Quit JobQuest on the desktop first.
+3. Open JobQuest on the desktop. Saved API keys (SerpApi, Claude) are kept by Windows, not in that folder,
+   so enter them again in Settings.
+
+Other people's existing desktop data can't be moved into their shared account yet; they start fresh.
+
 ### 3. Turn on sharing
 
 1. In JobQuest, open **Settings → Share JobQuest with family and friends**.
