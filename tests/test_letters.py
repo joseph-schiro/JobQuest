@@ -220,6 +220,9 @@ async def test_near_empty_drafts_are_retried_then_reported():
 
 
 async def test_generation_without_ai_fails_with_a_clear_message():
+    from jobquest import settings
+
+    settings.update({"llm_provider": "ollama", "ollama_model": ""})  # no AI, whatever other tests left behind
     letter_id = letters.create(_seed_job(), LetterOptions())
     await letters.generate(letter_id)  # the test settings have no AI configured
     letter = letters.get(letter_id)

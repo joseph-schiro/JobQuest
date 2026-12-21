@@ -106,8 +106,11 @@ def test_going_quiet_unloads_only_jobquests_models(monkeypatch):
             return httpx.Response(200, json={}, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "AsyncClient", Client)
-    released = asyncio.run(power.release_memory())
-    assert released == ["gemma4:12b"] and posted == [{"model": "gemma4:12b", "keep_alive": 0}]
+    try:
+        released = asyncio.run(power.release_memory())
+        assert released == ["gemma4:12b"] and posted == [{"model": "gemma4:12b", "keep_alive": 0}]
+    finally:
+        settings.update({"ollama_model": ""})  # other tests expect no AI set up
 
 
 def test_never_unloads_in_the_middle_of_a_call(monkeypatch):
