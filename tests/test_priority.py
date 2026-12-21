@@ -80,3 +80,19 @@ def test_the_ai_line_is_counted(monkeypatch):
         return seen
 
     assert asyncio.run(run()) == [3, 0]
+
+
+def test_ollama_failures_are_said_plainly(monkeypatch):
+    import httpx
+
+    from jobquest import config, hosting
+    from jobquest.llm import ollama
+
+    assert "Ollama isn't running" in str(ollama._failed(httpx.ConnectError("All connection attempts failed")))
+    assert "took too long" in str(ollama._failed(httpx.ReadTimeout("timed out")))
+    monkeypatch.setattr(config, "HOST_MODE", True)
+    token = hosting.current.set(hosting.Member(2, "sam", "Sam", "member"))
+    try:  # a guest can't start the host's Ollama: they hear who can
+        assert "computer that runs this JobQuest" in str(ollama._failed(httpx.ConnectError("refused")))
+    finally:
+        hosting.current.reset(token)

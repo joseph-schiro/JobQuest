@@ -33,6 +33,19 @@ async def _turn() -> AsyncIterator[None]:
         _ollama_lock.release()
 
 
+def _failed(exc: httpx.HTTPError) -> LLMError:
+    """What to say when Ollama didn't answer: plain words, and on a shared JobQuest, who can fix it."""
+    from .. import hosting
+
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        if hosting.is_guest():
+            return LLMError("The AI on the computer that runs this JobQuest isn't running right now. Try again later, or let them know.")
+        return LLMError("Ollama isn't running, so the AI can't answer. Start Ollama (from the Start menu, or Settings → Your AI), then try again.")
+    if isinstance(exc, httpx.ReadTimeout):
+        return LLMError("The AI took too long to answer: it may be busy, or short on memory. Try again in a minute.")
+    return LLMError(f"Ollama request failed: {exc}")
+
+
 def queue_depth() -> int:
     """How many AI requests are running or waiting right now (0 when the model is free)."""
     return _waiting[0] + (1 if _ollama_lock.locked() else 0)
@@ -110,7 +123,7 @@ class OllamaProvider(LLMProvider):
                         if retry.is_success:
                             content = retry.json().get("message", {}).get("content", "")
                 except httpx.HTTPError as exc:
-                    raise LLMError(f"Ollama request failed: {exc}") from exc
+                    raise _failed(exc) from exc
                 if self.model not in _measured_this_run:
                     await self._record_memory(client)
         return content
@@ -158,7 +171,7 @@ class OllamaProvider(LLMProvider):
                     resp.raise_for_status()
                     data = resp.json()
                 except httpx.HTTPError as exc:
-                    raise LLMError(f"Ollama request failed: {exc}") from exc
+                    raise _failed(exc) from exc
                 memory = await self._record_memory(client)
         seconds = data.get("eval_duration", 0) / 1e9
         return {
