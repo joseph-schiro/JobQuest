@@ -453,3 +453,10 @@ def test_the_rate_limiter_forgets_old_keys():
         v[-1] = time.monotonic() - 7200  # long ago
     limiter.allow("fresh", 5, 60)
     assert len(limiter._hits) <= 2
+
+
+def test_sharing_switched_on_by_the_environment_doesnt_ask_for_a_restart(shared, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "HOST_FILE", tmp_path / "host.json")  # no file: a container, set up by environment
+    monkeypatch.setenv("JOBQUEST_HOST_MODE", "1")
+    state = owner_client().get("/api/host/share").json()
+    assert state["running"] and state["enabled"] and state["forced"] and not state["restart_needed"]

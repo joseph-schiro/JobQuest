@@ -127,13 +127,14 @@ export function ShareSettings({ me }: { me: Me }) {
           <button className="btn primary" disabled={busy}>
             {state.enabled ? 'Save address' : 'Turn on sharing'}
           </button>
-          {state.enabled && (
+          {state.enabled && !state.forced && (
             <button type="button" className="btn ghost" disabled={busy} onClick={() => save(false)}>
               Turn off sharing
             </button>
           )}
         </div>
       </form>
+      {state.forced && <p className="faint small">Sharing is switched on by this server’s own settings (JOBQUEST_HOST_MODE), so it stays on.</p>}
       {state.restart_needed && (
         <div className="info-box share-restart">
           <Icon name="bell" size={16} />

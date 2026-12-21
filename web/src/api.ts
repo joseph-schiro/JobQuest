@@ -777,7 +777,7 @@ export type HostPerson = {
 export type Invite = { id: number; kind: 'join' | 'reset'; note: string; created_at: string; expires_at: string }
 export type PeopleState = { people: HostPerson[]; invites: Invite[] }
 export type InviteInfo = { kind: 'join' | 'reset'; from: string | null; username: string | null; expires_at: string }
-export type ShareState = { running: boolean; enabled: boolean; public_urls: string[]; has_owner: boolean; restart_needed: boolean; port: number }
+export type ShareState = { running: boolean; enabled: boolean; forced?: boolean; public_urls: string[]; has_owner: boolean; restart_needed: boolean; port: number }
 export type NewAccount = { username: string; password: string; display_name: string; code?: string }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

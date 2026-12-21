@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -262,13 +263,17 @@ def _saved() -> dict[str, Any]:
 
 def _share_state() -> dict:
     saved = _saved()
-    enabled, urls = saved.get("enabled") is True, [str(u) for u in saved.get("public_urls") or []]
+    # A server (a container) can switch sharing on with environment variables; those win over the file.
+    forced = os.environ.get("JOBQUEST_HOST_MODE", "") == "1"
+    enabled = forced or saved.get("enabled") is True
+    urls = list(config.PUBLIC_URLS) if forced and os.environ.get("JOBQUEST_PUBLIC_URLS") else [str(u) for u in saved.get("public_urls") or []]
     return {
         "running": config.HOST_MODE,  # sharing is on right now
         "enabled": enabled,  # sharing is switched on (takes effect when JobQuest restarts)
+        "forced": forced,  # switched on by the server's environment: it can't be turned off from here
         "public_urls": urls,
         "has_owner": hosting.has_owner(),
-        "restart_needed": enabled != config.HOST_MODE or (enabled and urls != config.PUBLIC_URLS),
+        "restart_needed": not forced and (enabled != config.HOST_MODE or (enabled and urls != config.PUBLIC_URLS)),
         "port": config.PORT,
     }
 
