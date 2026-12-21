@@ -18,6 +18,7 @@ COPY requirements.txt .
 RUN grep -v -i -E "^(pystray|playwright)" requirements.txt > server-requirements.txt \
     && pip install --no-cache-dir -r server-requirements.txt
 COPY jobquest jobquest
+COPY realm realm
 COPY --from=web /src/jobquest/static jobquest/static
 RUN useradd --create-home --uid 10001 jobquest && mkdir -p /data && chown jobquest /data
 USER jobquest
