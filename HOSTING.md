@@ -124,10 +124,11 @@ updates JobQuest uses, and the address changes every time.
 
 ### 5. Finish
 
-1. Open the new address from your phone, **with Wi-Fi turned off** (so you know it works from outside),
+1. On the desktop, in **Settings → Share**, paste the address, click **Save address**, then **Restart now**.
+   (This makes invite links use the right address, and lets browsers sign in through it even if the tunnel
+   doesn't pass the address along.)
+2. Open the new address from your phone, **with Wi-Fi turned off** (so you know it works from outside),
    and sign in with the account from step 3.
-2. In **Settings → Share**, paste the address, click **Save address**, then **Restart now**. (This makes invite
-   links use the right address.)
 3. **Settings → Family and friends → Invite someone.** Each link works once, for one person, and
    expires in a week. **Copy a message with it** gives you a short note explaining JobQuest, with the link,
    ready to text or email. While you're there, give it a name for the sign-in page if you like

@@ -73,7 +73,8 @@ class HostGate:
         path, method = scope.get("path", ""), scope.get("method", "GET")
         origin = headers.get("origin")
         if origin and not same_site(origin, headers):
-            await _reply(send, 403, "Cross-origin request blocked")
+            # Another site's page never sees this; the owner, opening a new tunnel address before saving it, does.
+            await _reply(send, 403, f"This JobQuest doesn't know the address {origin} yet. On the host computer, add it in Settings → Share and restart JobQuest.")
             return
         if path.startswith(builtin_realm.CLOSED_PATHS):  # realm accounts are only made inside, for people on the host
             await _reply(send, 404, "Not found")
