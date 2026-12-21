@@ -12,6 +12,8 @@ from typing import Any
 import httpx
 
 
+from .textmatch import contains_phrase, relevant
+
 @dataclass
 class SearchQuery:
     terms: list[str]  # job-title style search phrases, best first
@@ -23,10 +25,10 @@ class SearchQuery:
     watchlist: dict[str, list[str]] = field(default_factory=dict)
     also: list[str] = field(default_factory=list)  # other names for the same jobs (services/titles.py), for title filters
 
-    @property
-    def wanted(self) -> list[str]:
-        """Every title worth keeping from a board that returns everything: the search phrases and their other names."""
-        return self.terms + self.also
+    def keeps(self, title: str) -> bool:
+        """A posting worth keeping from a board that returns everything: near a search phrase, or naming another name for
+        the job outright (word overlap with names they didn't type would let in "Pharmacy Technician" for "IT Technician")."""
+        return relevant(title, self.terms) or any(contains_phrase(title, name) for name in self.also)
 
 
 @dataclass

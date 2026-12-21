@@ -18,7 +18,6 @@ from lxml import html as lxml_html
 
 from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, parse_salary_text, scans_done, take_turns
 from .polite import BROWSER_HEADERS, US_STATES, Blocked, check, extract_json_after, json_script, jsonld_job, next_flight_data, pause, us_state
-from .textmatch import relevant
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +101,7 @@ class _BigBoard(JobSource):
 
     async def add_details(self, postings: list[JobPosting], query: SearchQuery, client: httpx.AsyncClient) -> None:
         """Open job pages for the relevant, never-seen jobs that came back without a full description."""
-        todo = [p for p in postings if len(p.description) < self.full_text_min and relevant(p.title, query.wanted)]
+        todo = [p for p in postings if len(p.description) < self.full_text_min and query.keeps(p.title)]
         seen = already_seen(self.key, [p.external_id for p in todo])
         for p in [p for p in todo if p.external_id not in seen][:DETAILS_PER_SCAN]:
             await pause()

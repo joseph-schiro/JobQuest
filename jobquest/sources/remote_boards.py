@@ -8,7 +8,6 @@ from xml.etree import ElementTree
 import httpx
 
 from .base import JobPosting, JobSource, SearchQuery, html_to_text, parse_date, parse_salary_text, phrases
-from .textmatch import relevant
 
 
 class Remotive(JobSource):
@@ -61,7 +60,7 @@ class RemoteOK(JobSource):
         out = []
         for j in resp.json()[1:]:  # first element is the legal notice
             title = j.get("position", "")
-            if not relevant(title, query.wanted):
+            if not query.keeps(title):
                 continue
             out.append(
                 JobPosting(
@@ -171,7 +170,7 @@ class Arbeitnow(JobSource):
             resp = await client.get("https://www.arbeitnow.com/api/job-board-api", params={"page": page})
             resp.raise_for_status()
             for j in resp.json().get("data", []):
-                if not relevant(j.get("title", ""), query.wanted):
+                if not query.keeps(j.get("title", "")):
                     continue
                 out.append(
                     JobPosting(
@@ -208,7 +207,7 @@ class WeWorkRemotely(JobSource):
             company, _, title = raw_title.partition(": ")
             if not title:
                 company, title = "", raw_title
-            if not relevant(title, query.wanted):
+            if not query.keeps(title):
                 continue
             link = item.findtext("link") or item.findtext("guid") or ""
             out.append(

@@ -111,12 +111,12 @@ class ProfileContext:
 
     def title_fit(self, title: str) -> tuple[float, str | None]:
         """How well a job title names what they're after (0..1), and the target role it's another name for, when that's why.
-        Another name counts only as a whole phrase ("Senior Help Desk Technician II", not "Help Desk Manager"), and
-        never in part: loose word overlap with names they didn't type is noise."""
+        Another name counts only when it is the job ("Senior Help Desk Technician II", not "Help Desk Manager"; see
+        titles.names_the_job), and never in part: loose word overlap with names they didn't type is noise."""
         direct = best_title_match(title, self.target_roles)
         if direct < OTHER_NAME_CREDIT:
             for name, role in self.also_called.items():
-                if contains_phrase(title, name):
+                if titles.names_the_job(title, name):
                     return OTHER_NAME_CREDIT, role
         return direct, None
 
@@ -225,7 +225,7 @@ def _other_field(job: Job, ctx: ProfileContext) -> str | None:
     words = ctx.extra.get("own_words")
     if words is None:
         words = set()
-        for phrase in [*ctx.target_roles, *ctx.keywords]:  # not tool names: "Power BI" says nothing about power plants
+        for phrase in [*ctx.target_roles, *ctx.keywords, *ctx.also_called]:  # not tool names: "Power BI" says nothing about power plants
             words |= tokens(phrase)
         ctx.extra["own_words"] = words
     for word in tokens(job.title or ""):

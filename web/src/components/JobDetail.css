@@ -64,6 +64,7 @@ body.no-scroll { overflow: hidden; }
   .jd-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; overflow: visible; }
   .jd-tabs button { justify-content: center; padding: 7px 4px; }
 }
+@media (max-width: 360px) { .jd-tabs button { font-size: 0.78rem; padding: 7px 2px; gap: 4px; } }
 .tab-count { font-size: 0.72rem; padding: 0 6px; border-radius: 999px; background: var(--soft, var(--panel-3)); color: var(--accent); }
 
 .jd-fit { display: flex; flex-direction: column; gap: 8px; }

@@ -50,10 +50,12 @@ def test_a_call_starting_warms_the_model_once(monkeypatch):
     assert warmed == [1]
 
 
-def test_the_ai_line_is_counted():
+def test_the_ai_line_is_counted(monkeypatch):
     import asyncio
 
     from jobquest.llm import ollama
+
+    monkeypatch.setattr(ollama, "_ollama_lock", asyncio.Lock())  # a lock that waited is tied to this test's event loop
 
     async def run() -> list[int]:
         seen = []

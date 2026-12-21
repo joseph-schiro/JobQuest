@@ -3,16 +3,16 @@
 Employers call one job by several names: someone after "IT Support Specialist" wants the "Help Desk Technician"
 and "Service Desk Analyst" openings too, and those share no words with what they typed. Each family lists names
 for the same work at the same level. Neighbouring jobs (a step up, a related specialty) are left out on purpose:
-those are the person's call, or the AI's research. Every name is also matched against job titles, so short forms
-("Help Desk" would take in "Help Desk Manager") and names whose first word is a level ("Staff Nurse" is just "nurse"
-once levels are set aside) are left out.
+those are the person's call, or the AI's research. A name counts in a job title only when it is the job, give or take
+a level, a shift or a place ("Senior SRE, Payments"), never when other words change it ("SRE Manager", "Financial
+Reporting Analyst"). Short forms ("Help Desk") and names that are ambiguous even alone are left out.
 """
 
 from __future__ import annotations
 
 import re
 
-from ..sources.textmatch import tokens
+from ..sources.textmatch import contains_phrase, tokens
 
 FAMILIES: tuple[tuple[str, ...], ...] = (
     # IT and software
@@ -34,7 +34,7 @@ FAMILIES: tuple[tuple[str, ...], ...] = (
     ("Mobile Developer", "Mobile App Developer", "Mobile Application Developer"),
     ("QA Engineer", "Quality Assurance Engineer", "QA Analyst", "Quality Assurance Analyst", "Software Tester", "Software Test Engineer", "QA Tester"),
     ("Database Administrator", "DBA", "Database Admin"),
-    ("Data Analyst", "Reporting Analyst", "Data Reporting Analyst"),
+    ("Data Analyst", "Data Reporting Analyst"),
     ("Business Intelligence Analyst", "BI Analyst", "Business Intelligence Developer", "BI Developer"),
     ("Data Engineer", "ETL Developer", "Big Data Engineer", "Data Pipeline Engineer"),
     ("Machine Learning Engineer", "ML Engineer"),
@@ -43,7 +43,7 @@ FAMILIES: tuple[tuple[str, ...], ...] = (
     ("Application Support Analyst", "Application Support Specialist", "Application Support Engineer", "Applications Analyst", "Production Support Analyst"),
     ("IT Project Manager", "Technical Project Manager", "Technology Project Manager"),
     ("UX Designer", "User Experience Designer", "UX/UI Designer", "UI/UX Designer", "Product Designer"),
-    ("Technical Writer", "Documentation Specialist", "Technical Documentation Specialist", "Technical Communicator", "Documentation Writer"),
+    ("Technical Writer", "Technical Documentation Specialist", "Technical Communicator", "Documentation Writer"),
     ("Knowledge Management Specialist", "Knowledge Management Analyst", "Knowledge Base Specialist"),
     # Office, customers and sales
     ("Administrative Assistant", "Office Assistant", "Administrative Coordinator", "Office Administrator", "Admin Assistant", "Administrative Specialist"),
@@ -89,6 +89,21 @@ _FAMILY_OF: dict[frozenset[str], int] = {}
 for _i, _family in enumerate(FAMILIES):
     for _name in _family:
         _FAMILY_OF.setdefault(_key(_name), _i)
+
+
+# Words beside a name that leave the job as it is: "IT", tiers, shifts, places to work. Levels (senior, lead, II) are
+# already set aside by textmatch.tokens.
+QUALIFIERS = {"it", "technical", "tech", "snr", "remote", "onsite", "on-site", "hybrid", "temporary", "temp", "night", "nights", "day",
+              "days", "evening", "evenings", "weekend", "weekends", "shift", "tier", "level", "us", "usa"}  # fmt: skip
+_PARTS = re.compile(r"\s[-\u2013\u2014|/]\s|[,(:)]")  # "Site Reliability Engineer - Payments (Remote, US)"
+
+
+def names_the_job(title: str, name: str) -> bool:
+    """The title is this name for the job, give or take a level, a shift or a place, in any one part of it."""
+    for part in _PARTS.split(title):
+        if contains_phrase(part, name) and all(w in QUALIFIERS or w.isdigit() for w in tokens(part) - tokens(name)):
+            return True
+    return False
 
 
 def other_names(roles: list[str]) -> dict[str, str]:

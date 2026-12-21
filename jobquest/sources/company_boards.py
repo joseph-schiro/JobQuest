@@ -16,7 +16,6 @@ from urllib.parse import urlparse
 import httpx
 
 from .base import JobPosting, JobSource, SearchQuery, html_to_text, looks_remote, parse_date, phrases, yearly
-from .textmatch import relevant
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ class _BoardSource(JobSource):
         out: list[JobPosting] = []
         for slug in query.watchlist.get(self.key, []):
             try:
-                out.extend(p for p in await self.fetch_board(slug.strip(), client) if relevant(p.title, query.wanted))
+                out.extend(p for p in await self.fetch_board(slug.strip(), client) if query.keeps(p.title))
             except httpx.HTTPError as exc:
                 log.warning("%s board '%s' failed: %s", self.label, slug, exc)
         return out
@@ -246,7 +245,7 @@ class SmartRecruiters(_BoardSource):
             resp = await client.get(base, params={"q": term, "limit": 50})
             resp.raise_for_status()
             for j in resp.json().get("content") or []:
-                if relevant(j.get("name", ""), query.wanted):
+                if query.keeps(j.get("name", "")):
                     rows.setdefault(j["id"], j)
         out = []
         for j in list(rows.values())[: self.DETAILS]:
@@ -339,7 +338,7 @@ class Workday(JobSource):
                     resp.raise_for_status()
                     for j in resp.json().get("jobPostings") or []:
                         path = j.get("externalPath") or ""
-                        if not path or not relevant(j.get("title", ""), query.wanted):
+                        if not path or not query.keeps(j.get("title", "")):
                             continue
                         ext_id = f"{tenant}:{(j.get('bulletFields') or [path])[0]}"
                         found.setdefault(ext_id, JobPosting(

@@ -107,3 +107,18 @@ def test_shared_title_words_alone_dont_pick_the_job():
     assert ranked and ranked[0][1] < 2.5  # on the shortlist, not chosen
     ranked = inbox.match_jobs("Thanks for applying to LifeMD.", jobs)
     assert ranked and ranked[0][1] >= 2.5  # the company named: chosen
+
+
+def test_whole_words_a_named_company_and_no_pick_on_a_tie(monkeypatch):
+    monkeypatch.setattr(llm, "get_provider", lambda *a, **k: None)  # the phrase rules, as without an AI
+    ghosts = [{"id": 1, "title": "Data Engineer", "company": "Unity", "status": "applied"},
+              {"id": 2, "title": "BI Developer", "company": "Intel", "status": "applied"}]  # fmt: skip
+    assert inbox.match_jobs("A great opportunity in Business Intelligence awaits.", ghosts) == []  # not 'Unity' in 'opportunity'
+    only_title = [{"id": 3, "title": "Support Specialist", "company": "LifeMD", "status": "applied"}]
+    ranked = inbox.match_jobs("Thanks for applying for the Technical Support Specialist role with Action Labor & Staffing.", only_title)
+    assert ranked and ranked[0][1] < inbox.SURE  # someone else's title: a shortlist, not a pick
+    first, second = add("Tiecorp", "Data Engineer"), add("Tiecorp2", "Data Analyst")
+    with session_scope() as s:
+        s.get(Job, second).company = "Tiecorp"  # two applications at the company the email names
+    read = asyncio.run(inbox.read("Thank you for your interest in Tiecorp. We have decided to move forward with other candidates."))
+    assert read["job_id"] is None and {first, second} <= {c["id"] for c in read["candidates"]}

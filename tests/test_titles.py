@@ -43,3 +43,30 @@ def test_other_names_only_fill_free_search_slots():
     assert len(one) == prefilter.SEARCHES_WITH_OTHER_NAMES
     six = ["Systems Engineer", "Cloud Engineer", "DevOps Engineer", "Security Analyst", "Database Developer", "Network Engineer"]
     assert ctx(six).search_terms({}) == six  # a full list stays theirs
+
+
+def test_a_name_counts_only_when_it_is_the_job():
+    c = ctx(["DevOps Engineer", "Registered Nurse", "Database Administrator", "IT Support Specialist", "Data Analyst", "Technical Writer"])
+    for title in ["SRE Manager", "RN Supervisor", "DBA Manager", "IT Technician Supervisor", "Financial Reporting Analyst",
+                  "Clinical Documentation Specialist", "Pharmacy Technician"]:  # fmt: skip
+        assert c.title_fit(title)[1] is None, title
+    assert ctx(["DevOps Engineer"]).title_fit("Senior SRE, Managed Gateways") == (prefilter.OTHER_NAME_CREDIT, "DevOps Engineer")
+    assert ctx(["IT Support Specialist"]).title_fit("IT Desktop Support Technician - Remote")[1] == "IT Support Specialist"
+    assert ctx(["Security Analyst"]).title_fit("Tier 2 SOC Analyst")[1] == "Security Analyst"
+
+
+def test_another_name_is_their_own_line_of_work():
+    job = Job(source="test", external_id="titles-2", url="https://example.com/2", title="Registered Nurse - ICU", company="Mercy",
+              description="Care for patients in the ICU.", location="Remote", remote=True, dedupe_key="mercy|rn")  # fmt: skip
+    result = prefilter.score(job, ctx(["RN"]))
+    assert "Same job as RN, by another name" in result.notes
+    assert not any("different line of work" in n for n in result.notes)
+
+
+def test_everything_feeds_keep_other_names_only_whole():
+    from jobquest.sources.base import SearchQuery
+
+    q = SearchQuery(terms=["IT Support Specialist"], keywords=[], remote_ok=True, onsite_ok=True, locations=[], country="United States",
+                    also=["IT Technician", "Help Desk Technician"])  # fmt: skip
+    assert q.keeps("Help Desk Technician II") and q.keeps("Senior IT Support Specialist")
+    assert not q.keeps("Pharmacy Technician") and not q.keeps("HVAC Technician")

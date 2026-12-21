@@ -22,6 +22,7 @@ from ..db import session_scope
 from ..llm.priority import priority
 from ..models import Job
 from ..schemas import Text
+from ..sources.textmatch import contains_phrase
 from . import tracker
 
 log = logging.getLogger(__name__)
@@ -44,6 +45,7 @@ RULES: list[tuple[str, str]] = [
     ("next_step", r"assessment|take-home|coding (test|challenge)|complete (the|this|a) (form|questionnaire)|background check|references?"),
     ("received", r"(received|receipt of) your application|thank(s| you) for (applying|your application|your interest)"),
 ]  # fmt: skip
+SURE = 2.5  # how strongly an email must name a job before it's picked for them
 _STOP = {"the", "and", "for", "inc", "llc", "ltd", "corp", "company", "group", "team", "with", "role", "job", "of"}
 
 
@@ -68,22 +70,25 @@ def tracked_jobs() -> list[dict]:
 
 
 def match_jobs(text: str, jobs: list[dict]) -> list[tuple[int, float]]:
-    """Rank tracked jobs by how strongly the email names them: the company counts most, then the title."""
+    """Rank tracked jobs by how strongly the email names them: the company counts most, then the title. Only a named
+    company can lift a job to SURE: a title alone ("Support Specialist") turns up inside other companies' titles."""
     words = _words(text)
-    lowered = text.lower()
     ranked = []
     for job in jobs:
         company = _words(job["company"])
         title = _words(job["title"])
         score = 0.0
-        if company and job["company"].lower() in lowered:
+        named = bool(company) and contains_phrase(text, job["company"])  # whole words: "Unity" isn't in "opportunity"
+        if named:
             score += 3
         elif company:
             score += 2.5 * len(company & words) / len(company)
         if title:
             score += 1.5 * len(title & words) / len(title)
-            if job["title"].lower() in lowered:
+            if contains_phrase(text, job["title"]):
                 score += 1
+        if not (named or (company and company <= words)):
+            score = min(score, SURE - 0.1)  # no company in it: on the shortlist, never picked
         if score >= 1.5:
             ranked.append((job["id"], score))
     return sorted(ranked, key=lambda r: -r[1])
@@ -114,9 +119,10 @@ async def read(text: str) -> dict:
     text = text.strip()[:8000]
     jobs = tracked_jobs()
     ranked = match_jobs(text, jobs)
-    # Picked for them only on real evidence (the company named, or the exact title); shared title words alone
-    # ("Support Specialist") just put the job on the shortlist, so a rejection never lands on the wrong application.
-    sure = ranked[0][0] if ranked and ranked[0][1] >= 2.5 else None
+    # Picked for them only on real evidence (the company named), and only when one job clearly leads; otherwise the
+    # jobs are a shortlist to choose from, so a rejection never lands on the wrong application.
+    leads = ranked and ranked[0][1] >= SURE and (len(ranked) == 1 or ranked[1][1] < ranked[0][1])
+    sure = ranked[0][0] if leads else None
     guess = {"kind": guess_kind(text), "job_id": sure, "summary": "", "interview_at": None,
              "interview_kind": "", "with_whom": "", "to_do": "", "ai": False}  # fmt: skip
     provider = llm.get_provider("interactive")
