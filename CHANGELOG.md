@@ -16,6 +16,9 @@
   automatically and can find each other, send cheers, form a party with a weekly goal, or start a
   guild, with no realm server to set up. Nobody from outside can sign up to it.
 - **Restart now**: switching sharing on or off restarts JobQuest with one click.
+- **Make it yours**: give your shared JobQuest a name for the sign-in page ("The Schiro house"), and each
+  invite link comes with a friendly message to copy and send. When several people ask the AI for things
+  at once, the side panel says it's busy and how many are in line, so a slow answer has a reason.
 - People using a shared JobQuest from a browser get **browser notifications** for new finds and
   reminders while the tab is in the background.
 - **Built for the open internet**: salted scrypt passwords, rate-limited sign-in that a visitor can't
@@ -29,22 +32,35 @@
   sink when you press them, and sticker outlines for the moments worth celebrating. Day, Night, or Auto.
   Home is one quest card with Bramble or the wizard, then plain lists, and a side rail for the week, the
   chest and the search. Job cards show pay, place and level as small icon facts. Emoji used as icons
-  are replaced with drawn ones, and the sign-in page gets the crew. The old looks stay in Settings.
+  are replaced with drawn ones across the app (the interview boss is the drawn dragon from the call, and
+  Mossworth stands at the Forge), and the sign-in page gets the crew. On a phone, a job's six tabs all
+  fit on screen. The old looks stay in Settings.
 - **Much better at finding the right jobs:**
   - The same job posted on several boards becomes one card (even when it's retitled or reposted),
     keeping the company's own apply link and every board's link.
   - Jobs you can't take are set aside with the reason instead of wasting your time: "Needs someone
     living in Texas", a clearance you don't have, a time zone, a Director role when you're starting out.
     They're listed under Matches → Screened out.
+  - Other names for the same job count: "Help Desk Technician" and "Service Desk Analyst" postings score
+    like "IT Support Specialist" ones and say why ("Same job as IT Support Specialist, by another name"),
+    and someone with only a role or two gets those names searched too. 54 families of titles, from IT to
+    offices, clinics and warehouses; a step up or a neighbouring specialty is never counted as the same job.
   - Level and years asked are weighed against yours ("Asks for 8+ years; you have 4"), titles from a
     different line of work drop ("Power Systems Engineer" for an IT systems engineer), and the job
     drawer shows which of the asked-for tools you have.
-  - Postings from the last three days are flagged and rise a little: early applicants hear back more often.
+  - Postings from the last three days are flagged and rise a little, and Matches can show only those:
+    early applicants hear back more often.
   - JobQuest learns from what you keep and pass on (and why), a little at a time, and says so ("You've
     passed on 5 call center roles").
   - Cards say when you know someone at the company: a referral is the biggest lift there is.
 - The AI's verdict on each job now talks to you ("your automation work covers most of it"), not about
   "the candidate".
+- **Faster to open, especially on a phone**: pages and the app itself are sent compressed (about a fifth
+  of the size), and the browser keeps the app's files between visits, while an update still shows up the
+  next time the page loads.
+- Fixes: reading a pasted email without an AI picks the job only when the email names the company or the
+  exact title, so a rejection can't land on the wrong application; the power panel answers at once when
+  Ollama isn't running.
 
 ## 0.13.0: Out of your way
 
