@@ -22,7 +22,7 @@
 .family-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .family-open { gap: 4px; }
 
-.account-password input { flex: 1; min-width: 160px; }
+.account-password input { flex: 1 1 220px; min-width: 0; }  /* each on its own line on a phone */
 .sign-out { margin-left: 8px; font-size: 0.8rem; }
 .family-house { max-width: 420px; }
 .family-backups { margin: 4px 0 0; overflow-wrap: anywhere; }
