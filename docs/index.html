@@ -90,10 +90,11 @@
     /* the company you keep */
     .party { background: var(--cover); color: var(--on-cover); padding: clamp(36px, 6vw, 72px) 0; }
     .party h2 { color: var(--on-cover); }
-    .party .art { width: min(100%, 520px); margin: 8px 0 26px; }
-    .crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px 36px; }
-    .crew h3 { color: var(--on-cover); margin-bottom: 4px; }
+    .crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px 36px; margin-top: 26px; }
+    .crew h3 { color: var(--on-cover); margin: 14px 0 4px; }
     .crew p { color: var(--cover-ink); margin: 0; }
+    /* each crew member on a parchment medal, in either theme: they're drawn for a light ground */
+    .crew img { width: 132px; height: 132px; border-radius: 50%; background: #f2e9d8; border: 2px solid #1f2a22; box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35); }
 
     .notes { padding: clamp(36px, 6vw, 72px) 0; }
     .notes .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
@@ -185,21 +186,24 @@
     <section class="party" id="crew">
       <div class="wrap">
         <h2>The crew</h2>
-        <img class="art" src="img/party.webp" alt="Mumblewick the wizard, Bramble the hound and Mossworth the frog." width="507" height="110" />
         <div class="crew">
           <div>
+            <img src="img/crew-wizard.webp" alt="Mumblewick, a white-bearded wizard in a starry blue robe with a glowing staff." width="132" height="132" loading="lazy" />
             <h3>Mumblewick</h3>
             <p>The wizard who does the AI work: reading your resume, sizing up each job, drafting letters.</p>
           </div>
           <div>
+            <img src="img/crew-hound.webp" alt="Bramble, a brown hound with a green scarf and a satchel." width="132" height="132" loading="lazy" />
             <h3>Bramble</h3>
             <p>The hound who scouts the boards. Tell him what's off and he adjusts every search after.</p>
           </div>
           <div>
+            <img src="img/crew-frog.webp" alt="Mossworth, a frog in round glasses and a bow tie, holding a quill and a page." width="132" height="132" loading="lazy" />
             <h3>Mossworth</h3>
             <p>The innkeeper frog who builds a resume with you, by chat or out loud, if you don't have one yet.</p>
           </div>
           <div>
+            <img src="img/crew-dragon.webp" alt="Vyrmathrax, a teal dragon in glasses, a suit and a red tie." width="132" height="132" loading="lazy" />
             <h3>Vyrmathrax</h3>
             <p>An ancient dragon, and your practice interviewer. Kinder than he sounds.</p>
           </div>
