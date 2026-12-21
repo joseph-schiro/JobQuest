@@ -1,0 +1,29 @@
+# A shared JobQuest on a Linux server: JobQuest, its own Ollama, and a Cloudflare Tunnel to reach it.
+#   1. Copy .env.example to .env and fill it in (the tunnel token and your web address).
+#   2. docker compose up -d
+#   3. docker compose logs jobquest | grep "setup code"   -> open your address and create the owner's account
+#   4. docker compose exec ollama ollama pull gemma3:4b   -> then pick it in Settings -> Your AI
+# JobQuest itself is never published on a port: only the tunnel reaches it.
+services:
+  jobquest:
+    build: .
+    restart: unless-stopped
+    environment:
+      JOBQUEST_PUBLIC_URLS: ${JOBQUEST_PUBLIC_URL:-}
+      JOBQUEST_OLLAMA_URL: http://ollama:11434
+    volumes: [jobquest-data:/data]
+    depends_on: [ollama]
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes: [ollama-models:/root/.ollama]
+    # With an NVIDIA card and the NVIDIA Container Toolkit, uncomment:
+    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    # In the Cloudflare dashboard, point the tunnel's public hostname at http://jobquest:8765
+volumes:
+  jobquest-data:
+  ollama-models:

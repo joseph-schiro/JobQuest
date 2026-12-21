@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -23,7 +24,7 @@ KEYRING_SERVICE = "JobQuest" if config.USING_DEFAULT_DATA_DIR else f"JobQuest-de
 DEFAULTS: dict[str, Any] = {
     # AI
     "llm_provider": "ollama",  # "ollama" | "claude"
-    "ollama_url": "http://localhost:11434",
+    "ollama_url": os.environ.get("JOBQUEST_OLLAMA_URL", "http://localhost:11434"),  # a server can point at its Ollama container
     "ollama_model": "",
     # Optional lighter model for background job screening ("" = same as ollama_model), so scans
     # go easy on the PC while the main model handles letters and resume analysis.

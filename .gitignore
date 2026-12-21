@@ -13,3 +13,6 @@ realm-data/
 
 # Personal files shared for debugging (resumes, screenshots): never commit
 screenshots/
+
+# Server secrets for docker-compose
+.env
