@@ -513,3 +513,13 @@ def test_the_sign_in_cookie_is_secure_on_the_public_address_even_behind_a_plain_
     assert r.status_code == 200
     cookie = r.headers["set-cookie"]
     assert "Secure" in cookie and "HttpOnly" in cookie
+
+
+def test_the_owner_hears_when_an_invite_is_used(shared, monkeypatch):
+    from jobquest.api import auth
+
+    heard = []
+    monkeypatch.setattr(auth.bus, "publish", lambda kind, data=None: heard.append((kind, data, db.tenant().id)))
+    owner = owner_client()
+    guest_client(owner, "sam_joined", "Sam")
+    assert any(kind == "notify" and tenant == 0 and data["title"].startswith("Sam joined") for kind, data, tenant in heard)

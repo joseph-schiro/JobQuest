@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .. import builtin_realm, config, db, desktop, hosting
+from ..events import bus
 from ..gate import COOKIE
 from ..services import backup
 from ..tenancy import background
@@ -150,6 +151,9 @@ async def join(body: NewAccount, request: Request, response: Response) -> dict:
         except Exception:
             pass  # the Tavern can be joined later; it must never stop someone signing up
     background.start(who.tenant_id)  # their own job search, from now on
+    house = hosting.meta("house_name") or "your JobQuest"
+    with db.acting_for(db.OWNER):  # the owner's open tabs hear that the invite worked
+        bus.publish("notify", {"title": f"{who.display_name} joined {house}", "message": f"Your invite worked: @{who.username} can use JobQuest now."})
     result = await asyncio.to_thread(hosting.sign_in, body.username, body.password, request.headers.get("user-agent", ""))
     assert result is not None
     _start_session(request, response, result[0])
