@@ -25,7 +25,7 @@ from ..models import Job, Profile, ScanLog
 from ..sources import ALL_SOURCES, JobPosting, SearchQuery
 from ..sources.polite import Blocked
 from . import brief as briefs
-from . import game, legitimacy, matching, prefilter, scout, tracker, updates
+from . import dedupe, game, legitimacy, matching, prefilter, scout, tracker, updates
 
 log = logging.getLogger(__name__)
 
@@ -42,10 +42,6 @@ _site_blocked: dict[str, datetime] = {}  # a site that pushed back rests for eve
 def rarity(match: int | None) -> str:
     m = match or 0
     return "Legendary" if m >= 90 else "Epic" if m >= 80 else "Rare" if m >= 70 else "Uncommon" if m >= 60 else "Common"
-
-
-def _norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
 class Scanner:
@@ -411,11 +407,11 @@ def _store(postings: list[JobPosting]) -> list[int]:
             exists = s.scalar(select(Job.id).where(Job.source == p.source, Job.external_id == p.external_id))
             if exists:
                 continue
-            dedupe_key = f"{_norm(p.company)}|{_norm(p.title)}"[:500]
-            original = s.scalar(select(Job).where(Job.dedupe_key == dedupe_key, Job.stage != "duplicate").limit(1))
-            job = Job(**{k: v for k, v in p.__dict__.items()}, dedupe_key=dedupe_key)
+            job = Job(**{k: v for k, v in p.__dict__.items()}, dedupe_key=dedupe.key(p.company, p.title, p.location, p.remote),
+                      simhash=dedupe.simhash(p.description))  # fmt: skip
+            original = dedupe.find_original(s, job)  # the same job from another board, a repost, or a retitled copy
             if original is not None:
-                original.duplicate_count += 1
+                dedupe.merge_into(original, job)
                 job.stage = "duplicate"
                 s.add(job)
                 continue
@@ -434,7 +430,7 @@ def _prefilter_and_queue(job_ids: list[int], ctx: prefilter.ProfileContext, budg
         candidates = []
         for job in jobs:
             result = prefilter.score(job, ctx)
-            job.prefilter_score, job.prefilter_notes = result.score, result.notes
+            job.prefilter_score, job.prefilter_notes, job.fit = result.score, result.notes, result.fit or None
             if result.scout and result.score >= MIN_PREFILTER:
                 job.stage = "skipped"  # would have been a candidate: list it under Screened out, with Bramble's reason
             if not result.rejected and result.score >= MIN_PREFILTER:

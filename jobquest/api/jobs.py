@@ -14,7 +14,7 @@ from ..db import session_scope
 from ..llm.priority import priority
 from ..models import Job, Profile, XPEvent
 from ..services import brief as briefs
-from ..services import followup, forge, game, ghost, insights, interview, letters, manual, people, tracker
+from ..services import experience, followup, forge, game, ghost, insights, interview, letters, manual, people, tracker
 from ..services.scanner import rarity, scanner
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -51,6 +51,10 @@ def _card(job: Job, letter_count: int = 0) -> dict:
         "status_updated_at": job.status_updated_at,
         "seen": job.seen,
         "duplicate_count": job.duplicate_count,
+        "also_at": job.also_at or [],  # the same job on other boards: [{"source", "url"}]
+        "fresh": experience.is_fresh(job),  # posted in the last 3 days: early applicants hear back more often
+        "age_days": None if (age := experience.age_days(job, posted_only=True)) is None else int(age),
+        "fit": job.fit,  # level, years asked, tools they have and lack, who may apply (services/prefilter.py)
         "glance": briefs.glance(briefs.brief_for(job)),
         "via": next((t[4:] for t in job.tags or [] if isinstance(t, str) and t.startswith("via ")), None) if job.source == "google_jobs" else None,
         "applied_at": job.applied_at,

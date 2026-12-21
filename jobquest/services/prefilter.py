@@ -1,18 +1,30 @@
 """Cheap rule-based screening so only promising jobs reach the (slow or paid) AI checks.
 
-Also serves as the fallback match score when no AI provider is configured.
+Also serves as the fallback match score when no AI provider is configured. Indeed and LinkedIn both work this way:
+clear mismatches are ruled out by rules first (with the reason shown), and only then is the rest ranked.
+
+  ruled out   an excluded word in the title, too old, pays too little, the wrong place, something they told Bramble,
+              a requirement they clearly don't meet (services/eligibility.py), or a level two or more steps above
+              what they're aiming at (services/experience.py)
+  score       title, skills and keywords, then nudged by level and years asked, how fresh the posting is, how many
+              of the tools it asks for they have, and what their own saves and passes say (services/affinity.py)
 """
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from ..models import Job
 from ..sources.textmatch import best_title_match, contains_phrase
-from . import scout
+from . import eligibility, experience, scout
+from .brief import _ALIASES, _TOOLS
 from .path import roles_for_search
+
+log = logging.getLogger(__name__)
 
 MAX_AGE_DAYS = 45
 OPEN_LOCATIONS = ("worldwide", "anywhere", "global", "remote")
@@ -36,6 +48,11 @@ class ProfileContext:
     min_salary: int | None
     extra: dict = field(default_factory=dict)
     rules: list[dict] = field(default_factory=list)  # what they told Bramble to skip (services/scout.py)
+    person: eligibility.Person | None = None  # where they live, clearance, sponsorship: who may apply
+    levels: tuple[int, int] | None = None  # the seniority range they're aiming at (experience.LEVEL_NAMES)
+    years: float | None = None  # years of experience on the resume
+    resume: str = ""  # the resume's text, for "do they have the tools this asks for?"
+    learned: Any = None  # what their own saves and passes say (affinity.Affinity)
 
     @classmethod
     def from_profile(cls, analysis: dict, prefs: dict) -> ProfileContext:
@@ -50,7 +67,7 @@ class ProfileContext:
             roles = list(dict.fromkeys(path_titles + roles[:3]))
         elif focus == "blend":
             roles = list(dict.fromkeys(roles[:4] + path_titles))
-        return cls(
+        ctx = cls(
             target_roles=roles,
             skills=[(s["name"], int(s.get("level", 5))) for s in sheet.get("skills", [])],
             keywords=list(dict.fromkeys((prefs.get("keywords") or []) + path_keywords + (research.get("keywords") or []))),
@@ -60,7 +77,28 @@ class ProfileContext:
             locations=prefs.get("locations") or [],
             willing_to_relocate=bool(prefs.get("willing_to_relocate")),
             min_salary=prefs.get("min_salary"),
+            levels=experience.candidate_levels(sheet.get("seniority"), prefs.get("seniority")),
+            years=sheet.get("relevant_years") if sheet.get("relevant_years") is not None else sheet.get("years_experience"),
         )
+        ctx._load_person(sheet)
+        return ctx
+
+    def _load_person(self, sheet: dict) -> None:
+        """What the database adds: applicant details, the resume's text, and what their own decisions say."""
+        from .. import settings
+        from . import affinity
+        from .profile import get_or_create
+
+        try:
+            applicant = settings.get("applicant") or {}
+            home = sheet.get("location") or (self.locations[0] if self.locations else "")
+            # A resume that was read but names no clearance: they don't hold one (people with one always list it).
+            clearance = sheet.get("clearance") or ("none" if sheet else None)
+            self.person = eligibility.Person.from_profile(home, self.country, clearance, applicant)
+            self.resume = (get_or_create().resume_text or "").lower()
+            self.learned = affinity.build([name for name, _ in self.skills])
+        except Exception:  # a scan should never fail over the extras
+            log.exception("Couldn't load the profile extras for screening")
 
     def search_terms(self, analysis: dict) -> list[str]:
         """Job-board search phrases, best first, deduplicated."""
@@ -85,10 +123,64 @@ class PrefilterResult:
     notes: list[str]
     rejected: bool
     scout: bool = False  # ruled out by something they told Bramble (shown under Screened out, with why)
+    fit: dict = field(default_factory=dict)  # level, years, tools, who may apply, freshness: for the job card
+
+
+# Tools for "you have 5 of the 7 it asks for". Words that are also everyday English ("React to", "Go-to", "a Swift
+# reply", "Chef" in a kitchen job) are left out or matched only in their capitalized form.
+_AMBIGUOUS = {"R", "Go", "Chef", "Puppet", "Epic", "Spring", "Agile", "Scrum", "REST", "LLM", "OpenAI", "Adobe"}
+_CASE_SENSITIVE = {"React", "Swift", "Rust", "Ruby", "Spark", "Vue", "Angular", "Flask", "Excel", "Looker", "Oracle", "Workday", "Splunk"}
+_COVERAGE = [t for t in _TOOLS if t not in _AMBIGUOUS]
+_EXACT = {t: t for t in _COVERAGE if t in _CASE_SENSITIVE or len(t) <= 3}  # matched as written
+_ANY_CASE = {t.lower(): t for t in _COVERAGE if t not in _EXACT}
+
+
+def _one_pass(names: list[str], flags: int) -> re.Pattern[str]:
+    """Every tool in one regex, longest first ("SQL Server" before "SQL"), so a posting is read once, not once per tool."""
+    alternatives = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.compile(r"(?<![\w.+#])(?:" + alternatives + r")(?![\w+#])", flags)
+
+
+_EXACT_RE = _one_pass(list(_EXACT), 0)
+_ANY_CASE_RE = _one_pass(list(_ANY_CASE), re.I)
+_TOOL_ALIASES = {**_ALIASES, "aws": ["amazon web services"], "gcp": ["google cloud"], "kubernetes": ["k8s"], "postgresql": ["postgres"],
+                 "microsoft 365": ["m365", "office 365", "o365"], "office 365": ["microsoft 365", "m365"], "entra id": ["azure ad", "azure active directory"],
+                 "sccm": ["mecm", "configmgr", "configuration manager"], "ci/cd": ["continuous integration"], "node.js": ["nodejs", "node"]}  # fmt: skip
+
+
+def _tools_in(text: str) -> list[str]:
+    found = [_EXACT[m.group(0)] for m in _EXACT_RE.finditer(text)] + [_ANY_CASE[m.group(0).lower()] for m in _ANY_CASE_RE.finditer(text)]
+    return list(dict.fromkeys(found))
+
+
+def _has_tool(tool: str, ctx: ProfileContext) -> bool:
+    known = ctx.extra.setdefault("tools_known", {})  # the same few dozen tools come up in every posting: work each out once
+    if tool not in known:
+        names = [tool.lower(), *_TOOL_ALIASES.get(tool.lower(), [])]
+        known[tool] = bool(ctx.resume and any(re.search(r"(?<![\w.+#])" + re.escape(n) + r"(?![\w+#])", ctx.resume) for n in names)) or any(
+            contains_phrase(alt, n) or contains_phrase(n, alt) for skill, _ in ctx.skills for alt in _alternatives(skill) for n in names)
+    return known[tool]
+
+
+def _alternatives(skill: str) -> list[str]:
+    return [a.strip().lower() for a in re.split(r"[/,()]| or ", skill) if len(a.strip()) >= 2] or [skill.lower()]
+
+
+def _tool_coverage(job: Job, ctx: ProfileContext, required: str) -> dict | None:
+    """Which of the tools the posting asks for they have (the resume or character sheet names them). Needs a few to say anything."""
+    if not ctx.skills and not ctx.resume:
+        return None
+    asked = list(dict.fromkeys(_tools_in(job.title) + _tools_in(required)))
+    if len(asked) < 3:
+        return None
+    have = [t for t in asked if _has_tool(t, ctx)]
+    plus = [t for t in _tools_in(job.description or "") if t not in asked]
+    return {"asked": asked, "have": have, "missing": [t for t in asked if t not in have], "plus_missing": [t for t in plus if not _has_tool(t, ctx)][:5]}
 
 
 def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
     notes: list[str] = []
+    fit: dict = {}
     text = f"{job.title}\n{job.description}"
 
     # Hard rejections
@@ -106,6 +198,40 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
         return PrefilterResult(0, [location_note], True)
     if location_note:
         notes.append(location_note)
+    fit["fresh"] = experience.is_fresh(job)
+    if ctx.person is not None:
+        allowed = eligibility.check(job, ctx.person)
+        if allowed.facts:
+            fit["asks"] = allowed.facts
+        if allowed.veto:
+            return PrefilterResult(0, [allowed.veto], True, fit=fit)
+        notes.extend(allowed.notes)
+
+    # Level and years asked: a long shot is ruled out; a stretch is scored down
+    level_points = 0.0
+    job_lvl, clear = experience.job_level(job.title or "")
+    if job_lvl is not None:
+        fit["level"] = experience.LEVEL_NAMES[job_lvl]
+        if ctx.levels is not None:
+            lo, hi = ctx.levels
+            if clear and job_lvl - hi >= 2:
+                return PrefilterResult(0, [f"{experience.LEVEL_NAMES[job_lvl].capitalize()} role: a big step up from {experience.LEVEL_NAMES[hi]}"], True, fit=fit)
+            sf = experience.seniority_fit(job_lvl, lo, hi)
+            level_points += 30 * (1 - sf)
+            if job_lvl > hi:
+                notes.append(f"A step above {experience.LEVEL_NAMES[hi]}: a stretch, but worth a look")
+            elif sf < 1:
+                notes.append(f"{experience.LEVEL_NAMES[job_lvl].capitalize()}: below the level you're aiming at")
+    required = experience._required_part((job.description or "")[:15000])  # without the "nice to have" section
+    asked = experience.years_asked(job.description or "", required=required)
+    if asked is not None:
+        fit["years"] = {"asks": asked.years, "have": ctx.years, "equivalent": asked.equivalent}
+        if ctx.years is not None:
+            level_points += 20 * (1 - experience.years_fit(asked, float(ctx.years)))
+            if asked.years - float(ctx.years) >= 2:
+                have = round(float(ctx.years), 1)
+                notes.append(f"Asks for {asked.years}+ years; you have {int(have) if have == int(have) else have}"
+                             + (" (or equivalent counts)" if asked.equivalent else ""))  # fmt: skip
 
     # Soft scoring
     title_fit = best_title_match(job.title, ctx.target_roles)
@@ -117,15 +243,37 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
     penalty = sum(8 for word in ctx.excluded if contains_phrase(job.description, word))
     plus_penalty, plus_notes = scout.soft_penalty(job, ctx.rules) if ctx.rules else (0, [])
 
-    total = max(0.0, round(100 * (0.5 * title_fit + 0.3 * skill_fit + 0.2 * kw_fit) - penalty - plus_penalty, 1))
+    coverage = _tool_coverage(job, ctx, required)
+    coverage_points = 0.0
+    if coverage is not None:
+        fit["tools"] = coverage
+        coverage_points = 12 * len(coverage["missing"]) / len(coverage["asked"])
+    fresh_points = 5 * experience.freshness(job)  # apply early: newer postings rise a little
+    learned_points, learned_note = ctx.learned.score(job) if ctx.learned is not None else (0, None)
+    if learned_points:
+        fit["learned"] = learned_points
+
+    base = 100 * (0.5 * title_fit + 0.3 * skill_fit + 0.2 * kw_fit)
+    total = max(0.0, round(base - penalty - plus_penalty - level_points - coverage_points + fresh_points + learned_points, 1))
     reason = scout.check(job, ctx.rules) if ctx.rules else None
     if reason:
-        return PrefilterResult(total, [reason], True, scout=True)
+        return PrefilterResult(total, [reason], True, scout=True, fit=fit)
     if title_fit >= 0.99:
         notes.append("Title matches a target role")
     if skill_hits:
         notes.append("Mentions your skills: " + ", ".join(n for n, _ in skill_hits[:6]))
-    return PrefilterResult(total, notes + plus_notes, False)
+    if coverage is not None:
+        missing = coverage["missing"]
+        if missing:
+            notes.append(f"You have {len(coverage['have'])} of the {len(coverage['asked'])} tools it asks for. Missing: "
+                         + ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else ""))  # fmt: skip
+        else:
+            notes.append(f"You have all {len(coverage['asked'])} tools it asks for")
+    if learned_note:
+        notes.append(learned_note)
+    if fit.get("fresh"):
+        notes.append("New: posted in the last 3 days")
+    return PrefilterResult(total, notes + plus_notes, False, fit=fit)
 
 
 def _skill_in(text: str, skill: str) -> bool:
