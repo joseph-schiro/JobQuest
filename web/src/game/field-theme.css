@@ -330,6 +330,13 @@
   & .jr-prompt { font-family: 'Literata Variable', Georgia, serif; font-size: 1.12rem; font-style: italic; color: var(--ink); }
 }
 
+/* small stat chips (streaks, achievements) and the Tavern's sign */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) {
+  & .hud-stat { border-radius: 6px; border: 0; background: var(--sunken); color: var(--ink-2); font-family: var(--display); font-weight: 650; }
+  & .hud-stat.lit { color: var(--ember-ink); background: var(--ember-tint); }
+  & .tavern-sign { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--moss-tint); color: var(--moss-ink); font-size: 1rem; }
+}
+
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* quiet: no bounce, no grain-heavy paint on low-power setups */

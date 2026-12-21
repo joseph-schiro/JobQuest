@@ -21,6 +21,7 @@ import { burst, RARITY_COLORS } from '../game/fx'
 import { sfx } from '../game/sfx'
 import './Tavern.css'
 import { kept } from '../host'
+import { Icon } from '../components/Icon'
 
 type Tab = 'hall' | 'friends' | 'party' | 'guild' | 'ranks' | 'me'
 /** Open someone's profile card from anywhere in the Tavern. */
@@ -77,7 +78,9 @@ function RealmConnect({ status, game, profile, onConnected }: { status: RealmSta
   return (
     <div className="tavern-connect">
       <section className="tavern-hero panel">
-        <div className="tavern-sign">🍺</div>
+        <div className="tavern-sign">
+          <Icon name="users" size={40} />
+        </div>
         <div>
           <h1>The Tavern</h1>
           <p className="muted">
@@ -85,9 +88,9 @@ function RealmConnect({ status, game, profile, onConnected }: { status: RealmSta
             goal together, join a <strong>guild</strong>, cheer each other's wins, and climb the leaderboards.
           </p>
           <ul className="tavern-promises">
-            <li>🔒 Shared: your level, XP, streak, achievements and milestones like "landed an interview".</li>
-            <li>🙈 Never shared: your resume, notes, letters, or which jobs you look at. Job details stay off unless you switch them on.</li>
-            <li>🏠 Everything else keeps working without a realm.</li>
+            <li>Shared: your level, XP, streak, achievements and milestones like "landed an interview".</li>
+            <li>Never shared: your resume, notes, letters, or which jobs you look at. Job details stay off unless you switch them on.</li>
+            <li>Everything else keeps working without a realm.</li>
           </ul>
         </div>
         <div className="tavern-preview" aria-hidden>
@@ -131,7 +134,7 @@ function RealmConnect({ status, game, profile, onConnected }: { status: RealmSta
         </div>
         {error && <div className="error-box small">{error}</div>}
         <button className="btn primary" disabled={busy}>
-          {busy ? <span className="spinner" /> : '🍺'} {mode === 'register' ? 'Enter the Tavern' : 'Sign in'}
+          {busy && <span className="spinner" />} {mode === 'register' ? 'Enter the Tavern' : 'Sign in'}
         </button>
       </form>
     </div>
@@ -170,12 +173,12 @@ function RealmHub({ status, onSignedOut, onStatus }: { status: RealmStatus; onSi
   if (!me) return error ? <div className="error-box">Can't reach the realm: {error}</div> : <div className="spinner" />
 
   const tabs: [Tab, string, number?][] = [
-    ['hall', '🏠 Hall'],
-    ['friends', '👥 Friends', me.friend_requests],
-    ['party', '🎉 Party'],
-    ['guild', `${me.guild?.emblem ?? '🏰'} Guild`],
-    ['ranks', '🏆 Ranks'],
-    ['me', '⚙️ Profile'],
+    ['hall', 'Hall'],
+    ['friends', 'Friends', me.friend_requests],
+    ['party', 'Party'],
+    ['guild', me.guild ? `${me.guild.emblem} Guild` : 'Guild'],
+    ['ranks', 'Ranks'],
+    ['me', 'Profile'],
   ]
 
   return (
@@ -191,7 +194,9 @@ function RealmHub({ status, onSignedOut, onStatus }: { status: RealmStatus; onSi
           <div className="faint small">@{me.username} · {me.character_class}</div>
           <div className="realm-chips">
             <span className="hud-stat">Lv {me.level} · {me.title}</span>
-            <span className={`hud-stat ${me.streak ? 'lit' : ''}`}>🔥 {me.streak}</span>
+            <span className={`hud-stat ${me.streak ? 'lit' : ''}`}>
+              <Icon name="flame" size={14} /> {me.streak}
+            </span>
             <span className="hud-stat">{me.week.xp} XP this week</span>
           </div>
         </div>
@@ -267,8 +272,12 @@ function ProfileCard({ username, me, onClose }: { username: string; me: RealmMe;
                 <div className="faint small">@{p.username} · {p.character_class}</div>
                 <div className="realm-chips">
                   <span className="hud-stat">Lv {p.level} · {p.title}</span>
-                  <span className={`hud-stat ${p.streak ? 'lit' : ''}`}>🔥 {p.streak} (best {p.best_streak})</span>
-                  <span className="hud-stat">🏆 {p.achievements}</span>
+                  <span className={`hud-stat ${p.streak ? 'lit' : ''}`}>
+                    <Icon name="flame" size={14} /> {p.streak} (best {p.best_streak})
+                  </span>
+                  <span className="hud-stat">
+                    <Icon name="trophy" size={14} /> {p.achievements}
+                  </span>
                 </div>
               </div>
               <button className="btn sm ghost" onClick={onClose} aria-label="Close">✕</button>
@@ -439,7 +448,7 @@ function Hall({ me }: { me: RealmMe }) {
           </div>
           <span className="feed-icon" aria-hidden>{a.icon}</span>
           <button className={`cheer ${a.cheered ? 'on' : ''}`} onClick={(e) => cheer(a, e.currentTarget)} title={a.cheered ? 'Undo cheer' : 'Cheer!'}>
-            🎉 {a.cheers || ''}
+            <Icon name="heart" size={14} /> {a.cheers || ''}
           </button>
           {a.user.username !== me.username && (
             <button className="flag" title="Report or block" onClick={() => setReporting({ username: a.user.username, display_name: a.user.display_name, activity_id: a.id })}>
@@ -582,7 +591,7 @@ function PersonRow({ user, children, showWeek, extra }: { user: RealmUser; child
           {extra}
         </div>
         <div className="faint small">
-          Lv {user.level} {user.title} · 🔥 {user.streak}
+          Level {user.level} {user.title}, streak {user.streak}
           {showWeek && `, ${user.week.xp} XP and ${user.week.applications} applied this week`}
         </div>
       </div>
@@ -624,7 +633,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
     return (
       <div className="grid-2">
         <section className="panel">
-          <h3>🎉 Start a party</h3>
+          <h3>Start a party</h3>
           <p className="muted small">A party is 2-{6} friends chasing one weekly goal together, like "10 applications between us". Small groups, real accountability.</p>
           <form className="row" onSubmit={(e) => (e.preventDefault(), act(() => api.realm('POST', 'parties', { name })))}>
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Party name, e.g. The Night Owls" maxLength={40} required style={{ flex: 1 }} />
@@ -650,7 +659,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
     <div className="col" style={{ gap: 14 }}>
       <section className="panel party-card">
         <div className="row">
-          <h2 style={{ margin: 0 }}>🎉 {party.name}</h2>
+          <h2 style={{ margin: 0 }}>{party.name}</h2>
           <span className="spacer" />
           <button
             className="chip toggle"
@@ -666,7 +675,7 @@ function PartyTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
               {goal.icon} Weekly goal: {party.goal_target} {goal.label}
             </strong>
             <span className="spacer" />
-            <span className={pct >= 100 ? 'gold' : 'muted'}>{pct >= 100 ? '🏆 Goal reached! +100 XP each' : `${party.progress} / ${party.goal_target} · +100 XP each when reached`}</span>
+            <span className={pct >= 100 ? 'gold' : 'muted'}>{pct >= 100 ? 'Goal reached! +100 XP each' : `${party.progress} / ${party.goal_target} · +100 XP each when reached`}</span>
           </div>
           <div className={`bar ${pct >= 100 ? 'gold' : ''}`} style={{ height: 14, marginTop: 6 }}>
             <div style={{ width: `${pct}%` }} />
@@ -899,7 +908,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
         </div>
         <div className="guild-quest">
           <div className="row small">
-            <strong>⚔️ Weekly guild quest: earn XP together</strong>
+            <strong>Weekly guild quest: earn XP together</strong>
             <span className="faint">· every member gets +40 XP per chest opened</span>
             <span className="spacer" />
             <span className="gold">{guild.week_xp} XP</span>
@@ -969,7 +978,7 @@ function Ranks({ me }: { me: RealmMe }) {
         <span className="spacer" />
         <select value={metric} onChange={(e) => setMetric(e.target.value as typeof metric)} style={{ maxWidth: 200 }}>
           <option value="xp">XP this week</option>
-          <option value="applications">⚔️ Applications</option>
+          <option value="applications">Applications</option>
           <option value="hunts">🎯 Hunt decisions</option>
           <option value="quests">📜 Quests</option>
         </select>
@@ -1063,7 +1072,7 @@ function ProfileTab({ me, status, onChanged, onStatus, onSignedOut }: { me: Real
         </div>
       </section>
       <section className="panel col">
-        <h3 style={{ margin: 0 }}>🔒 Privacy</h3>
+        <h3 style={{ margin: 0 }}>Privacy</h3>
         <label className="check">
           <input type="checkbox" checked={me.discoverable} onChange={(e) => patch({ discoverable: e.target.checked })} /> Others can find me by searching, and I appear on the realm leaderboard
         </label>
