@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -29,7 +30,10 @@ def _limit(request: Request, what: str, limit: int, seconds: int) -> None:
 
 
 def _start_session(request: Request, response: Response, token: str) -> None:
-    secure = request.url.scheme == "https" or (request.url.hostname or "") in ("localhost", "127.0.0.1")
+    host = request.url.hostname or ""
+    # A tunnel may not say the visitor came over HTTPS, so the configured https:// address counts too.
+    public_https = {urlparse(u).hostname for u in config.PUBLIC_URLS if u.lower().startswith("https://")}
+    secure = request.url.scheme == "https" or host in ("localhost", "127.0.0.1") or host in public_https
     response.set_cookie(COOKIE, token, max_age=hosting.SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=secure, path="/")
 
 

@@ -504,3 +504,12 @@ def test_the_owner_can_name_the_house(shared):
     assert guest.put("/api/host/house", json={"name": "Mine now"}).status_code == 403
     assert "backups" in owner.get("/api/host/people").json()
     owner.put("/api/host/house", json={"name": ""})
+
+
+def test_the_sign_in_cookie_is_secure_on_the_public_address_even_behind_a_plain_tunnel(shared):
+    owner_client()  # make sure the owner exists
+    behind = TestClient(create_app(), base_url="http://jobquest.example")  # the tunnel didn't pass on that it was HTTPS
+    r = behind.post("/api/auth/login", json={"username": OWNER["username"], "password": OWNER["password"]})
+    assert r.status_code == 200
+    cookie = r.headers["set-cookie"]
+    assert "Secure" in cookie and "HttpOnly" in cookie
