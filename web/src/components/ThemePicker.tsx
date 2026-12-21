@@ -3,7 +3,7 @@ import { sfx } from '../game/sfx'
 import { applyTheme, THEMES, type Theme } from '../game/themes'
 import { Icon } from './Icon'
 
-/** Calm looks up front; the playful table styles and classic palettes (some unlock with levels) one click away. */
+/** JobQuest's own look (Day, Night, or Auto) up front; the other looks one click away (some palettes unlock with levels). */
 export function ThemePicker({ current, level, onChanged }: { current: string; level: number; onChanged: () => void }) {
   const pick = (t: Theme) => {
     applyTheme(t.key)
@@ -23,21 +23,23 @@ export function ThemePicker({ current, level, onChanged }: { current: string; le
           </span>
           <strong>{t.name}</strong>
           <small>{t.blurb}</small>
-          {locked && <span className="theme-lock">🔒 Lv {t.level}</span>}
-          {current === t.key && <span className="theme-lock on">✓ In use</span>}
+          {locked && <span className="theme-lock">Level {t.level}</span>}
+          {current === t.key && <span className="theme-lock on">In use</span>}
         </button>
       )
     })
-  const playful = THEMES.some((t) => t.kind !== 'calm' && t.key === current)
+  const other = THEMES.some((t) => t.kind !== 'field' && t.key === current)
   return (
     <div className="col" style={{ gap: 10 }}>
-      <div className="theme-grid">{cards('calm')}</div>
-      <details className="more" open={playful}>
+      <div className="theme-grid">{cards('field')}</div>
+      <details className="more" open={other}>
         <summary>
           More looks <Icon name="chevron" size={16} />
         </summary>
         <div className="col" style={{ gap: 10, paddingTop: 6 }}>
-          <div className="faint small">Playful table styles, free for everyone.</div>
+          <div className="faint small">Plain looks, from JobQuest 0.8 to 0.13.</div>
+          <div className="theme-grid">{cards('calm')}</div>
+          <div className="faint small" style={{ marginTop: 6 }}>Playful table styles, free for everyone.</div>
           <div className="theme-grid">{cards('style')}</div>
           <div className="faint small" style={{ marginTop: 6 }}>
             Classic palettes: recolors of the original look. More unlock as you level up.

@@ -7,6 +7,8 @@ import { ComingUp } from '../components/ComingUp'
 import { DailyChest } from '../components/DailyChest'
 import { Icon } from '../components/Icon'
 import { PowerIntro } from '../components/Power'
+import { ScoutSprite } from '../components/Scout'
+import { WizardSprite } from '../components/Wizard'
 import { useToast } from '../components/Toasts'
 import { sfx } from '../game/sfx'
 import './Hub.css'
@@ -72,6 +74,7 @@ export function Hub({
         </div>
       </header>
 
+      <div className="home-grid">
       <div className="home-main">
         <PowerIntro />
 
@@ -84,12 +87,17 @@ export function Hub({
           </div>
         )}
 
-        {/* The one thing to do next */}
-        <section className="panel next-step">
-          <span className="next-icon">
-            <Icon name={waiting.length ? 'cards' : topSaved ? 'right' : feed.length ? 'check' : 'search'} size={24} />
+        {/* The one thing to do next, with whoever is doing it */}
+        <section className="quest-card">
+          <span className="quest-art" aria-hidden="true">
+            {waiting.length || (!feed.length && status.llm_configured) ? (
+              <ScoutSprite mood={waiting.length ? 'happy' : sc.scanning ? 'sniffing' : 'idle'} size={84} />
+            ) : (
+              <WizardSprite mood={topSaved ? 'happy' : 'idle'} size={84} />
+            )}
           </span>
           <div className="next-text">
+            <span className="quest-kicker">{waiting.length ? 'Bramble found something' : topSaved ? 'Today’s quest' : feed.length ? 'All caught up' : 'On the trail'}</span>
             {!waiting.length && topSaved ? (
               <>
                 <h2>One small step: {topSaved.title}</h2>
@@ -117,7 +125,10 @@ export function Hub({
             ) : (
               <>
                 <h2>Looking for jobs</h2>
-                <p>The first search takes a while, because every job gets a real review. You can close this window: JobQuest keeps working from the tray.</p>
+                <p>
+                  The first search takes a while, because every job gets a real review.{' '}
+                  {me?.host_mode ? 'You can close this page: JobQuest keeps searching on its own.' : 'You can close this window: JobQuest keeps working from the tray.'}
+                </p>
               </>
             )}
           </div>
@@ -166,7 +177,7 @@ export function Hub({
         {status.scrapers_ok === false && status.llm_configured && !isGuest(me) && <BoardsOffer onDone={refreshGame} />}
 
         {game && game.energy == null && !game.rested_today && (
-          <section className="panel energy">
+          <section className="energy">
             <div>
               <h3>How’s your energy today?</h3>
               <p className="muted small">Today’s goals size themselves to match. Every answer is a good answer.</p>
@@ -186,7 +197,7 @@ export function Hub({
         )}
 
         {game && (
-          <section className="panel today">
+          <section className="home-section today">
             <div className="today-head">
               <h3>Today</h3>
               {game.energy && (
@@ -240,13 +251,51 @@ export function Hub({
                 })}
               </ul>
             )}
-            <WeekDots days={game.days} />
           </section>
         )}
 
         {game && <DayWrap game={game} onPlanned={refreshGame} />}
+      </div>
+
+      <aside className="home-rail">
+        {game && (
+          <section className="rail-block">
+            <h3>This week</h3>
+            <WeekDots days={game.days} />
+            {game.week && (
+              <div className="week-stats">
+                <Stat value={game.week.applications} label="applied" />
+                <Stat value={game.week.hunts} label="sorted" />
+                <Stat value={game.week.xp} label="XP" />
+              </div>
+            )}
+          </section>
+        )}
 
         {game && (!game.chest_opened || chestShowing) && <DailyChest onStart={() => setChestShowing(true)} onOpened={() => setChestShowing(false)} />}
+
+        <section className="rail-block">
+          <h3>Job search</h3>
+          <p className="muted small">
+            {sc.paused
+              ? 'Searching is paused.'
+              : sc.current
+                ? sc.current
+                : `Next search ${sc.next_scan_at ? timeUntil(sc.next_scan_at) : 'soon'}.`}{' '}
+            {sc.last_scan_at ? `Last search ${timeAgo(sc.last_scan_at)}.` : ''}
+            {sc.last_summary?.fetched != null && ` ${sc.last_summary.fetched} postings checked, ${sc.last_summary.new} new.`}
+            {sc.queued > 0 && ` ${sc.queued} waiting for review.`}
+          </p>
+          <div className="row">
+            <button className="btn sm" onClick={scan} disabled={sc.scanning}>
+              <Icon name="search" size={15} /> Search now
+            </button>
+            <button className="btn sm ghost" onClick={() => api.saveSettings({ paused: !sc.paused })}>
+              <Icon name={sc.paused ? 'play' : 'pause'} size={15} /> {sc.paused ? 'Resume' : 'Pause'}
+            </button>
+          </div>
+        </section>
+      </aside>
       </div>
 
       <details className="more home-more">
@@ -254,41 +303,6 @@ export function Hub({
           More <Icon name="chevron" size={16} />
         </summary>
         <div className="home-more-grid">
-          {game?.week && (
-            <section className="panel">
-              <h3>This week</h3>
-              <div className="week-stats">
-                <Stat value={game.week.applications} label="applied" />
-                <Stat value={game.week.hunts} label="jobs sorted" />
-                <Stat value={game.week.quests} label="goals done" />
-                <Stat value={game.week.xp} label="XP" />
-              </div>
-              {game.week.best_day && <p className="faint small">Best day: {game.week.best_day}</p>}
-            </section>
-          )}
-
-          <section className="panel">
-            <h3>Job search</h3>
-            <p className="muted small">
-              {sc.paused
-                ? 'Searching is paused.'
-                : sc.current
-                  ? sc.current
-                  : `Next search ${sc.next_scan_at ? timeUntil(sc.next_scan_at) : 'soon'}.`}{' '}
-              {sc.last_scan_at ? `Last search ${timeAgo(sc.last_scan_at)}.` : ''}
-              {sc.last_summary?.fetched != null && ` ${sc.last_summary.fetched} postings checked, ${sc.last_summary.new} new.`}
-              {sc.queued > 0 && ` ${sc.queued} waiting for review.`}
-            </p>
-            <div className="row">
-              <button className="btn sm" onClick={scan} disabled={sc.scanning}>
-                <Icon name="search" size={15} /> Search now
-              </button>
-              <button className="btn sm ghost" onClick={() => api.saveSettings({ paused: !sc.paused })}>
-                <Icon name={sc.paused ? 'play' : 'pause'} size={15} /> {sc.paused ? 'Resume' : 'Pause'}
-              </button>
-            </div>
-          </section>
-
           {game && game.bounties.length > 0 && (
             <section className="panel">
               <h3>This week’s bigger goals</h3>
@@ -346,7 +360,7 @@ export function Hub({
               <div className="achievements">
                 {game.achievements.map((a) => (
                   <div key={a.key} className={`ach ${a.unlocked_at ? 'on' : ''}`} title={a.description}>
-                    <span className="ach-icon">{a.unlocked_at ? a.icon : '🔒'}</span>
+                    <span className="ach-icon">{a.unlocked_at ? a.icon : <Icon name="lock" size={18} />}</span>
                     <div>
                       <div className="ach-title">{a.title}</div>
                       <div className="faint small">{a.description}</div>
@@ -408,7 +422,7 @@ function DayWrap({ game, onPlanned }: { game: GameSummary; onPlanned: () => void
     onPlanned()
   }
   return (
-    <section className="panel day-wrap">
+    <section className="home-section day-wrap">
       <h3>{allDone ? 'That’s today done' : 'Wrapping up the day'}</h3>
       <p>Today you {listWords(game.recap)}.</p>
       <p className="muted small">That’s enough. The search is off duty until tomorrow; JobQuest keeps watching for jobs while you rest.</p>

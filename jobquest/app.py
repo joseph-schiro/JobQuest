@@ -30,6 +30,10 @@ from .tenancy import background
 log = logging.getLogger(__name__)
 
 
+async def _nothing() -> None:
+    return None
+
+
 async def _stop_scanner() -> None:
     await scanner.stop()
     scanner.drop(db.tenant().id)  # type: ignore[attr-defined]
@@ -43,6 +47,7 @@ async def _stop_realm_sync() -> None:
 # Each person's own background work: their job search and their realm sync (one person on the desktop app).
 background.register(start=lambda: scanner.start(), stop=_stop_scanner)
 background.register(start=lambda: realm_sync.start(), stop=_stop_realm_sync)
+background.register(start=settings.migrate_look, stop=_nothing)  # each person's one-time look moves
 
 
 def _start_sharing() -> None:
@@ -58,7 +63,6 @@ def _start_sharing() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
-    settings.migrate_look()
     bus.bind_loop(asyncio.get_running_loop())
     profile_service.recover_interrupted()
     letter_service.recover_interrupted()

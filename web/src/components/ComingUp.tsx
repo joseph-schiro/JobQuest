@@ -32,7 +32,7 @@ export function ComingUp({ onOpenJob, version }: { onOpenJob: (id: number) => vo
   if (!items.length && !quiet.length && !past.length && !people.length) return null
 
   return (
-    <section className="panel coming-up">
+    <section className="home-section coming-up">
       <h3>Coming up</h3>
       <ul className="cu-list">
         {past.map((e) => (

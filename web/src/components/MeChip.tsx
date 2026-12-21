@@ -24,7 +24,7 @@ export function MeChip({
       <span className="me-text">
         <strong>{name ?? 'You'}</strong>
         <small>
-          Level {game.level} · {into}/{span} XP
+          Level {game.level}, {into}/{span} XP
         </small>
       </span>
     </button>

@@ -201,14 +201,22 @@ def update(changes: dict[str, Any]) -> dict[str, Any]:
 
 
 def migrate_look() -> None:
-    """0.8: the calm look replaces the old default. Someone still on Tabletop (the 0.6-0.7 default) moves to Auto
-    once; every other look someone picked stays. Tabletop remains in Settings -> Display."""
-    if get("ui_version") >= 8:
+    """One-time moves to a new default look; every other look someone picked stays (all remain in Settings).
+    0.8: Tabletop (the 0.6-0.7 default) -> Auto. 0.14: the Field Kit replaces Calm, so Calm Day -> Day and
+    Calm Night -> Night (Auto already means the Field Kit)."""
+    version = get("ui_version")
+    if version >= 14:
         return
     with session_scope() as s:
         row = s.get(Setting, "theme")
-        moved = row is not None and row.value == "tabletop"
-    update({"ui_version": 8, **({"theme": "auto"} if moved else {})})
+        theme = row.value if row is not None else None
+    moves = {"calm": "field", "calm-night": "field-night"}
+    if version < 8 and theme == "tabletop":
+        theme = "auto"
+        changes = {"theme": "auto"}
+    else:
+        changes = {"theme": moves[theme]} if theme in moves else {}
+    update({"ui_version": 14, **changes})
 
 
 # Where a secret lives: the owner's in the OS keychain (Windows Credential Manager). On a shared host,

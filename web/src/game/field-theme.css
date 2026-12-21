@@ -1,0 +1,275 @@
+/* ======================================================================================
+   Field Kit: the default look since 0.14. A well-kept adventurer's ledger: parchment pages, ink lines,
+   moss for actions and progress, lantern gold only for rewards, a pine-green cover down the side, and
+   buttons you can press. Work views (lists, the board, forms) stay calm and dense; the delight lives in
+   milestones and in the companions. "Auto" picks Day or Night to match the computer.
+
+   Color is a label: moss = act/progress, gold = rewards and offers, ember = streaks and danger,
+   lake = links and info, plum = epic finds. Every text pair here is at least 4.5:1 (WCAG AA).
+   ====================================================================================== */
+
+:root[data-theme='field'] {
+  --paper: #f2e9d8; --sheet: #fbf6ec; --raised: #fffdf7; --sunken: #e7dcc5;
+  --cover: #23382b; --cover-2: #2d4636; --on-cover: #efe7d4; --cover-ink: #b8c6b2;
+  --line: #d3c4a6; --line-strong: #8c7b5c;
+  --ink: #1f2a22; --ink-2: #4b5446; --ink-3: #5f5d4e;
+  --moss: #3a7434; --moss-edge: #24501f; --on-moss: #ffffff; --moss-tint: #dcead0; --moss-ink: #2f6229;
+  --gold-fill: #e8b13a; --gold-edge: #a8741a; --on-gold: #1f2a22; --gold-ink: #7a5300; --gold-tint: #f8e6b8;
+  --ember: #b4432a; --ember-edge: #7a2a18; --on-ember: #ffffff; --ember-ink: #a83a1c; --ember-tint: #f6dcd0;
+  --lake: #2b6a9b; --lake-tint: #dce8f2; --lake-ink: #1f4f75;
+  --honey-ink: #97590a; --honey-tint: #fae5c3;
+  --plum: #86508a; --plum-tint: #eeddeb;
+  --focus: #2b6a9b; --highlight: #f6e7a8;
+  --grain-blend: multiply; --grain: 0.09;
+  --sticker-shadow: 3px 3px 0 var(--ink);
+
+  --bg: var(--paper); --bg-glow: var(--paper); --panel: var(--sheet); --panel-2: var(--sheet); --panel-3: var(--sunken);
+  --inset: var(--sunken); --well: var(--raised); --border: var(--line); --text: var(--ink); --muted: var(--ink-2); --faint: var(--ink-3);
+  --gold: var(--gold-ink); --gold-dim: var(--gold-tint); --accent: var(--moss); --accent-2: var(--lake);
+  --good: var(--moss-ink); --warn: var(--honey-ink); --bad: var(--ember-ink);
+  --r-common: #6b6855; --r-uncommon: var(--moss); --r-rare: var(--lake); --r-epic: var(--plum); --r-legendary: var(--gold-edge);
+  --info-text: var(--lake-ink); --info-bg: var(--lake-tint); --info-border: #b5cce0; --path-color: var(--moss);
+  --overlay: rgba(31, 42, 34, 0.4);
+  color-scheme: light;
+}
+
+:root[data-theme='field-night'] {
+  --paper: #121a16; --sheet: #1a2520; --raised: #23312a; --sunken: #0c120f;
+  --cover: #0c120f; --cover-2: #17221c; --on-cover: #eee6d3; --cover-ink: #a9b4a6;
+  --line: #33443b; --line-strong: #7e8f84;
+  --ink: #eee6d3; --ink-2: #bdb5a1; --ink-3: #a39c89;
+  --moss: #7fc06b; --moss-edge: #3e7a33; --on-moss: #0e1a10; --moss-tint: #1e3324; --moss-ink: #8fcc7c;
+  --gold-fill: #f2c04e; --gold-edge: #9c6e12; --on-gold: #1e1606; --gold-ink: #f2c04e; --gold-tint: #3a2f14;
+  --ember: #f07a5c; --ember-edge: #8e3a24; --on-ember: #1e0e08; --ember-ink: #f2805a; --ember-tint: #3d2219;
+  --lake: #7db9e6; --lake-tint: #18303f; --lake-ink: #9ccbee;
+  --honey-ink: #f0a548; --honey-tint: #3a2a14;
+  --plum: #cf9bda; --plum-tint: #33233a;
+  --focus: #f2c04e; --highlight: #3a3416;
+  --grain-blend: soft-light; --grain: 0.12;
+  --sticker-shadow: 3px 3px 0 #050806;
+
+  --bg: var(--paper); --bg-glow: var(--paper); --panel: var(--sheet); --panel-2: var(--sheet); --panel-3: var(--raised);
+  --inset: var(--sunken); --well: var(--sunken); --border: var(--line); --text: var(--ink); --muted: var(--ink-2); --faint: var(--ink-3);
+  --gold: var(--gold-ink); --gold-dim: var(--gold-tint); --accent: var(--moss); --accent-2: var(--lake);
+  --good: var(--moss-ink); --warn: var(--honey-ink); --bad: var(--ember-ink);
+  --r-common: #a39c89; --r-uncommon: var(--moss); --r-rare: var(--lake); --r-epic: var(--plum); --r-legendary: var(--gold-fill);
+  --info-text: var(--lake-ink); --info-bg: var(--lake-tint); --info-border: #2a4a60; --path-color: var(--moss);
+  --overlay: rgba(4, 7, 5, 0.62);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- shared by Day and Night */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) {
+  --display: 'Rubik Variable', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --hud: 'Jersey 15', 'Rubik Variable', system-ui, sans-serif;
+  --radius: 12px; --border-w: 1.5px; --lift: 4px; --edge: var(--line);
+  --panel-bg: var(--sheet); --panel-shadow: none;
+  --btn-bg: var(--sheet); --btn-text: var(--ink); --btn-border: var(--line-strong); --btn-edge: var(--line-strong); --btn-radius: 12px;
+  --primary-bg: var(--moss); --primary-text: var(--on-moss); --primary-border: var(--moss); --primary-edge: var(--moss-edge);
+  --heading-case: none; --heading-spacing: -0.01em;
+  --hero-bg: var(--sheet); --hud-bg: var(--sheet); --sidebar-bg: var(--cover);
+  --page-bg: var(--paper); --avatar-core: var(--moss-tint); --cta-bg: var(--sheet); --crest-fill: var(--sunken); --hbtn-bg: var(--sheet);
+  --deep: var(--sunken); --cta-quiet-bg: var(--sheet); --feature-bg: var(--sheet); --banner-bg: var(--sheet); --card-face: var(--sheet);
+  --soft: var(--moss-tint); --ring: color-mix(in srgb, var(--focus) 45%, transparent);
+  --spring: linear(0, 0.008 1.4%, 0.031 2.8%, 0.069 4.2%, 0.128 6%, 0.252 9%, 0.643 17.5%, 0.754 20.2%, 0.845 22.9%, 0.917 25.4%, 0.978 28%, 1.027 30.8%, 1.06 33.5%, 1.089 37.8%, 1.094 42.5%, 1.081 47.9%, 1.02 62.5%, 1 70.5%, 0.991 81.4%, 1);
+  --pop: linear(0, 0.009 1.1%, 0.037 2.4%, 0.087 3.8%, 0.154 5.1%, 0.303 7.6%, 0.762 14.5%, 0.878 16.5%, 0.977 18.5%, 1.059 20.5%, 1.118 22.4%, 1.163 24.4%, 1.191 26.4%, 1.205 29.4%, 1.191 32.6%, 1.158 35.8%, 1.014 46.9%, 0.98 51%, 0.962 55.1%, 0.961 61.9%, 1.006 82.1%, 1);
+  accent-color: var(--moss);
+
+  /* paper grain on the page only (never animated, never per card: SVG noise costs the processor) */
+  & body {
+    font-size: 16px; line-height: 1.55; letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    background-color: var(--paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.1'/%3E%3C/svg%3E");
+    background-blend-mode: var(--grain-blend);
+    background-size: 180px 180px;
+    background-attachment: scroll;
+  }
+  & body::before { content: none; }
+  & h1, & h2, & h3 { font-family: var(--display); color: var(--ink); text-shadow: none; letter-spacing: -0.01em; line-height: 1.12; text-wrap: balance; }
+  & h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.4rem); font-weight: 800; }
+  & h2 { font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.6rem); font-weight: 750; }
+  & h3 { font-size: 1.12rem; font-weight: 700; }
+  & p, & li { text-wrap: pretty; }
+  & .small { font-size: 0.88rem; }
+  & a { color: var(--lake); text-underline-offset: 3px; }
+  & ::selection { background: var(--highlight); color: var(--ink); }
+
+  /* ---- the cover: a pine-green spine down the side ---- */
+  & .sidebar { background: var(--cover); border-right: 0; color: var(--on-cover); padding: 22px 14px; }
+  & .brand { color: var(--on-cover); font-family: var(--display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.01em; text-shadow: none; }
+  & .nav-btn { color: var(--cover-ink); border: 0; border-radius: 10px; padding: 10px 12px; font-family: var(--display); font-weight: 600; font-size: 0.98rem; }
+  & .nav-btn:hover { background: var(--cover-2); color: var(--on-cover); }
+  & .nav-btn.active { background: var(--sheet); color: var(--ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--sheet) 55%, #000); }
+  & .nav-btn.active .icon { color: var(--moss); }
+  & .nav-group { color: var(--cover-ink); opacity: 0.8; text-transform: none; letter-spacing: 0; font-size: 0.8rem; font-weight: 600; margin: 18px 12px 4px; }
+  & .sidebar-foot { border-top-color: color-mix(in srgb, var(--on-cover) 14%, transparent); }
+  & .sidebar .me-chip:hover { background: var(--cover-2); }
+  & .sidebar .me-text strong { color: var(--on-cover); }
+  & .sidebar .me-text small, & .sidebar .version { color: var(--cover-ink); }
+  & .sidebar .linkish { color: var(--cover-ink); }
+  & .sidebar .linkish:hover { color: var(--on-cover); }
+  & .sidebar .badge { background: var(--gold-fill); color: var(--on-gold); }
+  & .sidebar .ai-dock, & .sidebar .ai-dock-btn { color: var(--on-cover); }
+  & .sidebar .ai-dock-btn small, & .sidebar .ai-dock-text small { color: var(--cover-ink); }
+  & .sidebar .ai-dock-btn:hover { background: var(--cover-2); }
+  & .sidebar .ai-dock-top { color: var(--on-cover); }
+  & .avatar-lvl { background: var(--gold-fill); color: var(--on-gold); border-color: var(--paper); font-family: var(--hud); font-weight: 400; font-size: 0.9rem; border-radius: 6px; }
+  & .sidebar .avatar-lvl, & .more-sheet .avatar-lvl { border-color: var(--cover); }
+  & .more-sheet .avatar-lvl { border-color: var(--sheet); }
+
+  /* ---- sheets: flat, ink-lined, no soft shadows ---- */
+  & .panel { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: none; }
+  & .page-head h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.4rem); }
+  & .page-head p { color: var(--ink-2); font-size: 1.02rem; }
+
+  /* ---- buttons you can press: a hard edge that sinks when pushed ---- */
+  & .btn {
+    --face: var(--sheet); --edge-c: var(--line-strong); --on: var(--ink);
+    background: var(--face); color: var(--on); border: 1.5px solid var(--edge-c); border-radius: 12px;
+    font-family: var(--display); font-weight: 650; font-size: 0.98rem; line-height: 1.1;
+    min-height: 44px; padding: 10px 18px; margin-bottom: 3px;
+    box-shadow: 0 3px 0 var(--edge-c);
+    transition: transform 90ms var(--spring), box-shadow 90ms var(--spring), filter 0.15s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  & .btn:hover { border-color: var(--edge-c); filter: brightness(1.04); }
+  & .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--edge-c); transition-duration: 30ms; }
+  & .btn.primary { --face: var(--moss); --edge-c: var(--moss-edge); --on: var(--on-moss); border-color: var(--moss); }
+  & .btn.primary:hover { filter: brightness(1.07); }
+  & .btn.reward { --face: var(--gold-fill); --edge-c: var(--gold-edge); --on: var(--on-gold); border-color: var(--gold-fill); }
+  & .btn.danger:hover { color: var(--ember-ink); border-color: var(--ember-ink); }
+  & .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; margin-bottom: 0; color: var(--ink-2); }
+  & .btn.ghost:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); filter: none; }
+  & .btn.ghost:active:not(:disabled) { transform: translateY(1px); }
+  & .btn.sm { min-height: 34px; padding: 6px 12px; font-size: 0.88rem; border-radius: 10px; box-shadow: 0 2px 0 var(--edge-c); margin-bottom: 2px; }
+  & .btn.sm:active:not(:disabled) { transform: translateY(2px); }
+  & .btn.ghost.sm { box-shadow: none; margin-bottom: 0; }
+  & .btn:disabled { opacity: 0.55; filter: saturate(0.6); }
+  & .btn:focus-visible, & .nav-btn:focus-visible, & .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  & .linkish { color: var(--ink-2); font-family: var(--body); font-weight: 700; }
+  & .linkish:hover { color: var(--ink); }
+
+  /* ---- labels and tags: small squared chips, not pills ---- */
+  & .badge { background: var(--moss); color: var(--on-moss); border-radius: 6px; font-family: var(--display); font-weight: 700; padding: 1px 7px; }
+  & .chip { border-radius: 6px; background: var(--sunken); border: 0; color: var(--ink); font-size: 0.84rem; padding: 3px 9px; }
+  & .chip.toggle.on { background: var(--moss-tint); color: var(--moss-ink); box-shadow: inset 0 0 0 1.5px var(--moss); }
+  & .pill { border-radius: 6px; background: var(--sunken); border: 0; color: var(--ink-2); font-weight: 650; }
+  & .pill.gold { background: var(--gold-tint); color: var(--gold-ink); }
+  & .rarity-tag { font-family: var(--display); font-weight: 700; font-size: 0.78rem; letter-spacing: 0; text-transform: none; display: inline-flex; align-items: center; gap: 6px; }
+  & .rarity-tag::before { content: ''; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--rc); flex: none; }
+
+  /* ---- fields ---- */
+  & input[type='text'], & input[type='number'], & input[type='password'], & input[type='url'], & input[type='email'], & input[type='tel'], & input[type='date'], & input[type='time'], & select, & textarea {
+    background: var(--well); border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; color: var(--ink); font-size: 1rem;
+  }
+  & input::placeholder, & textarea::placeholder { color: var(--ink-3); opacity: 0.85; }
+  & input:focus, & select:focus, & textarea:focus { outline: 3px solid var(--ring); outline-offset: 0; border-color: var(--focus); }
+  & label.field { font-family: var(--display); font-weight: 600; font-size: 0.95rem; color: var(--ink); }
+  & label.field .hint { font-family: var(--body); color: var(--ink-2); font-size: 0.86rem; }
+
+  /* ---- progress ---- */
+  & .bar { height: 10px; border: 0; background: var(--sunken); border-radius: 999px; }
+  & .bar > div { background: var(--moss); }
+  & .bar.gold > div { background: var(--gold-fill); }
+  & .spinner { border-color: var(--sunken); border-top-color: var(--moss); }
+
+  /* ---- switches between views ---- */
+  & .seg { background: var(--sunken); border-radius: 10px; padding: 3px; }
+  & .seg button, & .seg a { font-family: var(--display); color: var(--ink-2); font-weight: 600; }
+  & .seg button.on { background: var(--sheet); color: var(--ink); box-shadow: 0 2px 0 var(--line-strong); }
+  & .tabs button.on, & .sq-tabs button.on { color: var(--moss-ink); border-bottom-color: var(--moss); }
+
+  /* ---- messages ---- */
+  & .info-box { background: var(--info-bg); border: 1.5px solid var(--info-border); color: var(--info-text); border-radius: 10px; }
+  & .error-box { background: var(--ember-tint); border: 1.5px solid color-mix(in srgb, var(--ember-ink) 45%, transparent); color: var(--ember-ink); border-radius: 10px; }
+  & details.more { border-top: 1.5px solid var(--line); }
+  & details.more > summary { font-family: var(--display); color: var(--ink-2); }
+
+  /* toasts and achievements are collectibles: stickers with an ink outline */
+  & .toast { background: var(--sheet); border: 2px solid var(--ink); border-radius: 12px; box-shadow: var(--sticker-shadow); animation: toast-pop 0.42s var(--pop); }
+  & .toast .t-title { font-family: var(--display); font-weight: 800; color: var(--ink); text-transform: none; letter-spacing: 0; }
+
+  /* the job drawer: a sheet slid over the page */
+  & .drawer { background: var(--sheet); border-left: 2px solid var(--ink); box-shadow: none; }
+  & .crash-detail { color: var(--ember-ink); }
+
+  /* ---- job cards: notices on the board, pinned with a tack in the fit color ---- */
+  & .loot { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: 0 2px 0 var(--line); position: relative; }
+  & .loot::after { content: ''; position: absolute; top: 9px; right: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--rc); box-shadow: inset -2px -2px 0 color-mix(in srgb, #000 22%, transparent); }
+  & .loot:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--line-strong); border-color: var(--line-strong); }
+  & .loot.rarity-Legendary, & .loot.rarity-Epic { box-shadow: 0 2px 0 var(--line); }
+  & .loot.rarity-Legendary { border-color: color-mix(in srgb, var(--gold-fill) 70%, var(--line)); }
+  & .loot-title { font-family: var(--display); font-weight: 700; }
+  & .loot-company { color: var(--ink-2); }
+  & .score { background: transparent; }
+  & .board-col { background: var(--sunken); border: 0; border-radius: 12px; }
+  & .board-col.drop { background: var(--moss-tint); box-shadow: inset 0 0 0 2px var(--moss); }
+
+  /* the swipe deck */
+  & .hcard-front, & .hcard-back { background: var(--sheet); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); animation: none; }
+  & .hcard.rarity-Legendary .hcard-front { box-shadow: 4px 4px 0 var(--gold-edge); animation: none; }
+  & .crest, & .hunt-empty-art, & .hunt-done-art, & .hcard-hint { filter: none; }
+  & .hbtn { background: var(--sheet); border: 1.5px solid var(--line-strong); box-shadow: 0 3px 0 var(--line-strong); }
+  & .hbtn:active { transform: translateY(3px); box-shadow: none; }
+  & .combo.hot { text-shadow: none; color: var(--ember-ink); }
+
+  /* job briefs */
+  & .tile-label > span[aria-hidden], & .bbox header > span[aria-hidden] { display: none; }
+  & .brief-summary { border-left: 3px solid var(--moss); background: var(--sunken); }
+  & .tile { background: var(--sunken); border: 0; }
+  & .tile-label { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 0.8rem; color: var(--ink-3); }
+  & .tile-value { font-family: var(--display); font-weight: 700; }
+  & .tile.gold { background: var(--gold-tint); }
+  & .tile.gold .tile-value { color: var(--gold-ink); }
+  & .bbox { background: transparent; border: 1.5px solid var(--line); }
+  & .bbox header { text-transform: none; letter-spacing: 0; font-family: var(--display); font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+  & .bbox.warn, & .bbox.danger { background: var(--honey-tint); border-color: color-mix(in srgb, var(--honey-ink) 35%, var(--line)); }
+  & .req-score { color: var(--moss-ink); border: 0; background: var(--moss-tint); }
+  & .checklist .mark { border: 1.5px solid var(--line-strong); background: transparent; }
+  & .checklist .have .mark { background: var(--moss); border-color: var(--moss); color: var(--on-moss); }
+  & .checklist .gap .mark { border-color: var(--honey-ink); color: var(--honey-ink); background: transparent; }
+  & .brief-list li::before { content: '•'; color: var(--ink-3); font-size: 0.9rem; top: -0.05em; }
+  & .tool { background: var(--sunken); border: 0; }
+  & .tool.have { color: var(--moss-ink); background: var(--moss-tint); }
+  & .posting h4 { font-family: var(--display); }
+
+  /* profile header */
+  & .sheet-head { border: 1.5px solid var(--line); background: var(--sheet); box-shadow: none; }
+  & .sigil { background: var(--moss-tint); width: 64px; height: 72px; }
+  & .sigil span { background: var(--sheet); color: var(--moss-ink); font-family: var(--display); width: 58px; height: 66px; font-size: 1.8rem; }
+  & .sheet-name { font-family: var(--display); font-weight: 800; font-size: 1.6rem; }
+  & .sheet-class { font-family: var(--display); color: var(--moss-ink); font-size: 1.02rem; }
+  & .sheet-class-desc { font-style: normal; }
+
+  /* chosen things are outlined in moss */
+  & .theme-card.on, & .path-focus button.on, & .sq-mode.on, & .emblems button.on { border-color: var(--moss); box-shadow: 0 0 0 3px var(--ring); }
+  & .cheer.on { color: var(--moss-ink); border-color: var(--moss); background: var(--moss-tint); }
+  & .theme-lock.on { color: var(--moss-ink); }
+
+  /* auto-apply and tool intros */
+  & .sq-hero, & .forge-intro { background: var(--sheet); border-color: var(--line); }
+  & .sq-title { font-family: var(--display); color: var(--ink); font-weight: 800; }
+  & .sq-stat > span[aria-hidden] { display: none; }
+  & .forge-anvil { animation: none; }
+
+  /* numbers that count: the game's own pixel face, used sparingly */
+  & .hud-num, & .xp-float, & .me-level { font-family: var(--hud); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  & .num, & .xp, & .count { font-variant-numeric: tabular-nums; }
+
+  /* ---- phones: the cover becomes the tab bar ---- */
+  & .tabbar { background: var(--cover); border-top: 0; backdrop-filter: none; padding-top: 7px; }
+  & .tabbar button { color: var(--cover-ink); font-family: var(--display); font-weight: 600; font-size: 0.7rem; }
+  & .tabbar button.on { color: var(--on-cover); }
+  & .tabbar button.on .tab-icon { transform: translateY(-2px); filter: none; background: var(--sheet); color: var(--moss); border-radius: 9px; width: 46px; box-shadow: 0 2px 0 color-mix(in srgb, var(--sheet) 55%, #000); }
+  & .tab-badge { background: var(--gold-fill); color: var(--on-gold); border-radius: 6px; }
+  & .more-sheet { background: var(--sheet); border-top: 2px solid var(--ink); }
+}
+
+@keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* quiet: no bounce, no grain-heavy paint on low-power setups */
+@media (prefers-reduced-motion: reduce) {
+  :is(:root[data-theme='field'], :root[data-theme='field-night']) { --spring: ease-out; --pop: ease-out; }
+  :is(:root[data-theme='field'], :root[data-theme='field-night']) .loot:hover { transform: none; }
+}

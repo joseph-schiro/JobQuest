@@ -23,7 +23,7 @@ export function BoardsOffer({ onDone }: { onDone: () => void }) {
     setHidden(true)
   }
   return (
-    <section className="panel boards-offer">
+    <section className="boards-offer">
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <span className="next-icon">
           <Icon name="search" size={22} />
