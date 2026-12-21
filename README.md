@@ -25,6 +25,8 @@ for each step, streaks that forgive a missed day, and a "rest day" button that c
   postings first, and learning from what you keep and pass on.
 - **You set the AI's power**: Low, Balanced or Full, with automatic full power while you're away,
   gentle mode on battery, and a pause while you game. A live meter shows what it's doing.
+- **AI optional**: run it on your own computer (Ollama), use Claude, or skip it. Without one, JobQuest
+  reads your resume and judges jobs with its own rules; cover letters and the Forge need an AI.
 - **Applications that remember for you**: follow-up reminders after you apply, interview dates with
   reminders and a calendar file, thank-you notes afterwards, and *Coming up* on Home. Paste an
   employer's email and JobQuest updates the right application.
@@ -125,7 +127,13 @@ First run (and Settings → Your AI) walks you through it:
    that reports words per second and whether the model runs fully on your graphics card.
 
 "✨ Set it up for me" does all of this with the recommended choices (still asking before any
-install). The model catalog lives in `jobquest/services/model_advisor.py`; entries are checked live
+install).
+
+**Or skip it.** *No AI for now* (or *Turn AI off* later) runs JobQuest on its own rules: the character
+sheet comes from what your resume lists (titles, dates, skills, certificates, clearance, schools), the
+search starts from your recent job titles, and jobs are scored by the prefilter rules on the AI's
+scale. Cover letters, the Forge and feedback on practice answers say they need an AI; everything else
+works. The model catalog lives in `jobquest/services/model_advisor.py`; entries are checked live
 against Ollama's registry, so removed models are hidden and download sizes are exact.
 
 ## How it works
@@ -141,7 +149,9 @@ sources ──► normalize ──► dedupe ──► prefilter (rules) ──�
    country, pay below your minimum, older than 45 days). Only the top N per scan (default 15) go to
    the AI, which keeps local models responsive and API costs predictable.
 4. **Fit** (0–100): the AI acts as a hiring manager. You get why it fits, gaps, and hard blockers.
-   With a path chosen, it also scores how far the job moves you toward it.
+   With a path chosen, it also scores how far the job moves you toward it. With the AI off, the
+   prefilter's score stands in, converted to the AI's scale (a rules 60 is an AI's 65, measured on jobs
+   scored both ways), and each scan judges up to 60 jobs instead of 15.
 5. **Legitimacy** (0–100): transparent evidence signals plus an AI fraud-analyst review.
    - Signals: hosted on the employer's own ATS, company website found, domain age (RDAP), careers
      page, salary listed, description detail, red-flag phrases (chat-app interviews, equipment-check

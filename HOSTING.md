@@ -203,7 +203,9 @@ docker compose exec ollama ollama pull gemma4:e4b       # then choose it in Sett
 ```
 
 Expect the AI to be slow without a graphics card, and the big job boards to block a cloud server's
-address. The official job feeds (company boards, remote boards, USAJOBS, Adzuna) work fine from
+address. Or skip the AI: choose *No AI for now* during setup and leave out the `ollama pull`. JobQuest
+then reads resumes and judges jobs with its own rules, which a small server handles easily (an idle
+Ollama with no model loaded uses little memory); cover letters and the Forge need an AI. The official job feeds (company boards, remote boards, USAJOBS, Adzuna) work fine from
 anywhere. *(This setup has been written but not yet run on a real Linux server.)*
 
 ## A public page (optional)

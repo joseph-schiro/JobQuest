@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **AI is optional.** Choose *No AI for now* during setup, or *Turn AI off* in Settings → Your AI, and
+  JobQuest runs on its own rules. It reads your resume in code for the character sheet (your name, job
+  titles and dates, years measured from them, the skills and tools you list, certificates, clearance
+  and schools) and starts the search from your own recent job titles. Jobs are still found, screened,
+  scored against your resume and checked for trustworthiness by their evidence; employer emails are read
+  with phrase rules, interview practice uses a classic question set, and Auto-apply fills in what it
+  knows. Cover letters, the Forge and feedback on practice answers need an AI and say so. Turn one on
+  any time.
+- **Rule scores on the AI's scale.** Without an AI, a job's fit is the rules' score, converted so
+  *Minimum fit* means the same thing either way: on jobs scored both ways, a rules score of 60 sits
+  where an AI's 65 does. Each scan judges up to 60 new jobs by rules (an AI judges 15), and a job you add
+  yourself gets a real rules score instead of its place in line.
+- Home stops asking you to set up an AI once you've chosen to go without, and offers the big job boards
+  either way. The old "Settings → AI oracle" hints now point to Settings → Your AI.
+- **Fixed:** the log file (`jobquest.log`) dropped every line containing a character like → or …, because
+  Windows wrote it in its old default encoding. It's UTF-8 now.
+
 ## 0.14.0: Bring your friends
 
 - **Share JobQuest with family and friends.** Run it on one always-on computer and people use it from
