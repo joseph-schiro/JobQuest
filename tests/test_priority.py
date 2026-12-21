@@ -48,3 +48,33 @@ def test_a_call_starting_warms_the_model_once(monkeypatch):
 
     asyncio.run(call())
     assert warmed == [1]
+
+
+def test_the_ai_line_is_counted():
+    import asyncio
+
+    from jobquest.llm import ollama
+
+    async def run() -> list[int]:
+        seen = []
+        release = asyncio.Event()
+
+        async def hold():
+            async with ollama._turn():
+                await release.wait()
+
+        async def wait_in_line():
+            async with ollama._turn():
+                pass
+
+        first = asyncio.create_task(hold())
+        await asyncio.sleep(0)
+        second, third = asyncio.create_task(wait_in_line()), asyncio.create_task(wait_in_line())
+        await asyncio.sleep(0)
+        seen.append(ollama.queue_depth())  # one running, two waiting
+        release.set()
+        await asyncio.gather(first, second, third)
+        seen.append(ollama.queue_depth())
+        return seen
+
+    assert asyncio.run(run()) == [3, 0]

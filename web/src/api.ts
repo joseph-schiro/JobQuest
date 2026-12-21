@@ -217,6 +217,7 @@ export type Status = {
   intro_done: boolean
   theme: string
   notifications?: boolean
+  ai_queue?: number // AI requests running or waiting right now, from everyone on this computer
   scanner: ScannerStatus
   scrapers_ok?: boolean
 }

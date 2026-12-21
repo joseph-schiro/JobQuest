@@ -238,7 +238,7 @@ function Shell({ me }: { me: Me }) {
         {pages.filter((p) => p.more).map(navButton)}
         <div className="sidebar-foot">
           {meChip}
-          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} />
+          <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} />
           <div className="version">
             JobQuest {status.version}
             {me.host_mode && <SignOut />}
@@ -293,7 +293,7 @@ function Shell({ me }: { me: Me }) {
                 </button>
               ))}
             </div>
-            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} />
+            <AiDock doing={status.scanner.current} scanPaused={status.scanner.paused} readOnly={guest} queue={me.host_mode ? status.ai_queue : 0} />
             {me.host_mode && <SignOut />}
           </div>
         </div>

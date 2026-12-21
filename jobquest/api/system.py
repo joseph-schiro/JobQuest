@@ -14,6 +14,7 @@ from .. import autostart, config, hosting, llm, settings
 from ..events import bus, notifier
 from ..gate import COOKIE
 from ..llm.ollama import OllamaProvider
+from ..llm.ollama import queue_depth as ollama_queue
 from ..services.model_advisor import pretty_name
 from ..services import game, power, profile
 from ..services.scanner import apply_thresholds, scanner, source_status
@@ -98,6 +99,7 @@ def status() -> dict:
         "intro_done": cfg["intro_done"],
         "theme": cfg["theme"],
         "notifications": cfg["notifications"],
+        "ai_queue": ollama_queue(),  # AI requests running or waiting, from everyone on this computer
         "scrapers_ok": cfg["scrapers_ok"],
         "scanner": scanner.status(),
     }

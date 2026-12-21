@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 import httpx
@@ -13,7 +15,27 @@ from .base import LLMError, LLMProvider
 
 # Ollama serves one heavy request at a time on most consumer GPUs; queue ours instead of thrashing it.
 _ollama_lock = asyncio.Lock()
+_waiting = [0]  # requests in line for it (on a shared JobQuest, from everyone)
 THINKING_HEADROOM = 4096
+
+
+@asynccontextmanager
+async def _turn() -> AsyncIterator[None]:
+    """Wait in line for the model, counted so people can see how busy it is."""
+    _waiting[0] += 1
+    try:
+        await _ollama_lock.acquire()
+    finally:
+        _waiting[0] -= 1
+    try:
+        yield
+    finally:
+        _ollama_lock.release()
+
+
+def queue_depth() -> int:
+    """How many AI requests are running or waiting right now (0 when the model is free)."""
+    return _waiting[0] + (1 if _ollama_lock.locked() else 0)
 _measured_this_run: set[str] = set()
 
 
@@ -69,7 +91,7 @@ class OllamaProvider(LLMProvider):
         body["keep_alive"] = keep_alive
         if quick:
             body["think"] = False  # a conversation can't wait while a thinking model ponders
-        async with _ollama_lock:
+        async with _turn():
             async with httpx.AsyncClient(timeout=httpx.Timeout(900, connect=10)) as client:
                 try:
                     resp = await client.post(f"{self.base_url}/api/chat", json=body)
@@ -126,7 +148,7 @@ class OllamaProvider(LLMProvider):
             "messages": [{"role": "user", "content": "In one short sentence, say you're ready to help with a job search."}],
             "options": {"num_ctx": self.num_ctx, "num_predict": 80},
         }
-        async with _ollama_lock:
+        async with _turn():
             async with httpx.AsyncClient(timeout=httpx.Timeout(600, connect=10)) as client:
                 try:
                     resp = await client.post(f"{self.base_url}/api/chat", json=body)

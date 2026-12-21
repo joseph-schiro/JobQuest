@@ -127,7 +127,7 @@ export function PowerLive({ power }: { power: Power }) {
 
 /** The sidebar corner: who's working (Bramble searching, Mumblewick reviewing), the power meter and what's going on.
  *  Click for the controls. */
-export function AiDock({ doing, scanPaused, readOnly = false }: { doing: string | null; scanPaused: boolean; readOnly?: boolean }) {
+export function AiDock({ doing, scanPaused, readOnly = false, queue = 0 }: { doing: string | null; scanPaused: boolean; readOnly?: boolean; queue?: number }) {
   const { power, restLeft, change } = usePower()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -154,7 +154,16 @@ export function AiDock({ doing, scanPaused, readOnly = false }: { doing: string 
           {who}
           <span className="ai-dock-text">
             <span className="ai-dock-top">Your AI</span>
-            <small>{doing ?? (scanPaused ? 'Job search paused' : readOnly && power?.paused ? 'Resting while the host computer is busy' : 'Watching for new jobs')}</small>
+            <small>
+              {doing ??
+                (queue > 1
+                  ? `The AI is busy: ${queue - 1} ${queue - 1 === 1 ? 'request' : 'requests'} in line`
+                  : scanPaused
+                    ? 'Job search paused'
+                    : readOnly && power?.paused
+                      ? 'Resting while the host computer is busy'
+                      : 'Watching for new jobs')}
+            </small>
           </span>
         </div>
       </div>
