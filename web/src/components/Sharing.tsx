@@ -298,7 +298,8 @@ export function FamilyPanel({ me }: { me: Me }) {
 
 /** A friendly note to send with an invite link. */
 function inviteMessage(link: string, who: string, me: Me) {
-  const hi = who ? `Hi ${who.split(' ')[0]}!` : 'Hi!'
+  const name = who.trim().replace(/^(for|to)\s+/i, '').replace(/^(my|our)\s+/i, '').split(/\s+/)[0] ?? ''
+  const hi = /^\p{Lu}/u.test(name) ? `Hi ${name}!` : 'Hi!' // "Alexis R." or "for Mom", but not "my sister"
   return `${hi} I set up JobQuest${me.house ? ` (${me.house})` : ''} for job hunting: it searches the big job boards for you, sorts out the real openings, and helps with resumes, cover letters and interview practice. Nobody else on it sees your resume or your jobs.\n\nHere's your invite (it works once, for the next week): ${link}\n\n${me.name ?? ''}`.trim()
 }
 
