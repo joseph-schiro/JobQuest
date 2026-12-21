@@ -281,3 +281,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .empty-scene { display: flex; align-items: center; gap: 18px; padding: 28px 8px; max-width: 640px; }
 .empty-scene h3 { margin: 0 0 4px; }
 .empty-scene p { margin: 0; }
+
+/* a one-time tip on phones using a shared JobQuest */
+.homescreen-tip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border-radius: 12px; background: var(--info-bg, var(--panel-3)); border: var(--border-w) solid var(--info-border, var(--border)); color: var(--info-text, var(--text)); font-size: 0.9rem; }
+.homescreen-tip > svg { flex: none; }
+.homescreen-tip .btn { flex: none; }
