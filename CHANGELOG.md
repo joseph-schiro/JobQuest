@@ -12,6 +12,12 @@
   GTX 1660 Super desktop at home beats the free cloud plans for this (the big boards block cloud
   servers, and a real graphics card runs the AI), step by step, for about $0 a month. There's also a
   Docker setup for a Linux server, and a public page for GitHub Pages in `docs/`.
+- **The Tavern comes built in when you share.** Everyone on a shared JobQuest gets a Friends account
+  automatically and can find each other, send cheers, form a party with a weekly goal, or start a
+  guild, with no realm server to set up. Nobody from outside can sign up to it.
+- **Restart now**: switching sharing on or off restarts JobQuest with one click.
+- People using a shared JobQuest from a browser get **browser notifications** for new finds and
+  reminders while the tab is in the background.
 - **A new look: the Field Kit.** JobQuest's own style instead of a generic one: parchment pages, a
   pine-green cover down the side (the tab bar on a phone), moss for actions, gold only for rewards,
   Rubik headings and the very readable Atkinson Hyperlegible for text, buttons with a hard edge that

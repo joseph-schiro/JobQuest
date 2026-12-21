@@ -65,8 +65,8 @@ What about the other options?
 2. Pick **your own** name, username and password. You'll use them to sign in from your phone or laptop.
    This account runs the place: it chooses the AI and invites everyone else.
 3. Leave the web address empty for now, and click **Turn on sharing**.
-4. Restart JobQuest: right-click the JobQuest icon in the system tray → **Quit**, then open JobQuest again.
-   It now asks everyone to sign in, including you.
+4. Click **Restart now** (or quit JobQuest from the tray and open it again). It now asks everyone to sign
+   in, including you.
 
 ### 4. Give it a web address
 
@@ -132,7 +132,10 @@ updates JobQuest uses, and the address changes every time.
 ## What people can and can't do
 
 Everyone signed in can use the whole app with their own data: job search, matches, applications,
-cover letters, the resume Forge, mock interviews with the characters, the journal, friends.
+cover letters, the resume Forge, mock interviews with the characters, the journal. The **Tavern**
+(Friends) is built in: everyone on your JobQuest can find each other, cheer each other on, and form a
+party with a weekly goal, without setting up a separate realm server. Nobody from outside can join it.
+Each person can hide from searches and stop sharing milestones in the Friends page.
 
 Only you (the owner) can:
 

@@ -7,6 +7,7 @@ hiddenimports = (
     + collect_submodules("keyring.backends")
     + collect_submodules("playwright")
     + collect_submodules("ptts")  # the character voices; imported only when a character first speaks
+    + collect_submodules("realm")  # the Tavern's realm, built in when JobQuest is shared
     + ["pystray._win32", "numpy"]
 )
 

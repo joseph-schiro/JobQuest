@@ -1075,18 +1075,24 @@ function ProfileTab({ me, status, onChanged, onStatus, onSignedOut }: { me: Real
         </label>
         <div className="info-box small">Your resume, notes, cover letters and job searches always stay {kept('on this computer', 'private to your account')}.</div>
         <BlockedList />
-        <div className="faint small">Realm: {status.url}</div>
-        <button
-          className="btn sm ghost danger"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={async () => {
-            await api.realmLogout()
-            toast('👋 Signed out of the realm', 'Everything else keeps working.')
-            onSignedOut()
-          }}
-        >
-          Sign out
-        </button>
+        {status.builtin ? (
+          <div className="faint small">This is this JobQuest’s own tavern: everyone who uses it can find you here (unless you turn that off above).</div>
+        ) : (
+          <>
+            <div className="faint small">Realm: {status.url}</div>
+            <button
+              className="btn sm ghost danger"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={async () => {
+                await api.realmLogout()
+                toast('Signed out of the realm', 'Everything else keeps working.')
+                onSignedOut()
+              }}
+            >
+              Sign out
+            </button>
+          </>
+        )}
       </section>
     </div>
   )

@@ -593,7 +593,7 @@ export type SquireTarget = { url: string; ats: string; support: 'full' | 'assist
 export type SettingsResponse = { settings: Settings; secrets: Record<string, boolean>; sources: SourceInfo[] }
 export type Reward = { xp_gained: number; level_up: { level: number; title: string } | null; quests: string[]; achievements: { title: string; icon: string }[] }
 
-export type RealmStatus = { url: string; user: string; connected: boolean; share_details: boolean; last_sync: { ok?: boolean; reason?: string; added?: number } }
+export type RealmStatus = { url: string; user: string; connected: boolean; builtin?: boolean; share_details: boolean; last_sync: { ok?: boolean; reason?: string; added?: number } }
 export type RealmWeek = { xp: number; applications: number; hunts: number; interviews: number; quests: number }
 export type RealmUser = {
   id: number

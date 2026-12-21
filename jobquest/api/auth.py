@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .. import config, desktop, hosting
+from .. import builtin_realm, config, db, desktop, hosting
 from ..gate import COOKIE
 from ..tenancy import background
 
@@ -135,6 +135,11 @@ async def join(body: NewAccount, request: Request, response: Response) -> dict:
         who = await asyncio.to_thread(hosting.join, body.code, body.username, body.password, body.display_name)
     except hosting.AccountError as exc:
         raise HTTPException(400, str(exc)) from exc
+    with db.acting_for(hosting.tenant_for(who)):
+        try:
+            builtin_realm.connect(who.id, who.username, who.display_name)  # the Tavern, ready with everyone else on the host
+        except Exception:
+            pass  # the Tavern can be joined later; it must never stop someone signing up
     background.start(who.tenant_id)  # their own job search, from now on
     result = await asyncio.to_thread(hosting.sign_in, body.username, body.password, request.headers.get("user-agent", ""))
     assert result is not None

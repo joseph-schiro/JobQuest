@@ -11,7 +11,7 @@ import json
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
 
-from . import config, db, hosting
+from . import builtin_realm, config, db, hosting
 
 COOKIE = "jq_session"
 OPEN_PATHS = ("/api/health", "/api/auth/")
@@ -69,6 +69,9 @@ class HostGate:
         origin = headers.get("origin")
         if origin and not same_site(origin, headers):
             await _reply(send, 403, "Cross-origin request blocked")
+            return
+        if path.startswith(builtin_realm.CLOSED_PATHS):  # realm accounts are only made inside, for people on the host
+            await _reply(send, 404, "Not found")
             return
         who = hosting.member_for_token(_cookie(headers.get("cookie", "")))
         if path.startswith("/api/") and not path.startswith(OPEN_PATHS):

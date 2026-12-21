@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .. import config, netguard, settings
+from .. import builtin_realm, config, hosting, netguard, settings
 from ..services.realm_sync import realm_sync
 
 router = APIRouter(prefix="/api/realm", tags=["realm"])
@@ -66,11 +66,15 @@ def _detail(resp: httpx.Response) -> str:
 
 @router.get("/status")
 def status() -> dict:
+    who = hosting.signed_in()
+    if config.HOST_MODE and who is not None and not settings.get("realm_url"):
+        builtin_realm.connect(who.id, who.username, who.display_name)  # on a shared JobQuest the Tavern is simply part of it
     cfg = settings.get_all()
     return {
         "url": cfg["realm_url"],
         "user": cfg["realm_user"],
         "connected": bool(cfg["realm_url"] and settings.get_secret("realm_token")),
+        "builtin": builtin_realm.is_builtin(cfg["realm_url"] or ""),  # this JobQuest's own realm: everyone on it is here
         "share_details": cfg["realm_share_details"],
         "last_sync": realm_sync.last_result,
     }

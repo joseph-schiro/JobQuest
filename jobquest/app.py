@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, hosting, settings
+from . import builtin_realm, config, db, hosting, settings
 from .api import auth, builder, desktop, jobs, letters, journal, ollama, people, profile, realm, scout, squire, system, tracker, updates, voice
 from .db import init_db
 from .events import bus
@@ -72,6 +72,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
     bus.bind_loop(asyncio.get_running_loop())
     background.live = True
+    if config.HOST_MODE:
+        builtin_realm.connect_everyone()  # everyone on the host gets a Tavern account before their syncs start
     background.start(0)  # this computer's own person
     if config.HOST_MODE:
         _start_sharing()
@@ -110,6 +112,9 @@ def create_app() -> FastAPI:
                    scout.router, builder.router, tracker.router, people.router, journal.router, voice.router, updates.router,
                    auth.router, auth.host):
         app.include_router(router)
+
+    if config.HOST_MODE:
+        builtin_realm.mount(app)  # the Tavern's realm, built in: /realm/v1
 
     assets = config.STATIC_DIR / "assets"
     if assets.is_dir():

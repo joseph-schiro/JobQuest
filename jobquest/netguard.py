@@ -39,7 +39,14 @@ def public_host(host: str) -> bool:
     return True
 
 
+def _own_realm(url: httpx.URL) -> bool:
+    """This same JobQuest's built-in realm (see builtin_realm.py)."""
+    return url.host in ("127.0.0.1", "localhost") and url.port == config.PORT and url.path.startswith("/realm/v1/")
+
+
 async def _check(request: httpx.Request) -> None:
+    if _own_realm(request.url):
+        return
     if not await asyncio.to_thread(public_host, request.url.host):
         raise httpx.ConnectError(f"{request.url.host} is on a private network, which JobQuest won't visit for you.", request=request)
 

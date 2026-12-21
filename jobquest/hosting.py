@@ -540,6 +540,28 @@ def remove(account_id: int) -> None:
     shutil.rmtree(config.DATA_DIR / "people" / str(account_id), ignore_errors=True)
 
 
+def meta(key: str) -> Any:
+    with _db() as s:
+        row = s.get(HostMeta, key)
+        return row.value if row is not None else None
+
+
+def set_meta(key: str, value: Any) -> None:
+    with _db() as s:
+        row = s.get(HostMeta, key)
+        if row is None:
+            s.add(HostMeta(key=key, value=value))
+        else:
+            row.value = value
+
+
+def everyone() -> list[Member]:
+    """Every active account, the owner first."""
+    with _db() as s:
+        rows = s.scalars(select(Account).where(Account.disabled.is_(False)).order_by(Account.role.desc(), Account.id)).all()
+        return [_member(r) for r in rows]
+
+
 def member_ids() -> list[int]:
     """Everyone but the owner whose account is active: they get their own background job search."""
     if not config.HOST_MODE:

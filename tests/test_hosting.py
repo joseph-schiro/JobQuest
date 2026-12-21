@@ -312,3 +312,34 @@ def test_one_invite_lets_in_one_person_even_at_the_same_moment(shared):
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(try_join, ["twin_a", "twin_b", "twin_c", "twin_d"]))
     assert results.count("in") == 1
+
+
+def test_everyone_on_a_shared_jobquest_gets_the_tavern_built_in(shared):
+    from sqlalchemy import select
+
+    from jobquest import builtin_realm
+    from realm.models import Session_, User
+    from realm.models import db as realm_db
+    from realm.security import token_hash
+
+    owner = owner_client()  # create_app() mounts the realm when shared
+    assert client().post("/realm/v1/auth/register", json={"username": "stranger", "password": "x" * 10, "display_name": "S"}).status_code == 404
+    assert client().post("/realm/v1/auth/login", json={"username": "stranger", "password": "x" * 10}).status_code == 404
+    assert client().get("/realm/v1/health").json()["app"] == "JobQuest Realm"
+
+    guest_client(owner, "alex.tavern", name="Alex T")
+    alex = next(p for p in hosting.people() if p["username"] == "alex.tavern")
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        assert settings.get("realm_url") == builtin_realm.base_url()
+        token = settings.get_secret("realm_token")
+        assert token and settings.get("realm_user") == "alex_tavern"
+    with realm_db() as s:
+        user = s.scalar(select(User).where(User.username == "alex_tavern"))
+        assert user is not None and user.display_name == "Alex T"
+        assert s.get(Session_, token_hash(token)) is not None  # a working realm sign-in
+
+    # the same JobQuest account gets the same realm account back
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        settings.update({"realm_url": ""})
+        builtin_realm.connect(alex["id"], "alex.tavern", "Alex T")
+        assert settings.get("realm_user") == "alex_tavern"
