@@ -353,6 +353,7 @@ export function JobDetail({
                     </div>
                   </section>
                 )}
+                <FitFacts job={job} />
                 {job.pay_compare && (
                   <p className={`jd-pay small ${job.pay_compare.where}`}>
                     Pay: {job.pay_compare.where === 'typical' ? 'about typical' : job.pay_compare.where === 'above' ? 'above typical' : 'below typical'} for jobs like yours
@@ -496,6 +497,57 @@ export function JobDetail({
 }
 
 /** Applying, broken into small steps. The optional ones say so; each one finished is a real step forward. */
+/** What the screening worked out in code: how fresh it is, the tools it asks for, years, and the other boards it's on. */
+function FitFacts({ job }: { job: Detail }) {
+  const tools = job.fit?.tools
+  const years = job.fit?.years
+  const also = [...new Map((job.also_at ?? []).map((a) => [sourceLabel(a.source), a.url])).entries()]
+  if (!tools && !(years && years.have != null) && !job.fresh && !also.length) return null
+  const have = years?.have != null ? Math.round(years.have * 10) / 10 : null
+  return (
+    <section className="jd-facts">
+      {job.fresh && (
+        <p className="jd-fresh">
+          <Icon name="clock" size={15} /> {job.age_days === 0 ? 'Posted today.' : `Posted ${job.age_days ?? 'a couple of'} day${job.age_days === 1 ? '' : 's'} ago.`} Early applicants hear back more often.
+        </p>
+      )}
+      {tools && (
+        <div className="jd-tools">
+          <span className="small">
+            You have {tools.have.length} of the {tools.asked.length} tools it asks for{tools.missing.length ? '. The rest are worth a line in your cover letter if you know them.' : '.'}
+          </span>
+          <span className="tool-chips">
+            {tools.asked.map((t) => (
+              <span key={t} className={`tool ${tools.have.includes(t) ? 'have' : 'miss'}`}>
+                {tools.have.includes(t) && <Icon name="check" size={12} />} {t}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+      {years && have != null && years.asks - have >= 1 && (
+        <p className="small muted">
+          Asks for {years.asks}+ years{years.equivalent ? ' (or equivalent experience)' : ''}; you have {have}.
+        </p>
+      )}
+      {also.length > 0 && (
+        <p className="small muted">
+          Also posted on{' '}
+          {also.map(([label, url], i) => (
+            <span key={label}>
+              {i > 0 && ', '}
+              <a href={url} target="_blank" rel="noreferrer">
+                {label}
+              </a>
+            </span>
+          ))}
+          .
+        </p>
+      )}
+    </section>
+  )
+}
+
 function ApplySteps({ job, onTab, onApply }: { job: Detail; onTab: (t: Tab) => void; onApply: () => void }) {
   const steps: { key: string; label: string; hint: string; done: boolean; action: () => void; cta: string }[] = [
     { key: 'read', label: 'Read what they ask for', hint: 'Two minutes: just the must-haves', done: false, action: () => onTab('overview'), cta: 'It’s below' },

@@ -123,6 +123,7 @@ class PrefilterResult:
     notes: list[str]
     rejected: bool
     scout: bool = False  # ruled out by something they told Bramble (shown under Screened out, with why)
+    ruled_out: bool = False  # the kind of job they want, but they can't take it (where they live, level): shown under Screened out
     fit: dict = field(default_factory=dict)  # level, years, tools, who may apply, freshness: for the job card
 
 
@@ -178,6 +179,11 @@ def _tool_coverage(job: Job, ctx: ProfileContext, required: str) -> dict | None:
     return {"asked": asked, "have": have, "missing": [t for t in asked if t not in have], "plus_missing": [t for t in plus if not _has_tool(t, ctx)][:5]}
 
 
+def _wanted(job: Job, ctx: ProfileContext) -> bool:
+    """The title is the kind of job they're after: worth telling them why it was ruled out, instead of quietly dropping it."""
+    return best_title_match(job.title, ctx.target_roles) >= 0.5
+
+
 def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
     notes: list[str] = []
     fit: dict = {}
@@ -204,7 +210,7 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
         if allowed.facts:
             fit["asks"] = allowed.facts
         if allowed.veto:
-            return PrefilterResult(0, [allowed.veto], True, fit=fit)
+            return PrefilterResult(0, [allowed.veto], True, fit=fit, ruled_out=_wanted(job, ctx))
         notes.extend(allowed.notes)
 
     # Level and years asked: a long shot is ruled out; a stretch is scored down
@@ -215,7 +221,8 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
         if ctx.levels is not None:
             lo, hi = ctx.levels
             if clear and job_lvl - hi >= 2:
-                return PrefilterResult(0, [f"{experience.LEVEL_NAMES[job_lvl].capitalize()} role: a big step up from {experience.LEVEL_NAMES[hi]}"], True, fit=fit)
+                return PrefilterResult(0, [f"{experience.LEVEL_NAMES[job_lvl].capitalize()} role: a big step up from {experience.LEVEL_NAMES[hi]}"], True, fit=fit,
+                                       ruled_out=_wanted(job, ctx))
             sf = experience.seniority_fit(job_lvl, lo, hi)
             level_points += 30 * (1 - sf)
             if job_lvl > hi:

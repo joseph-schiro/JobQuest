@@ -25,7 +25,7 @@ from ..models import Job, Profile, ScanLog
 from ..sources import ALL_SOURCES, JobPosting, SearchQuery
 from ..sources.polite import Blocked
 from . import brief as briefs
-from . import dedupe, game, legitimacy, matching, prefilter, scout, tracker, updates
+from . import dedupe, experience, game, legitimacy, matching, prefilter, scout, tracker, updates
 
 log = logging.getLogger(__name__)
 
@@ -325,7 +325,9 @@ class Scanner:
             )
             bus.publish("job", {"id": job_id, "stage": stage})
             if passed:
-                line = f"{rarity(job.match_score)} · {job.title} @ {job.company} ({job.match_score}% fit, {score}% legit)"
+                age = experience.age_days(job, posted_only=True)
+                fresh = "Posted today: " if age is not None and age < 1 else ""  # early applicants hear back more often
+                line = f"{fresh}{job.title} at {job.company} ({job.match_score}% fit)"
                 bus.publish("job_found", {"id": job_id, "line": line, "rarity": rarity(job.match_score)})
                 if cfg["notifications"]:
                     notifier.queue_find(line)
@@ -433,6 +435,8 @@ def _prefilter_and_queue(job_ids: list[int], ctx: prefilter.ProfileContext, budg
             job.prefilter_score, job.prefilter_notes, job.fit = result.score, result.notes, result.fit or None
             if result.scout and result.score >= MIN_PREFILTER:
                 job.stage = "skipped"  # would have been a candidate: list it under Screened out, with Bramble's reason
+            elif result.ruled_out:
+                job.stage = "ruled_out"  # the right kind of job, but not one they can take: Screened out says why
             if not result.rejected and result.score >= MIN_PREFILTER:
                 candidates.append(job)
         candidates.sort(key=lambda j: j.prefilter_score, reverse=True)

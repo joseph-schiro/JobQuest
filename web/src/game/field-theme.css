@@ -290,6 +290,15 @@
   & .levelup-unlock { background: var(--gold-tint); border: 1.5px solid color-mix(in srgb, var(--gold-edge) 40%, transparent); }
 }
 
+/* small labels in sentence case, set in the heading face: no tracked capitals */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) :is(
+  .jd-list h4, .top-skills h4, .skill-cat, .hunt-notes h4, .gauge-label, .score-label, .profile-week span, .rb-ring-text small,
+  .sum-label, .sum-q-body h4, .ring-label, .answer-asked-tag, .doc-was-tag, .pill-rec, .tile-label, .bbox header
+) {
+  text-transform: none; letter-spacing: 0; font-family: var(--display); font-weight: 650;
+}
+:is(:root[data-theme='field'], :root[data-theme='field-night']) :is(.jd-list h4, .top-skills h4, .hunt-notes h4, .sum-q-body h4) { font-size: 0.92rem; color: var(--ink); }
+
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* quiet: no bounce, no grain-heavy paint on low-power setups */

@@ -306,6 +306,21 @@ export type JobCard = {
   next_event?: JobEvent | null // the next interview or reminder (Applications board only)
   ghost?: GhostHint | null // may not be a real, open job right now (services/ghost.py)
   via?: string | null // the board a Google Jobs listing came from
+  also_at?: { source: string; url: string }[] // the same job on other boards
+  fresh?: boolean // posted in the last 3 days: early applicants hear back more often
+  age_days?: number | null // days since the board says it was posted
+  fit?: JobFit | null
+  rule_reason?: string | null // the right kind of job, but not one they can take (shown under Screened out)
+  knows?: string[] // people you know at this company (a referral is the biggest lift there is)
+}
+/** What the screening worked out, in code, before any AI: services/prefilter.py. */
+export type JobFit = {
+  fresh?: boolean
+  level?: string
+  years?: { asks: number; have: number | null; equivalent: boolean }
+  tools?: { asked: string[]; have: string[]; missing: string[]; plus_missing: string[] }
+  asks?: Record<string, string | boolean | number>
+  learned?: number
 }
 export type EmailKind = 'rejection' | 'interview' | 'next_step' | 'offer' | 'received' | 'other'
 export type EmailRead = {

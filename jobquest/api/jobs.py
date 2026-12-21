@@ -61,6 +61,7 @@ def _card(job: Job, letter_count: int = 0) -> dict:
         "close_reason": job.close_reason,
         "skip_reason": next((n.split(": ", 1)[1] for n in job.prefilter_notes or [] if n.startswith("Bramble: ")), None)
         if job.stage == "skipped" else None,
+        "rule_reason": (job.prefilter_notes or [None])[0] if job.stage == "ruled_out" else None,  # e.g. "Needs someone living in Texas"
     }
 
 
@@ -80,12 +81,14 @@ def list_jobs(view: Literal["feed", "tracker", "hidden", "rejected"] = "feed", l
     elif view == "hidden":
         stmt = stmt.where(Job.user_status == "hidden").order_by(Job.status_updated_at.desc())
     else:  # jobs screened out after AI review or by something the user told Bramble, for transparency
-        stmt = stmt.where(Job.stage.in_(("match_low", "legit_low", "skipped"))).order_by(Job.found_at.desc())
+        stmt = stmt.where(Job.stage.in_(("match_low", "legit_low", "skipped", "ruled_out"))).order_by(Job.found_at.desc())
     letter_counts = letters.counts_by_job()
+    known = people.known_companies()  # referred applicants reach interviews far more often than cold ones
     with session_scope() as s:
         jobs = list(s.scalars(stmt.limit(limit)))
         ghosts = ghost.assess_many(jobs)
-        cards = [{**_card(j, letter_counts.get(j.id, 0)), "ghost": ghosts.get(j.id)} for j in jobs]
+        cards = [{**_card(j, letter_counts.get(j.id, 0)), "ghost": ghosts.get(j.id), "knows": known.get(people.company_key(j.company or ""), [])[:3]}
+                 for j in jobs]  # fmt: skip
     if view == "tracker":
         upcoming = tracker.next_for([c["id"] for c in cards])
         cards = [{**c, "next_event": upcoming.get(c["id"])} for c in cards]

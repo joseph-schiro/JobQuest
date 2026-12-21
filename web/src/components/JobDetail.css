@@ -87,3 +87,12 @@ body.no-scroll { overflow: hidden; }
 .jd-squire.needs_you { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }
 .jd-squire.submitted { border-color: color-mix(in srgb, var(--good) 55%, var(--border)); }
 .jd-squire.none { color: var(--muted); font-size: 0.9rem; }
+
+/* what the screening worked out: freshness, tools, years, other boards */
+.jd-facts { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.jd-facts p { margin: 0; }
+.jd-fresh { display: flex; align-items: center; gap: 6px; color: var(--good); font-weight: 600; font-size: 0.92rem; }
+.jd-tools { display: flex; flex-direction: column; gap: 6px; }
+.tool-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tool-chips .tool { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--border); }
+.tool-chips .tool.miss { color: var(--muted); border-style: dashed; background: transparent; }

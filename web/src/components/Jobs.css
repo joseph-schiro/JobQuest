@@ -99,3 +99,7 @@
 
 .pill.path { color: var(--path-color); border-color: color-mix(in srgb, var(--path-color) 45%, var(--border)); }
 .jd-path { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(143, 243, 255, 0.07); border: 1px solid color-mix(in srgb, var(--path-color) 35%, var(--border)); line-height: 1.4; }
+
+/* posted in the last 3 days: applying early pays off */
+.fresh-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 650; background: var(--soft, var(--panel-3)); color: var(--good); }
+.knows-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 650; background: var(--gold-dim, var(--panel-3)); color: var(--gold); }

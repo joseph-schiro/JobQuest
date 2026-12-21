@@ -39,6 +39,11 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
           )}
         </span>
         {!job.seen && <span className="new-tag">New</span>}
+        {job.fresh && !compact && (
+          <span className="fresh-chip" title="Early applicants hear back more often">
+            <Icon name="clock" size={13} /> {job.age_days === 0 ? 'Posted today' : `Posted ${job.age_days ?? 'a few'} day${job.age_days === 1 ? '' : 's'} ago`}
+          </span>
+        )}
         {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check carefully</span>}
         {job.ghost && (
           <span className={`ghost-chip ${job.ghost.level}`} title={job.ghost.reasons.join('\n')}>
@@ -46,6 +51,11 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
           </span>
         )}
         {(job.toward_goal ?? 0) >= 60 && !compact && <span className="path-chip">On your path</span>}
+        {(job.knows?.length ?? 0) > 0 && (
+          <span className="knows-chip" title={`You know ${job.knows!.join(', ')} here. Asking for a referral is the best first step.`}>
+            <Icon name="users" size={13} /> You know {job.knows!.length === 1 ? job.knows![0].split(' ')[0] : `${job.knows!.length} people`} here
+          </span>
+        )}
         <span className="spacer" />
         {!compact && <span className="faint small">{timeAgo(job.ready_at ?? job.found_at)}</span>}
       </div>
@@ -64,7 +74,9 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
           </span>
         )}
       </div>
-      {!compact && job.skip_reason ? (
+      {!compact && job.rule_reason ? (
+        <p className="loot-verdict skipped">Screened out: {job.rule_reason}</p>
+      ) : !compact && job.skip_reason ? (
         <p className="loot-verdict skipped">Skipped by Bramble: {job.skip_reason}</p>
       ) : (
         !compact && job.verdict && <p className="loot-verdict">{job.verdict}</p>
@@ -72,7 +84,11 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
       {!compact && (
         <div className="loot-foot faint small">
           From {boardLabel(job)}
-          {job.duplicate_count > 0 ? `, also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'}` : ''}
+          {job.also_at?.length
+            ? `, also on ${[...new Set(job.also_at.map((a) => sourceLabel(a.source)))].slice(0, 3).join(', ')}`
+            : job.duplicate_count > 0
+              ? `, also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'}`
+              : ''}
           {job.letter_count > 0 ? '. Cover letter drafted.' : ''}
         </div>
       )}
