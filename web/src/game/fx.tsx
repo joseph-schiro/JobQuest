@@ -1,6 +1,7 @@
 // The game-feel layer: particle bursts, floating "+XP", quest/achievement banners and the level-up
 // celebration. Mounted once; anything can call burst()/floatText()/confetti().
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../components/Icon'
 import type { Reward } from '../api'
 import { useServerEvents } from '../events'
 import { sfx } from './sfx'
@@ -18,13 +19,13 @@ let wake: (() => void) | null = null
 let nextId = 1
 
 export const RARITY_COLORS: Record<string, string[]> = {
-  Common: ['#9ca3af', '#e5e7eb'],
-  Uncommon: ['#4ade80', '#bbf7d0'],
-  Rare: ['#60a5fa', '#bfdbfe'],
-  Epic: ['#c084fc', '#f0abfc', '#e9d5ff'],
-  Legendary: ['#fbbf24', '#fde68a', '#f97316', '#fff7ed'],
-  gold: ['#f5c04a', '#fde68a', '#fbbf24'],
-  bad: ['#f87171', '#fca5a5'],
+  Common: ['#a39c89', '#d3c4a6'],
+  Uncommon: ['#3a7434', '#7fc06b', '#dcead0'],
+  Rare: ['#2b6a9b', '#7db9e6', '#dce8f2'],
+  Epic: ['#86508a', '#cf9bda', '#eeddeb'],
+  Legendary: ['#e8b13a', '#f2c04e', '#f8e6b8', '#b4432a'],
+  gold: ['#e8b13a', '#f2c04e', '#f8e6b8'],
+  bad: ['#b4432a', '#f07a5c'],
 }
 
 /** A burst of particles from a point (screen coordinates). */
@@ -43,7 +44,7 @@ export function burst(x: number, y: number, colors: string[] = RARITY_COLORS.gol
 }
 
 /** Confetti from the top of the screen. */
-export function confetti(colors: string[] = [...RARITY_COLORS.Legendary, ...RARITY_COLORS.Epic, '#22d3ee'], count = 140) {
+export function confetti(colors: string[] = [...RARITY_COLORS.Legendary, ...RARITY_COLORS.Uncommon, '#2b6a9b'], count = 140) {
   if (isCalm()) return
   const w = window.innerWidth
   for (let i = 0; i < count; i++) {
@@ -191,7 +192,9 @@ export function GameFX() {
       <div className="fx-banners" aria-live="polite">
         {banners.map((b) => (
           <div key={b.id} className={`fx-banner ${b.kind}`}>
-            <span className="fx-banner-icon">{b.icon}</span>
+            <span className={`fx-banner-icon ${b.kind}`}>
+              <Icon name={b.kind === 'achievement' ? 'trophy' : b.title.startsWith('Level') ? 'star' : 'scroll'} size={22} />
+            </span>
             <div>
               <div className="fx-banner-title">{b.title}</div>
               <div className="fx-banner-body">{b.body}</div>
@@ -203,15 +206,15 @@ export function GameFX() {
         <div className="levelup" role="dialog" aria-label="Level up" onClick={() => setLevelUp(null)}>
           <div className="levelup-card" onClick={(e) => e.stopPropagation()}>
             <div className="levelup-rays" aria-hidden />
-            <div className="levelup-kicker">LEVEL UP!</div>
+            <div className="levelup-kicker">Level up</div>
             <div className="levelup-num">{levelUp.level}</div>
             <div className="levelup-title">You are now a <strong>{levelUp.title}</strong></div>
             {unlockedAt(levelUp.level).map((t) => (
-              <div key={t.key} className="levelup-unlock">🎨 New theme unlocked: <strong>{t.name}</strong> (Character page)</div>
+              <div key={t.key} className="levelup-unlock">New look unlocked: <strong>{t.name}</strong> (in Settings)</div>
             ))}
             <p className="muted small">Every small step counted. Keep going at your own pace.</p>
             <button className="btn primary" autoFocus onClick={() => setLevelUp(null)}>
-              Onward ⚔️
+              Onward
             </button>
           </div>
         </div>

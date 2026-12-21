@@ -267,6 +267,7 @@ label.field .hint { font-weight: 400; color: var(--muted); font-size: 0.82rem; }
 .btn:focus-visible, .nav-btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
+.source-status { display: inline-flex; align-items: center; gap: 6px; }
 .source-status.ok { color: var(--muted); }
 .source-status.warn { color: var(--warn); }
 .source-status.bad { color: var(--bad); }

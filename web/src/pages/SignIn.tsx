@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type InviteInfo, type Me } from '../api'
+import { FrogSprite } from '../builder/Frog'
+import { ScoutSprite } from '../components/Scout'
+import { WizardSprite } from '../components/Wizard'
 import { setMe } from '../host'
 import './SignIn.css'
 
@@ -77,11 +80,19 @@ export function SignIn({ me }: { me: Me }) {
 
   return (
     <div className="signin">
-      <div className="signin-card">
+      <div className="signin-cover">
         <div className="signin-brand">
           <img src="/favicon.svg" alt="" />
           <span>JobQuest</span>
         </div>
+        <p className="signin-tag">A job hunt with good company.</p>
+        <div className="signin-party" aria-hidden="true">
+          <WizardSprite size={76} mood="happy" />
+          <ScoutSprite size={70} mood="happy" />
+          <FrogSprite size={64} mood="idle" />
+        </div>
+      </div>
+      <div className="signin-card">
         <h1>{heading}</h1>
         {mode === 'join' && (
           <p className="signin-lede">

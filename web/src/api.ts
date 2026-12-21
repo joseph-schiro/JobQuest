@@ -1021,11 +1021,11 @@ export function formatPay(pay: Pay | null | undefined): string | null {
   return pay.text || null
 }
 
-export const WORK_MODE: Record<string, { icon: string; label: string }> = {
-  remote: { icon: '🏠', label: 'Remote' },
-  hybrid: { icon: '🔀', label: 'Hybrid' },
-  onsite: { icon: '🏢', label: 'On-site' },
-  unclear: { icon: '❔', label: 'Not stated' },
+export const WORK_MODE: Record<string, { icon: 'globe' | 'shuffle' | 'building' | 'pin'; label: string }> = {
+  remote: { icon: 'globe', label: 'Remote' },
+  hybrid: { icon: 'shuffle', label: 'Hybrid' },
+  onsite: { icon: 'building', label: 'On-site' },
+  unclear: { icon: 'pin', label: 'Not stated' },
 }
 
 export const SENIORITY_LABEL: Record<string, string> = {

@@ -439,13 +439,13 @@ function CardFront({ job, skills }: { job: Job; skills: string[] }) {
   const known = skills.map((s) => s.toLowerCase()).filter((s) => s.length > 1)
   const reqs = (g?.must_have?.length ? g.must_have : []).slice(0, 4)
   const has = (text: string) => known.some((k) => new RegExp(`(^|[^\\w+#])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\w+#]|$)`, 'i').test(text))
-  const facts = [pay ?? 'Pay not listed', mode.label, SENIORITY_LABEL[g?.seniority ?? ''], g?.schedule?.split(' · ')[0] || job.employment_type].filter(Boolean)
+  const schedule = g?.schedule?.split(' · ')[0] || job.employment_type
   const fit = job.match_score ?? 0
   return (
     <div className="hcard-front">
       <div className="hcard-tags">
         <span className={`fit-chip ${fit >= 85 ? 'great' : fit >= 70 ? 'good' : 'meh'}`}>
-          {fitWord(job.match_score)} · {fit}%
+          <b>{fit}%</b> {fitWord(job.match_score)}
         </span>
         {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check this one carefully</span>}
         {job.ghost && (
@@ -459,7 +459,24 @@ function CardFront({ job, skills }: { job: Job; skills: string[] }) {
         <div className="hcard-title">{job.title}</div>
         <div className="hcard-company">{job.company}</div>
       </div>
-      <div className="hcard-facts">{facts.join(' · ')}</div>
+      <div className="hcard-facts loot-facts">
+        <span className={pay ? '' : 'dim'}>
+          <Icon name="coin" size={15} /> {pay ?? 'Pay not listed'}
+        </span>
+        <span>
+          <Icon name={mode.icon} size={15} /> {mode.label}
+        </span>
+        {SENIORITY_LABEL[g?.seniority ?? ''] && (
+          <span>
+            <Icon name="star" size={15} /> {SENIORITY_LABEL[g?.seniority ?? '']}
+          </span>
+        )}
+        {schedule && (
+          <span>
+            <Icon name="clock" size={15} /> {schedule}
+          </span>
+        )}
+      </div>
       {g?.summary && <p className="hcard-summary">{g.summary}</p>}
       {job.verdict && (
         <p className="hcard-verdict">

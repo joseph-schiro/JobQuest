@@ -1,4 +1,5 @@
 import { formatPay, SENIORITY_LABEL, WORK_MODE, type BriefCheck, type JobBrief as Brief } from '../api'
+import { Icon } from './Icon'
 import { WizardWorking } from './Wizard'
 import './JobBrief.css'
 
@@ -43,7 +44,7 @@ export function JobBrief({
 
       <div className="brief-stats">
         <Tile icon="💰" label="Pay" value={pay ?? 'Not listed'} dim={!pay} tone={pay ? 'gold' : undefined} />
-        <Tile icon={mode.icon} label="Where" value={mode.label} sub={brief.location} dim={brief.work_mode === 'unclear'} />
+        <Tile icon={<Icon name={mode.icon} size={14} />} label="Where" value={mode.label} sub={brief.location} dim={brief.work_mode === 'unclear'} />
         <Tile icon="⏰" label="Schedule" value={brief.schedule || 'Not stated'} dim={!brief.schedule} />
         <Tile
           icon="🎖️"
@@ -126,7 +127,7 @@ export function JobBrief({
   )
 }
 
-function Tile({ icon, label, value, sub, dim, tone }: { icon: string; label: string; value: string; sub?: string; dim?: boolean; tone?: 'gold' }) {
+function Tile({ icon, label, value, sub, dim, tone }: { icon: React.ReactNode; label: string; value: string; sub?: string; dim?: boolean; tone?: 'gold' }) {
   return (
     <div className={`tile ${dim ? 'dim' : ''} ${tone ?? ''}`}>
       <div className="tile-label">

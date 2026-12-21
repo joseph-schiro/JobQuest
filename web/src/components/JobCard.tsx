@@ -1,4 +1,5 @@
 import { fitWord, formatPay, formatSalary, SENIORITY_LABEL, timeAgo, WORK_MODE, type JobCard as Job } from '../api'
+import { Icon } from './Icon'
 import './Jobs.css'
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -24,13 +25,18 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
   const pay = formatPay(g?.pay) ?? formatSalary(job)
   const mode = WORK_MODE[g?.work_mode ?? (job.remote ? 'remote' : 'unclear')] ?? WORK_MODE.unclear
   const place = job.location && g?.work_mode !== 'remote' ? job.location.split(',')[0] : ''
-  const facts = [pay ?? 'Pay not listed', place ? `${mode.label} · ${place}` : mode.label, g?.seniority ? SENIORITY_LABEL[g.seniority] : ''].filter(Boolean)
   const fit = job.match_score ?? 0
   return (
     <button className={`loot rarity-${job.rarity} ${job.seen ? '' : 'unseen'} ${compact ? 'compact' : ''}`} onClick={onOpen}>
       <div className="loot-top">
         <span className={`fit-chip ${fit >= 85 ? 'great' : fit >= 70 ? 'good' : 'meh'}`}>
-          {compact ? `${fit}% fit` : `${fitWord(job.match_score)} · ${fit}%`}
+          {compact ? (
+            `${fit}% fit`
+          ) : (
+            <>
+              <b>{fit}%</b> {fitWord(job.match_score)}
+            </>
+          )}
         </span>
         {!job.seen && <span className="new-tag">New</span>}
         {(job.legit_score ?? 100) < 60 && <span className="warn-chip">Check carefully</span>}
@@ -45,7 +51,19 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
       </div>
       <div className="loot-title">{job.title}</div>
       <div className="loot-company">{job.company}</div>
-      <div className="loot-facts">{facts.join(' · ')}</div>
+      <div className="loot-facts">
+        <span className={pay ? '' : 'dim'}>
+          <Icon name="coin" size={15} /> {pay ?? 'Pay not listed'}
+        </span>
+        <span>
+          <Icon name={mode.icon} size={15} /> {place ? `${mode.label}, ${place}` : mode.label}
+        </span>
+        {g?.seniority && SENIORITY_LABEL[g.seniority] && (
+          <span>
+            <Icon name="star" size={15} /> {SENIORITY_LABEL[g.seniority]}
+          </span>
+        )}
+      </div>
       {!compact && job.skip_reason ? (
         <p className="loot-verdict skipped">Skipped by Bramble: {job.skip_reason}</p>
       ) : (
@@ -53,9 +71,9 @@ export function JobCard({ job, onOpen, compact }: { job: Job; onOpen: () => void
       )}
       {!compact && (
         <div className="loot-foot faint small">
-          via {boardLabel(job)}
-          {job.duplicate_count > 0 ? ` (also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'})` : ''}
-          {job.letter_count > 0 ? ' · cover letter drafted' : ''}
+          From {boardLabel(job)}
+          {job.duplicate_count > 0 ? `, also on ${job.duplicate_count} other site${job.duplicate_count === 1 ? '' : 's'}` : ''}
+          {job.letter_count > 0 ? '. Cover letter drafted.' : ''}
         </div>
       )}
     </button>

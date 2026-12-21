@@ -196,7 +196,7 @@
 
   /* ---- job cards: notices on the board, pinned with a tack in the fit color ---- */
   & .loot { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: 0 2px 0 var(--line); position: relative; }
-  & .loot::after { content: ''; position: absolute; top: 9px; right: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--rc); box-shadow: inset -2px -2px 0 color-mix(in srgb, #000 22%, transparent); }
+  & .loot[class*='rarity-']::after { content: ''; position: absolute; top: 9px; right: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--rc); box-shadow: inset -2px -2px 0 color-mix(in srgb, #000 22%, transparent); }
   & .loot:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--line-strong); border-color: var(--line-strong); }
   & .loot.rarity-Legendary, & .loot.rarity-Epic { box-shadow: 0 2px 0 var(--line); }
   & .loot.rarity-Legendary { border-color: color-mix(in srgb, var(--gold-fill) 70%, var(--line)); }
@@ -204,6 +204,12 @@
   & .loot-company { color: var(--ink-2); }
   & .score { background: transparent; }
   & .board-col { background: var(--sunken); border: 0; border-radius: 12px; }
+  & .board-col .loot::after { content: none; }  /* slips in a tray: neutral, no tacks */
+  & .fit-chip, & .warn-chip, & .path-chip, & .ghost-chip, & .new-tag { border-radius: 6px; font-family: var(--display); font-weight: 600; }
+  & .fit-chip.great { background: var(--moss-tint); color: var(--moss-ink); }
+  & .fit-chip.good { background: var(--lake-tint); color: var(--lake-ink); }
+  & .new-tag { background: var(--gold-tint); color: var(--gold-ink); }
+  & .week-stat strong { font-family: var(--hud); font-weight: 400; font-size: 1.7rem; line-height: 1; }
   & .board-col.drop { background: var(--moss-tint); box-shadow: inset 0 0 0 2px var(--moss); }
 
   /* the swipe deck */
@@ -264,6 +270,24 @@
   & .tabbar button.on .tab-icon { transform: translateY(-2px); filter: none; background: var(--sheet); color: var(--moss); border-radius: 9px; width: 46px; box-shadow: 0 2px 0 color-mix(in srgb, var(--sheet) 55%, #000); }
   & .tab-badge { background: var(--gold-fill); color: var(--on-gold); border-radius: 6px; }
   & .more-sheet { background: var(--sheet); border-top: 2px solid var(--ink); }
+}
+
+/* reward moments: stickers with an ink outline, not glows */
+:is(:root[data-theme='field'], :root[data-theme='field-night']) {
+  & .fx-banner { background: var(--sheet); border: 2px solid var(--ink); box-shadow: var(--sticker-shadow); border-radius: 14px; }
+  & .fx-banner.achievement { border-color: var(--ink); }
+  & .fx-banner-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--moss-tint); color: var(--moss-ink); font-size: 1rem; animation: fx-pop 0.5s var(--pop) 0.1s both; }
+  & .fx-banner-icon.achievement { background: var(--gold-tint); color: var(--gold-ink); }
+  & .fx-banner-title { color: var(--ink-2); font-family: var(--display); font-weight: 600; font-size: 0.86rem; letter-spacing: 0; text-transform: none; }
+  & .fx-banner-body { font-family: var(--display); font-weight: 750; font-size: 1.05rem; }
+  & .fx-float { font-family: var(--hud); font-weight: 400; font-size: 1.5rem; color: var(--gold-ink); text-shadow: 0 2px 0 var(--sheet), 0 0 0 transparent; }
+  & .fx-float.combo { color: var(--lake); text-shadow: 0 2px 0 var(--sheet); }
+  & .levelup { background: var(--overlay); }
+  & .levelup-card { background: var(--sheet); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); border-radius: 18px; }
+  & .levelup-rays { background: repeating-conic-gradient(color-mix(in srgb, var(--gold-fill) 22%, transparent) 0 10deg, transparent 10deg 20deg); }
+  & .levelup-kicker { font-family: var(--display); letter-spacing: 0; font-weight: 700; color: var(--gold-ink); font-size: 1.1rem; }
+  & .levelup-num { font-family: var(--hud); font-weight: 400; font-size: 7rem; color: var(--gold-fill); text-shadow: 3px 3px 0 var(--ink); }
+  & .levelup-unlock { background: var(--gold-tint); border: 1.5px solid color-mix(in srgb, var(--gold-edge) 40%, transparent); }
 }
 
 @keyframes toast-pop { from { transform: translateY(14px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }

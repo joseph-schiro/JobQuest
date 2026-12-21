@@ -162,7 +162,7 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
               </label>
               <span className="muted small">{src.description}</span>
               <span className="spacer" />
-              {src.needs_keys.length > 0 && (src.configured ? <span className="chip small">🔑 Configured</span> : <a className="small" href={src.homepage} target="_blank" rel="noreferrer">Get a free key ↗</a>)}
+              {src.needs_keys.length > 0 && (src.configured ? <span className="chip small"><Icon name="key" size={13} /> Key saved</span> : <a className="small" href={src.homepage} target="_blank" rel="noreferrer">Get a free key</a>)}
             </div>
             {s.sources[src.key] && <SourceStatus src={src} />}
             {src.key === 'google_jobs' && s.sources[src.key] && (
@@ -321,12 +321,21 @@ function SourceStatus({ src }: { src: SourceInfo }) {
   if (!st) return <div className="faint small">Not searched yet.</div>
   if (st.blocked_until) {
     const until = new Date(st.blocked_until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-    return <div className="small source-status warn">⏸ Taking a break until {until}: {st.error}</div>
+    return (
+      <div className="small source-status warn">
+        <Icon name="pause" size={13} /> Taking a break until {until}: {st.error}
+      </div>
+    )
   }
-  if (st.error) return <div className="small source-status bad">⚠️ Last try {timeAgo(st.at)}: {st.error}</div>
+  if (st.error)
+    return (
+      <div className="small source-status bad">
+        <Icon name="alert" size={13} /> Last try {timeAgo(st.at)}: {st.error}
+      </div>
+    )
   return (
     <div className="small source-status ok">
-      ✔ Searched {timeAgo(st.at)} · {st.fetched} found · {st.new} new
+      <Icon name="check" size={13} /> Searched {timeAgo(st.at)}: {st.fetched} found, {st.new} new
     </div>
   )
 }
@@ -362,7 +371,7 @@ function SecretField({ name, label, isSet, onSaved }: { name: string; label: str
   const [value, setValue] = useState('')
   return (
     <label className="field">
-      {label} {isSet && <span className="hint">✅ saved</span>}
+      {label} {isSet && <span className="hint">Saved</span>}
       <div className="row">
         <input type="password" value={value} placeholder={isSet ? '••••••••' : ''} onChange={(e) => setValue(e.target.value)} style={{ flex: 1 }} autoComplete="off" />
         <button type="button" className="btn sm" disabled={!value} onClick={() => api.saveSecret(name, value).then(() => (setValue(''), onSaved()))}>
@@ -404,7 +413,7 @@ function DisplaySettings({ theme, onChanged }: { theme: string; onChanged: () =>
         Sound effects
       </label>
       <label className="field" style={{ maxWidth: 420 }}>
-        🧙 {WIZARD_NAME}, the wizard who does the AI work
+        {WIZARD_NAME}, the wizard who does the AI work
         <select
           value={chatter}
           onChange={(e) => {

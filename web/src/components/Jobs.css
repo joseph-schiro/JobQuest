@@ -10,7 +10,11 @@
 .loot-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
 .loot-title { font-weight: 650; font-size: 1.02rem; line-height: 1.3; }
 .loot-company { color: var(--muted); font-weight: 550; font-size: 0.92rem; }
-.loot-facts { color: var(--text); font-size: 0.88rem; margin-top: 6px; }
+.loot-facts { color: var(--text); font-size: 0.88rem; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.loot-facts > span { display: inline-flex; align-items: center; gap: 5px; }
+.loot-facts > span .icon { color: var(--faint); flex: none; }
+.loot-facts > span.dim { color: var(--faint); }
+.fit-chip b { font-weight: 800; margin-right: 4px; font-variant-numeric: tabular-nums; }
 .loot-verdict { color: var(--muted); font-size: 0.88rem; line-height: 1.45; margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .loot-foot { margin-top: 8px; }
 .loot.compact { padding: 12px 14px; gap: 2px; }
