@@ -96,13 +96,14 @@ def _required_part(description: str) -> str:
     return "\n".join(out)
 
 
-def years_asked(description: str) -> YearsAsked | None:
-    """The years of experience a posting requires (preferred-only mentions don't count)."""
+def years_asked(description: str, *, required: str | None = None) -> YearsAsked | None:
+    """The years of experience a posting requires (preferred-only mentions don't count). `required`: the posting
+    already cut down by _required_part, when the caller has it."""
     if not description:
         return None
     found: list[int] = []
     equivalent = False
-    for sentence in re.split(r"(?<=[.!?;])\s+|\n+|•", _required_part(description[:15000])):
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+|•", required if required is not None else _required_part(description[:15000])):
         if not sentence or not _EXPERIENCE.search(sentence) or _PREFERRED.search(sentence):
             continue
         for m in _YEARS.finditer(sentence):

@@ -224,7 +224,7 @@ def test_fresh_postings_rise_and_say_so():
     fresh = prefilter.score(job(title="Help Desk Technician", posted_at=NOW - timedelta(hours=5)), CTX)
     stale = prefilter.score(job(title="Help Desk Technician", posted_at=NOW - timedelta(days=30)), CTX)
     assert fresh.score > stale.score and fresh.fit["fresh"] and not stale.fit["fresh"]
-    assert any("Posted in the last 3 days" in n for n in fresh.notes)
+    assert "New: posted in the last 3 days" in fresh.notes
 
 
 # ---------------------------------------------------------------- their own saves and passes
@@ -279,3 +279,10 @@ def test_cards_carry_the_new_facts():
     data = TestClient(create_app(), base_url="http://127.0.0.1:8765").get(f"/api/jobs/{card.id}").json()
     assert data["also_at"] == [{"source": "ashby", "url": "https://jobs.ashbyhq.com/cardo/1"}]
     assert data["fresh"] is True and data["age_days"] == 0 and data["fit"] == {"level": "entry-level"}
+
+
+def test_a_read_resume_without_a_clearance_means_none():
+    ctx = prefilter.ProfileContext.from_profile({"sheet": {"seniority": "mid", "location": "Columbus, OH", "skills": []}}, {"work_modes": ["remote"]})
+    assert ctx.person is not None and ctx.person.clearance == 0 and ctx.person.state == "OH"
+    result = prefilter.score(job(description="An active Secret clearance is required."), ctx)
+    assert result.rejected and result.notes == ["Needs an active Secret clearance"]

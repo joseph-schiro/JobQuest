@@ -92,7 +92,9 @@ class ProfileContext:
         try:
             applicant = settings.get("applicant") or {}
             home = sheet.get("location") or (self.locations[0] if self.locations else "")
-            self.person = eligibility.Person.from_profile(home, self.country, sheet.get("clearance"), applicant)
+            # A resume that was read but names no clearance: they don't hold one (people with one always list it).
+            clearance = sheet.get("clearance") or ("none" if sheet else None)
+            self.person = eligibility.Person.from_profile(home, self.country, clearance, applicant)
             self.resume = (get_or_create().resume_text or "").lower()
             self.learned = affinity.build([name for name, _ in self.skills])
         except Exception:  # a scan should never fail over the extras
@@ -128,35 +130,47 @@ class PrefilterResult:
 # reply", "Chef" in a kitchen job) are left out or matched only in their capitalized form.
 _AMBIGUOUS = {"R", "Go", "Chef", "Puppet", "Epic", "Spring", "Agile", "Scrum", "REST", "LLM", "OpenAI", "Adobe"}
 _CASE_SENSITIVE = {"React", "Swift", "Rust", "Ruby", "Spark", "Vue", "Angular", "Flask", "Excel", "Looker", "Oracle", "Workday", "Splunk"}
-_COVERAGE_TOOLS = [
-    (tool, re.compile(r"(?<![\w.+#])" + re.escape(tool) + r"(?![\w+#])", 0 if tool in _CASE_SENSITIVE or len(tool) <= 3 else re.I))
-    for tool in _TOOLS if tool not in _AMBIGUOUS
-]
+_COVERAGE = [t for t in _TOOLS if t not in _AMBIGUOUS]
+_EXACT = {t: t for t in _COVERAGE if t in _CASE_SENSITIVE or len(t) <= 3}  # matched as written
+_ANY_CASE = {t.lower(): t for t in _COVERAGE if t not in _EXACT}
+
+
+def _one_pass(names: list[str], flags: int) -> re.Pattern[str]:
+    """Every tool in one regex, longest first ("SQL Server" before "SQL"), so a posting is read once, not once per tool."""
+    alternatives = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.compile(r"(?<![\w.+#])(?:" + alternatives + r")(?![\w+#])", flags)
+
+
+_EXACT_RE = _one_pass(list(_EXACT), 0)
+_ANY_CASE_RE = _one_pass(list(_ANY_CASE), re.I)
 _TOOL_ALIASES = {**_ALIASES, "aws": ["amazon web services"], "gcp": ["google cloud"], "kubernetes": ["k8s"], "postgresql": ["postgres"],
                  "microsoft 365": ["m365", "office 365", "o365"], "office 365": ["microsoft 365", "m365"], "entra id": ["azure ad", "azure active directory"],
                  "sccm": ["mecm", "configmgr", "configuration manager"], "ci/cd": ["continuous integration"], "node.js": ["nodejs", "node"]}  # fmt: skip
 
 
 def _tools_in(text: str) -> list[str]:
-    return [tool for tool, pattern in _COVERAGE_TOOLS if pattern.search(text)]
+    found = [_EXACT[m.group(0)] for m in _EXACT_RE.finditer(text)] + [_ANY_CASE[m.group(0).lower()] for m in _ANY_CASE_RE.finditer(text)]
+    return list(dict.fromkeys(found))
 
 
 def _has_tool(tool: str, ctx: ProfileContext) -> bool:
-    names = [tool.lower(), *_TOOL_ALIASES.get(tool.lower(), [])]
-    if ctx.resume and any(re.search(r"(?<![\w.+#])" + re.escape(n) + r"(?![\w+#])", ctx.resume) for n in names):
-        return True
-    return any(contains_phrase(alt, n) or contains_phrase(n, alt) for skill, _ in ctx.skills for alt in _alternatives(skill) for n in names)
+    known = ctx.extra.setdefault("tools_known", {})  # the same few dozen tools come up in every posting: work each out once
+    if tool not in known:
+        names = [tool.lower(), *_TOOL_ALIASES.get(tool.lower(), [])]
+        known[tool] = bool(ctx.resume and any(re.search(r"(?<![\w.+#])" + re.escape(n) + r"(?![\w+#])", ctx.resume) for n in names)) or any(
+            contains_phrase(alt, n) or contains_phrase(n, alt) for skill, _ in ctx.skills for alt in _alternatives(skill) for n in names)
+    return known[tool]
 
 
 def _alternatives(skill: str) -> list[str]:
     return [a.strip().lower() for a in re.split(r"[/,()]| or ", skill) if len(a.strip()) >= 2] or [skill.lower()]
 
 
-def _tool_coverage(job: Job, ctx: ProfileContext) -> dict | None:
+def _tool_coverage(job: Job, ctx: ProfileContext, required: str) -> dict | None:
     """Which of the tools the posting asks for they have (the resume or character sheet names them). Needs a few to say anything."""
     if not ctx.skills and not ctx.resume:
         return None
-    asked = list(dict.fromkeys(_tools_in(job.title) + _tools_in(experience._required_part(job.description or ""))))
+    asked = list(dict.fromkeys(_tools_in(job.title) + _tools_in(required)))
     if len(asked) < 3:
         return None
     have = [t for t in asked if _has_tool(t, ctx)]
@@ -208,7 +222,8 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
                 notes.append(f"A step above {experience.LEVEL_NAMES[hi]}: a stretch, but worth a look")
             elif sf < 1:
                 notes.append(f"{experience.LEVEL_NAMES[job_lvl].capitalize()}: below the level you're aiming at")
-    asked = experience.years_asked(job.description or "")
+    required = experience._required_part((job.description or "")[:15000])  # without the "nice to have" section
+    asked = experience.years_asked(job.description or "", required=required)
     if asked is not None:
         fit["years"] = {"asks": asked.years, "have": ctx.years, "equivalent": asked.equivalent}
         if ctx.years is not None:
@@ -228,7 +243,7 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
     penalty = sum(8 for word in ctx.excluded if contains_phrase(job.description, word))
     plus_penalty, plus_notes = scout.soft_penalty(job, ctx.rules) if ctx.rules else (0, [])
 
-    coverage = _tool_coverage(job, ctx)
+    coverage = _tool_coverage(job, ctx, required)
     coverage_points = 0.0
     if coverage is not None:
         fit["tools"] = coverage
@@ -249,14 +264,15 @@ def score(job: Job, ctx: ProfileContext) -> PrefilterResult:
         notes.append("Mentions your skills: " + ", ".join(n for n, _ in skill_hits[:6]))
     if coverage is not None:
         missing = coverage["missing"]
-        line = f"You have {len(coverage['have'])} of the {len(coverage['asked'])} tools it asks for"
         if missing:
-            line += ". Missing: " + ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else "")
-        notes.append(line)
+            notes.append(f"You have {len(coverage['have'])} of the {len(coverage['asked'])} tools it asks for. Missing: "
+                         + ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else ""))  # fmt: skip
+        else:
+            notes.append(f"You have all {len(coverage['asked'])} tools it asks for")
     if learned_note:
         notes.append(learned_note)
     if fit.get("fresh"):
-        notes.append("Posted in the last 3 days: early applicants hear back more often")
+        notes.append("New: posted in the last 3 days")
     return PrefilterResult(total, notes + plus_notes, False, fit=fit)
 
 
