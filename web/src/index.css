@@ -276,3 +276,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 /* settings */
 .settings-page { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 980px; margin: 0 auto; }
 .settings-power { padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--border); }
+
+/* empty pages: a companion and a plain word about what will show up here */
+.empty-scene { display: flex; align-items: center; gap: 18px; padding: 28px 8px; max-width: 640px; }
+.empty-scene h3 { margin: 0 0 4px; }
+.empty-scene p { margin: 0; }

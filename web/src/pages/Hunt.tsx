@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, fitWord, formatPay, SENIORITY_LABEL, WORK_MODE, type JobCard as Job, type JobDetail, type PassReason, type Status } from '../api'
 import { AddJobButton } from '../components/AddJob'
 import { Icon } from '../components/Icon'
-import { ScoutButton } from '../components/Scout'
+import { ScoutButton, ScoutSprite } from '../components/Scout'
 import { useToast } from '../components/Toasts'
 import { openScout, SCOUT_NAME } from '../game/scout'
 import { sfx } from '../game/sfx'
@@ -222,6 +222,7 @@ export function Hunt({
           <HuntComplete session={session} onGo={onGo} onChanged={onChanged} />
         ) : (
           <div className="hunt-empty panel">
+            <ScoutSprite mood={status.scanner.current ? 'sniffing' : 'happy'} size={92} />
             <h2>All sorted</h2>
             <p className="muted">
               {status.scanner.current ? 'JobQuest is searching right now.' : 'JobQuest checks the job boards on its own; new jobs appear here.'} Found one

@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobCard'
 import { ScoutButton } from '../components/Scout'
 import { SCOUT_NAME } from '../game/scout'
+import { ScoutSprite } from '../components/Scout'
 
 type View = 'feed' | 'rejected' | 'hidden'
 type Sort = 'fit' | 'new' | 'legit'
@@ -83,7 +84,21 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
         </div>
       )}
       {jobs.length === 0 ? (
-        <div className="panel empty-note muted">{query || remoteOnly || payOnly ? 'No jobs match those filters.' : 'Nothing here yet.'}</div>
+        <div className="empty-scene">
+          <ScoutSprite mood={query || remoteOnly || payOnly ? 'thinking' : 'sniffing'} size={86} />
+          <div>
+            <h3>{query || remoteOnly || payOnly ? 'Nothing matches those filters' : view === 'feed' ? 'No matches yet' : view === 'rejected' ? 'Nothing screened out' : 'Nothing hidden'}</h3>
+            <p className="muted">
+              {query || remoteOnly || payOnly
+                ? 'Try fewer filters, or a different word.'
+                : view === 'feed'
+                  ? `${SCOUT_NAME} is on the trail. Jobs that pass the fit and legitimacy checks show up here, and in New jobs one at a time.`
+                  : view === 'rejected'
+                    ? 'Jobs that fall below your bars, or that you can’t take, would be listed here with the reason.'
+                    : 'Jobs you pass on are kept here, in case you change your mind.'}
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="loot-grid">
           {jobs.map((j) => (
