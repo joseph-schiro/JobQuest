@@ -48,6 +48,25 @@ class JobPosting:
     tags: list[str] = field(default_factory=list)
     posted_at: datetime | None = None
 
+    def __post_init__(self) -> None:
+        # Pay is yearly everywhere in JobQuest. No yearly salary is under $500, so a figure that small is an hourly
+        # wage some board handed over without saying so ($25 would otherwise read as $25 a year, and be screened
+        # out as "below your minimum"). The same rule parse_salary_text and the Dice reader use.
+        top = self.salary_max or self.salary_min
+        if top and 0 < top < 500:
+            self.salary_min = self.salary_min * HOURS_A_YEAR if self.salary_min else None
+            self.salary_max = self.salary_max * HOURS_A_YEAR if self.salary_max else None
+
+
+HOURS_A_YEAR = 2080
+
+
+def yearly(lo: float | str | None, hi: float | str | None, per_year: float | None) -> tuple[float | None, float | None]:
+    """A pay range quoted per hour, day, month... as yearly figures. per_year None means the pay can't be read as a salary."""
+    if per_year is None:
+        return None, None
+    return (float(lo) * per_year if lo else None), (float(hi) * per_year if hi else None)
+
 
 class SourceError(Exception):
     pass

@@ -126,3 +126,21 @@ def test_workday_search_and_details(monkeypatch):
     assert [p.title for p in posts] == ["Systems Administrator II"]  # the pastry chef isn't relevant
     p = posts[0]
     assert p.company == "Acme Industries" and p.description == "Patch servers." and p.apply_url.endswith("/Careers/job/x")
+
+
+def test_hourly_and_monthly_pay_become_yearly():
+    from jobquest.sources.base import JobPosting
+    from jobquest.sources.company_boards import lever_pay
+    from jobquest.sources.keyed_apis import usajobs_pay
+
+    assert usajobs_pay({"MinimumRange": "25.12", "MaximumRange": "29.31", "RateIntervalCode": "PH"}) == (25.12 * 2080, 29.31 * 2080)
+    assert usajobs_pay({"MinimumRange": "72553", "MaximumRange": "94317", "RateIntervalCode": "PA"}) == (72553.0, 94317.0)
+    assert usajobs_pay({"MinimumRange": "0", "MaximumRange": "0", "RateIntervalCode": "WC"}) == (None, None)  # unpaid
+    assert lever_pay({"min": 6000, "max": 7000, "interval": "per-month-salary"}) == (72000.0, 84000.0)
+    assert lever_pay({"min": 90000, "max": 110000}) == (90000.0, 110000.0)
+    assert lever_pay({"min": 500, "max": 500, "interval": "one-time"}) == (None, None)
+    # any board that hands over an hourly wage without saying so
+    p = JobPosting(source="t", external_id="1", url="https://example.com", title="Tech", company="Acme", salary_min=22, salary_max=28)
+    assert (p.salary_min, p.salary_max) == (22 * 2080, 28 * 2080)
+    p = JobPosting(source="t", external_id="2", url="https://example.com", title="Tech", company="Acme", salary_min=65000, salary_max=80000)
+    assert (p.salary_min, p.salary_max) == (65000, 80000)

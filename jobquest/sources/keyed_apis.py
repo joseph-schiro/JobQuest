@@ -6,7 +6,7 @@ import httpx
 
 from .. import settings
 from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, phrases
-from .base import parse_salary_text
+from .base import parse_salary_text, yearly
 
 
 def _where(query: SearchQuery) -> list[str | None]:
@@ -15,6 +15,15 @@ def _where(query: SearchQuery) -> list[str | None]:
         return list(query.locations[:3])
     return [None]
 
+
+# USAJOBS' RateIntervalCode: per annum, hour, day, week, two weeks, month, school year. Anything else (fee basis,
+# piece work, without compensation) isn't a salary that compares with yours.
+_USAJOBS_PER_YEAR = {"PA": 1, "SY": 1, "PH": 2080, "PD": 260, "PW": 52, "BW": 26, "PM": 12}
+
+
+def usajobs_pay(pay: dict) -> tuple[float | None, float | None]:
+    """Federal wage-grade jobs are paid by the hour ("PH"): $25.12 an hour, not $25 a year."""
+    return yearly(pay.get("MinimumRange"), pay.get("MaximumRange"), _USAJOBS_PER_YEAR.get(pay.get("RateIntervalCode") or "PA"))
 
 class USAJobs(JobSource):
     key = "usajobs"
@@ -61,8 +70,8 @@ class USAJobs(JobSource):
                             description=description,
                             location=location,
                             remote=bool(details.get("RemoteIndicator")) or looks_remote(location),
-                            salary_min=float(pay["MinimumRange"]) if pay.get("MinimumRange") else None,
-                            salary_max=float(pay["MaximumRange"]) if pay.get("MaximumRange") else None,
+                            salary_min=usajobs_pay(pay)[0],
+                            salary_max=usajobs_pay(pay)[1],
                             employment_type=", ".join(s.get("Name", "") for s in d.get("PositionSchedule") or []),
                             posted_at=parse_date(d.get("PublicationStartDate")),
                         )

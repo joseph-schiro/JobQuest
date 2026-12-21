@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .base import JobPosting, JobSource, SearchQuery, html_to_text, looks_remote, parse_date, phrases
+from .base import JobPosting, JobSource, SearchQuery, html_to_text, looks_remote, parse_date, phrases, yearly
 from .textmatch import relevant
 
 log = logging.getLogger(__name__)
@@ -24,6 +24,13 @@ log = logging.getLogger(__name__)
 def _pretty(slug: str) -> str:
     return slug.replace("-", " ").replace("_", " ").title()
 
+
+_LEVER_PER_YEAR = {"per-year-salary": 1, "per-month-salary": 12, "per-week-salary": 52, "per-day-wage": 260, "per-hour-wage": 2080}
+
+
+def lever_pay(salary: dict) -> tuple[float | None, float | None]:
+    """Lever says how a range is paid; a one-time amount isn't a salary."""
+    return yearly(salary.get("min"), salary.get("max"), _LEVER_PER_YEAR.get(salary.get("interval") or "per-year-salary"))
 
 class _BoardSource(JobSource):
     min_interval_minutes = 180
@@ -108,8 +115,8 @@ class Lever(_BoardSource):
                     description=description,
                     location=cats.get("location"),
                     remote=True if workplace == "remote" else False if workplace in ("onsite", "hybrid") else None,
-                    salary_min=salary.get("min"),
-                    salary_max=salary.get("max"),
+                    salary_min=lever_pay(salary)[0],
+                    salary_max=lever_pay(salary)[1],
                     employment_type=cats.get("commitment"),
                     posted_at=parse_date(j.get("createdAt")),
                 )
