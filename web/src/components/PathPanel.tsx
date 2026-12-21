@@ -125,7 +125,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
           <span className="faint small">Your words: “{path.wish}”</span>
           <span className="spacer" />
           <button className="btn sm ghost" onClick={() => setEditing(true)}>
-            ✏️ Change my goal
+            Change my goal
           </button>
           <button
             className="btn sm ghost"
@@ -147,21 +147,21 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
 
       <div className="path-grid">
         <section className="panel col" style={{ gap: 8 }}>
-          <h3 style={{ margin: 0 }}>🪨 Stepping stones you can land now</h3>
+          <h3 style={{ margin: 0 }}>Stepping stones you can land now</h3>
           <p className="muted small" style={{ margin: 0 }}>Jobs that use what you already do and build toward {path.goal}.</p>
           {path.bridge_roles.map((r) => (
             <RoleRow key={r.title} role={r} />
           ))}
         </section>
         <section className="panel col" style={{ gap: 8 }}>
-          <h3 style={{ margin: 0 }}>🏰 The destination</h3>
+          <h3 style={{ margin: 0 }}>The destination</h3>
           <p className="muted small" style={{ margin: 0 }}>Entry points into {path.goal} itself.</p>
           {path.goal_roles.map((r) => (
             <RoleRow key={r.title} role={r} />
           ))}
         </section>
         <section className="panel col" style={{ gap: 6 }}>
-          <h3 style={{ margin: 0 }}>🎒 What comes with you</h3>
+          <h3 style={{ margin: 0 }}>What comes with you</h3>
           <ul className="path-list good">
             {path.transferable.map((t, i) => (
               <li key={i}>{t}</li>
@@ -169,7 +169,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
           </ul>
         </section>
         <section className="panel col" style={{ gap: 6 }}>
-          <h3 style={{ margin: 0 }}>🧩 What to pick up</h3>
+          <h3 style={{ margin: 0 }}>What to pick up</h3>
           <ul className="path-list gap">
             {path.gaps.map((t, i) => (
               <li key={i}>{t}</li>
@@ -180,7 +180,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
 
       <section className="panel col" style={{ gap: 10 }}>
         <div className="row">
-          <h3 style={{ margin: 0 }}>📜 Your path quests</h3>
+          <h3 style={{ margin: 0 }}>Your path quests</h3>
           <span className="spacer" />
           <span className="faint small">+30 XP each</span>
         </div>

@@ -289,7 +289,7 @@ export function CoverLetterPanel({
                       setSent(false)
                     }}
                   >
-                    ⚔️ Mark as applied (+50 XP)
+                    <Icon name="send" size={16} /> Mark as applied (+50 XP)
                   </button>
                 </div>
               )}
@@ -298,7 +298,7 @@ export function CoverLetterPanel({
               <FactCheckPanel letter={active} dirty={dirty} onRecheck={recheck} aiReady={aiReady} />
               {active.gaps.length > 0 && (
                 <div className="panel tight">
-                  <h4 className="letter-h">🧭 Left out on purpose</h4>
+                  <h4 className="letter-h">Left out on purpose</h4>
                   <p className="small muted">
                     The posting asks for these and the AI didn't find them in your resume, so the letter doesn't claim them. The AI can miss
                     things: if you do have one, add it to your notes and write a new version. Otherwise, be ready to talk about it honestly.
@@ -426,7 +426,7 @@ function FactCheckPanel({
   const n = fc.issues.length
   return (
     <div className={`panel tight ${n === 0 && !stale ? 'fact-ok' : 'fact-warn'}`}>
-      <h4 className="letter-h">🔎 Fact check</h4>
+      <h4 className="letter-h">Fact check</h4>
       {stale && (
         <div className="row small">
           <span>You've edited the letter since it was checked.</span>
@@ -437,7 +437,8 @@ function FactCheckPanel({
       )}
       {n === 0 ? (
         <p className="small" style={{ margin: stale ? '8px 0 0' : 0 }}>
-          ✅ {stale ? 'The last check found' : 'Every claim traces back to your resume.'}
+          <Icon name="check" size={15} className="lead good" />
+          {stale ? 'The last check found' : 'Every claim traces back to your resume.'}
           {stale ? ' no problems.' : ''}
           {fc.fixed ? ` JobQuest caught and fixed ${fc.fixed} statement${fc.fixed === 1 ? '' : 's'} in the first draft that your resume didn't back up.` : ''}
           {!fc.ai_checked ? ' (Only the figures check ran; the AI check was unavailable.)' : ''}
@@ -445,7 +446,8 @@ function FactCheckPanel({
       ) : (
         <>
           <p className="small" style={{ marginTop: 6 }}>
-            ⚠️ {n} statement{n === 1 ? '' : 's'} your resume doesn't back up. Edit or cut {n === 1 ? 'it' : 'these'} before sending:
+            <Icon name="alert" size={15} className="lead warn" />
+            {n} statement{n === 1 ? '' : 's'} your resume doesn't back up. Edit or cut {n === 1 ? 'it' : 'these'} before sending:
           </p>
           <ul className="issues">
             {fc.issues.map((issue, i) => (
@@ -514,7 +516,7 @@ function LetterHeader() {
               onClick={async () => {
                 const saved = await api.saveContact({ ...contact, links: links.split(',').map((l) => l.trim()).filter(Boolean) })
                 setContact(saved)
-                toast('🪪 Header saved', 'New downloads and letters will use it.')
+                toast('Header saved', 'New downloads and letters will use it.')
               }}
             >
               Save header
