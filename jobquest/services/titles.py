@@ -3,16 +3,16 @@
 Employers call one job by several names: someone after "IT Support Specialist" wants the "Help Desk Technician"
 and "Service Desk Analyst" openings too, and those share no words with what they typed. Each family lists names
 for the same work at the same level. Neighbouring jobs (a step up, a related specialty) are left out on purpose:
-those are the person's call, or the AI's research. A name counts in a job title only when it is the job, give or take
-a level, a shift or a place ("Senior SRE, Payments"), never when other words change it ("SRE Manager", "Financial
-Reporting Analyst"). Short forms ("Help Desk") and names that are ambiguous even alone are left out.
+those are the person's call, or the AI's research. A name counts in a job title only when it is the job: words in
+front specialize it ("ICU Registered Nurse", "Entry Level Help Desk Technician"), words after change it ("SRE Manager",
+"RN Supervisor"). Short forms ("Help Desk") and names that are ambiguous even alone are left out.
 """
 
 from __future__ import annotations
 
 import re
 
-from ..sources.textmatch import contains_phrase, tokens
+from ..sources.textmatch import tokens, words
 
 FAMILIES: tuple[tuple[str, ...], ...] = (
     # IT and software
@@ -91,19 +91,21 @@ for _i, _family in enumerate(FAMILIES):
         _FAMILY_OF.setdefault(_key(_name), _i)
 
 
-# Words beside a name that leave the job as it is: "IT", tiers, shifts, places to work. Levels (senior, lead, II) are
-# already set aside by textmatch.tokens.
-QUALIFIERS = {"it", "technical", "tech", "snr", "remote", "onsite", "on-site", "hybrid", "temporary", "temp", "night", "nights", "day",
-              "days", "evening", "evenings", "weekend", "weekends", "shift", "tier", "level", "us", "usa"}  # fmt: skip
+# Words after a name that leave the job as it is: schedules, shifts, tiers, places to work. Levels (senior, II) are
+# already set aside by textmatch.words.
+TRAILING = {"remote", "onsite", "on-site", "hybrid", "temporary", "temp", "contract", "contractor", "part-time", "full-time", "seasonal",
+            "prn", "per", "diem", "night", "nights", "day", "days", "evening", "evenings", "weekend", "weekends", "shift", "tier",
+            "level", "us", "usa"}  # fmt: skip
 _PARTS = re.compile(r"\s[-\u2013\u2014|/]\s|[,(:)]")  # "Site Reliability Engineer - Payments (Remote, US)"
 
 
 def names_the_job(title: str, name: str) -> bool:
-    """The title is this name for the job, give or take a level, a shift or a place, in any one part of it."""
-    for part in _PARTS.split(title):
-        if contains_phrase(part, name) and all(w in QUALIFIERS or w.isdigit() for w in tokens(part) - tokens(name)):
-            return True
-    return False
+    """The title is this name for the job: its first part ends with the name, give or take a level, a shift or a
+    tier after it. "Case Manager - RN" is a case manager; "Registered Nurse - ICU" is a registered nurse."""
+    first, want = words(_PARTS.split(title, maxsplit=1)[0]), words(name)
+    while first and (first[-1] in TRAILING or first[-1].isdigit()):
+        first.pop()
+    return bool(want) and first[-len(want):] == want
 
 
 def other_names(roles: list[str]) -> dict[str, str]:

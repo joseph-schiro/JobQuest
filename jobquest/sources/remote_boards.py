@@ -7,8 +7,15 @@ from xml.etree import ElementTree
 
 import httpx
 
-from .base import JobPosting, JobSource, SearchQuery, html_to_text, parse_date, parse_salary_text, phrases
+from .base import JobPosting, JobSource, SearchQuery, html_to_text, parse_date, parse_salary_text, phrases, yearly
 
+
+_HIMALAYAS_PER_YEAR = {"hourly": 2080, "daily": 260, "weekly": 52, "fortnightly": 26, "biweekly": 26, "monthly": 12, "annual": 1, "yearly": 1}
+
+
+def himalayas_pay(j: dict) -> tuple[float | None, float | None]:
+    """Himalayas says how pay is quoted (salaryPeriod); $400 a week is about $21k a year, not an hourly wage."""
+    return yearly(j.get("minSalary"), j.get("maxSalary"), _HIMALAYAS_PER_YEAR.get(str(j.get("salaryPeriod") or "annual").lower(), 1))
 
 class Remotive(JobSource):
     key = "remotive"
@@ -109,8 +116,8 @@ class Himalayas(JobSource):
                             description=html_to_text(j.get("description")),
                             location=", ".join(restrictions) if restrictions else "Remote (worldwide)",
                             remote=True,
-                            salary_min=j.get("minSalary"),
-                            salary_max=j.get("maxSalary"),
+                            salary_min=himalayas_pay(j)[0],
+                            salary_max=himalayas_pay(j)[1],
                             employment_type=j.get("employmentType"),
                             tags=j.get("categories") or [],
                             posted_at=parse_date(j.get("pubDate")),

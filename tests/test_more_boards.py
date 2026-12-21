@@ -144,3 +144,22 @@ def test_hourly_and_monthly_pay_become_yearly():
     assert (p.salary_min, p.salary_max) == (22 * 2080, 28 * 2080)
     p = JobPosting(source="t", external_id="2", url="https://example.com", title="Tech", company="Acme", salary_min=65000, salary_max=80000)
     assert (p.salary_min, p.salary_max) == (65000, 80000)
+
+
+def test_pay_from_job_pages_and_himalayas_honours_its_period():
+    from jobquest.sources.base import JobPosting, jsonld_pay
+    from jobquest.sources.keyed_apis import usajobs_pay
+    from jobquest.sources.remote_boards import himalayas_pay
+
+    hourly = {"baseSalary": {"@type": "MonetaryAmount", "value": {"minValue": 25, "maxValue": 30, "unitText": "HOUR"}}}
+    assert jsonld_pay(hourly) == (25 * 2080, 30 * 2080)
+    assert jsonld_pay({"baseSalary": {"minValue": 90000, "maxValue": 120000}}) == (90000.0, 120000.0)  # flat, yearly
+    assert jsonld_pay({"baseSalary": {"value": {"minValue": 6000, "unitText": "MONTH"}}}) == (72000.0, 72000.0)
+    assert jsonld_pay({}) == (None, None)
+    assert himalayas_pay({"minSalary": 300, "maxSalary": 450, "salaryPeriod": "weekly"}) == (15600.0, 23400.0)
+    assert himalayas_pay({"minSalary": 80000, "maxSalary": 100000, "salaryPeriod": "annual"}) == (80000.0, 100000.0)
+    assert usajobs_pay({"MinimumRange": "2.00", "MaximumRange": "3.00", "RateIntervalCode": "PW"}) == (None, None)  # piece work
+    late = JobPosting(source="t", external_id="3", url="https://example.com", title="Tech", company="Acme")
+    late.salary_min, late.salary_max = 25.0, 30.0  # filled in from the job page after the card was read
+    late.yearly_pay()
+    assert (late.salary_min, late.salary_max) == (25 * 2080, 30 * 2080)

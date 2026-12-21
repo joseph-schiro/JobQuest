@@ -46,6 +46,7 @@ RULES: list[tuple[str, str]] = [
     ("received", r"(received|receipt of) your application|thank(s| you) for (applying|your application|your interest)"),
 ]  # fmt: skip
 SURE = 2.5  # how strongly an email must name a job before it's picked for them
+_LEGAL = re.compile(r"[,\s]+(inc|llc|llp|lp|plc|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|s\.a)\.?\s*$", re.IGNORECASE)
 _STOP = {"the", "and", "for", "inc", "llc", "ltd", "corp", "company", "group", "team", "with", "role", "job", "of"}
 
 
@@ -75,10 +76,11 @@ def match_jobs(text: str, jobs: list[dict]) -> list[tuple[int, float]]:
     words = _words(text)
     ranked = []
     for job in jobs:
-        company = _words(job["company"])
+        name = _LEGAL.sub("", job["company"]).strip(" ,.") or job["company"]  # "Microsoft Corporation" -> "Microsoft"
+        company = _words(name)
         title = _words(job["title"])
         score = 0.0
-        named = bool(company) and contains_phrase(text, job["company"])  # whole words: "Unity" isn't in "opportunity"
+        named = bool(re.search(r"[A-Za-z0-9]", name)) and contains_phrase(text, name)  # whole words: "Unity" isn't in "opportunity"
         if named:
             score += 3
         elif company:

@@ -122,3 +122,10 @@ def test_whole_words_a_named_company_and_no_pick_on_a_tie(monkeypatch):
         s.get(Job, second).company = "Tiecorp"  # two applications at the company the email names
     read = asyncio.run(inbox.read("Thank you for your interest in Tiecorp. We have decided to move forward with other candidates."))
     assert read["job_id"] is None and {first, second} <= {c["id"] for c in read["candidates"]}
+
+
+def test_short_and_legal_company_names_are_found():
+    att = [{"id": 1, "title": "Network Engineer", "company": "AT&T", "status": "applied"}]
+    assert inbox.match_jobs("Thank you for applying to AT&T for the Network Engineer role.", att)[0][1] >= inbox.SURE
+    msft = [{"id": 2, "title": "Support Engineer", "company": "Microsoft Corporation", "status": "applied"}]
+    assert inbox.match_jobs("Thanks for your interest in Microsoft. We're not moving forward.", msft)[0][1] >= inbox.SURE

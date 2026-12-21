@@ -13,15 +13,20 @@ STOPWORDS = {
 _WORD_RE = re.compile(r"[a-z0-9][a-z0-9+#.\-/]*")
 
 
-def tokens(text: str) -> set[str]:
-    out = set()
+def words(text: str) -> list[str]:
+    """The meaningful words, in order: lowercased, crudely singular, without levels and filler."""
+    out = []
     for word in _WORD_RE.findall(text.lower()):
         word = word.strip(".-/")
         if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
             word = word[:-1]  # crude singular: systems→system, engineers→engineer
         if word and word not in STOPWORDS:
-            out.add(word)
+            out.append(word)
     return out
+
+
+def tokens(text: str) -> set[str]:
+    return set(words(text))
 
 
 def title_similarity(title: str, term: str) -> float:

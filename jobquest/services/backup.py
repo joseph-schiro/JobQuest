@@ -13,6 +13,7 @@ import logging
 import shutil
 import sqlite3
 import tempfile
+import threading
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,8 +23,9 @@ from .. import config
 log = logging.getLogger(__name__)
 
 KEEP = 7
-SKIP_DIRS = {"backups", "squire-browser", "__pycache__"}
-SKIP_ENDINGS = (".db-wal", ".db-shm", ".db-journal", ".log", ".lock", ".tmp", ".part")
+SKIP_DIRS = {"backups", "squire-browser", "voices", "__pycache__"}  # voices: a 200 MB model that downloads again when used
+SKIP_ENDINGS = (".db-wal", ".db-shm", ".db-journal", ".log", ".lock", ".tmp", ".part", ".incomplete")
+files_lock = threading.Lock()  # held while one file is copied; hosting.remove takes it so a removal never meets an open copy
 CHECK_EVERY = 3600  # seconds between "is one due?" checks
 
 
@@ -46,9 +48,12 @@ def due(today: str | None = None) -> bool:
     return not (folder() / f"jobquest-{today or datetime.now().strftime('%Y-%m-%d')}.zip").exists()
 
 
-def _wanted(path: Path, root: Path) -> bool:
-    if any(part in SKIP_DIRS for part in path.relative_to(root).parts[:-1]):
+def _wanted(path: Path, root: Path, people: set[str] | None = None) -> bool:
+    parts = path.relative_to(root).parts
+    if any(part in SKIP_DIRS for part in parts[:-1]):
         return False
+    if people is not None and len(parts) > 2 and parts[0] == "people" and parts[1] not in people:
+        return False  # someone removed: their folder (or what was left of it) stays out
     name = path.name.lower()
     return not (name.endswith(SKIP_ENDINGS) or ".log." in name)  # jobquest.log.1 and friends too
 
@@ -65,6 +70,15 @@ def _copy_database(path: Path, copy: Path) -> None:
         source.close()
 
 
+def _people() -> set[str] | None:
+    """The account folders that belong to someone (a shared JobQuest), so a removed person's never comes along."""
+    if not config.HOST_MODE:
+        return None
+    from .. import hosting
+
+    return {str(i) for i in hosting.account_ids()}
+
+
 def run(today: str | None = None) -> Path:
     """Make today's backup (replacing one already made today) and drop the oldest beyond KEEP."""
     root = config.DATA_DIR
@@ -73,16 +87,20 @@ def run(today: str | None = None) -> Path:
     target = folder() / f"jobquest-{day}.zip"
     with tempfile.TemporaryDirectory(dir=folder(), prefix=".making-") as tmp:
         staging = Path(tmp)
+        people = _people()
         for path in sorted(root.rglob("*")):
-            if not path.is_file() or not _wanted(path, root):
+            if not path.is_file() or not _wanted(path, root, people):
                 continue
             copy = staging / path.relative_to(root)
             copy.parent.mkdir(parents=True, exist_ok=True)
             try:
-                if path.suffix.lower() == ".db":
-                    _copy_database(path, copy)
-                else:
-                    shutil.copy2(path, copy)
+                with files_lock:
+                    if not path.exists():  # removed while the backup ran
+                        continue
+                    if path.suffix.lower() == ".db":
+                        _copy_database(path, copy)
+                    else:
+                        shutil.copy2(path, copy)
             except (OSError, sqlite3.Error) as exc:  # one unreadable file shouldn't cost everyone else their backup
                 log.warning("Left %s out of today's backup: %s", path, exc)
         partial = folder() / f".jobquest-{day}.zip.part"

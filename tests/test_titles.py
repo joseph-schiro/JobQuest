@@ -70,3 +70,14 @@ def test_everything_feeds_keep_other_names_only_whole():
                     also=["IT Technician", "Help Desk Technician"])  # fmt: skip
     assert q.keeps("Help Desk Technician II") and q.keeps("Senior IT Support Specialist")
     assert not q.keeps("Pharmacy Technician") and not q.keeps("HVAC Technician")
+
+
+def test_words_in_front_specialize_the_job_and_words_after_change_it():
+    assert ctx(["IT Support Specialist"]).title_fit("Entry Level Help Desk Technician")[1] == "IT Support Specialist"
+    assert ctx(["IT Support Specialist"]).title_fit("Help Desk Technician Tier 2")[1] == "IT Support Specialist"
+    assert ctx(["Warehouse Associate"]).title_fit("Part-Time Material Handler")[1] == "Warehouse Associate"
+    assert ctx(["RN"]).title_fit("ICU Registered Nurse")[1] == "RN"
+    assert ctx(["RN"]).title_fit("Registered Nurse Per Diem")[1] == "RN"
+    for title in ["Case Manager - RN", "Nurse Manager (RN)"]:
+        assert ctx(["Registered Nurse"]).title_fit(title)[1] is None, title
+    assert ctx(["DevOps Engineer"]).title_fit("Engineering Manager, SRE")[1] is None

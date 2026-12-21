@@ -65,3 +65,20 @@ def test_a_database_that_vanished_isnt_recreated_and_the_rest_still_back_up(tmp_
     assert not gone.exists()
     with zipfile.ZipFile(backup.run("2026-12-22")) as archive:
         assert "jobquest.db" in archive.namelist()
+
+
+def test_voices_and_removed_people_stay_out(tmp_path, monkeypatch):
+    from jobquest import hosting
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "HOST_MODE", True)
+    monkeypatch.setattr(hosting, "account_ids", lambda: [1, 2])
+    make_db(tmp_path / "jobquest.db", ["mine"]).close()
+    make_db(tmp_path / "people" / "2" / "jobquest.db", ["hers"]).close()
+    make_db(tmp_path / "people" / "7" / "jobquest.db", ["removed, left behind"]).close()
+    (tmp_path / "voices" / "hub").mkdir(parents=True)
+    (tmp_path / "voices" / "hub" / "model.onnx").write_bytes(b"x" * 1000)
+    with zipfile.ZipFile(backup.run("2026-12-23")) as archive:
+        names = set(archive.namelist())
+    assert "people/2/jobquest.db" in names
+    assert not [n for n in names if n.startswith(("people/7/", "voices/"))]

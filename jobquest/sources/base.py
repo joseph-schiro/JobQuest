@@ -51,9 +51,13 @@ class JobPosting:
     posted_at: datetime | None = None
 
     def __post_init__(self) -> None:
-        # Pay is yearly everywhere in JobQuest. No yearly salary is under $500, so a figure that small is an hourly
-        # wage some board handed over without saying so ($25 would otherwise read as $25 a year, and be screened
-        # out as "below your minimum"). The same rule parse_salary_text and the Dice reader use.
+        self.yearly_pay()
+
+    def yearly_pay(self) -> None:
+        """Pay is yearly everywhere in JobQuest. No yearly salary is under $500, so a figure that small is an hourly
+        wage some board handed over without saying so ($25 would otherwise read as $25 a year, and be screened out as
+        "below your minimum"). The same rule parse_salary_text and the Dice reader use. Run again once a job page has
+        filled the pay in (scanner._store)."""
         top = self.salary_max or self.salary_min
         if top and 0 < top < 500:
             self.salary_min = self.salary_min * HOURS_A_YEAR if self.salary_min else None
@@ -61,6 +65,23 @@ class JobPosting:
 
 
 HOURS_A_YEAR = 2080
+PER_UNIT = {"HOUR": 2080, "DAY": 260, "WEEK": 52, "MONTH": 12, "YEAR": 1}  # schema.org unitText -> times a year
+
+
+def jsonld_pay(ld: dict) -> tuple[float | None, float | None]:
+    """baseSalary from a job page's JSON-LD, as yearly figures: {value: {minValue, maxValue, unitText}} or flat."""
+    pay = ld.get("baseSalary")
+    if isinstance(pay, list):
+        pay = pay[0] if pay else None
+    if not isinstance(pay, dict):
+        return None, None
+    value = pay.get("value") if isinstance(pay.get("value"), dict) else pay
+    lo, hi = value.get("minValue") or value.get("value"), value.get("maxValue")
+    unit = str(value.get("unitText") or pay.get("unitText") or "YEAR").upper()
+    try:
+        return yearly(lo, hi or lo, PER_UNIT.get(unit))
+    except (TypeError, ValueError):
+        return None, None
 
 
 def yearly(lo: float | str | None, hi: float | str | None, per_year: float | None) -> tuple[float | None, float | None]:

@@ -413,6 +413,7 @@ def _store(postings: list[JobPosting]) -> list[int]:
             exists = s.scalar(select(Job.id).where(Job.source == p.source, Job.external_id == p.external_id))
             if exists:
                 continue
+            p.yearly_pay()  # pay a job page filled in after the card was read
             job = Job(**{k: v for k, v in p.__dict__.items()}, dedupe_key=dedupe.key(p.company, p.title, p.location, p.remote),
                       simhash=dedupe.simhash(p.description))  # fmt: skip
             original = dedupe.find_original(s, job)  # the same job from another board, a repost, or a retitled copy

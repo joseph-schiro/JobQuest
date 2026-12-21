@@ -16,9 +16,9 @@ def _where(query: SearchQuery) -> list[str | None]:
     return [None]
 
 
-# USAJOBS' RateIntervalCode: per annum, hour, day, week, two weeks, month, school year. Anything else (fee basis,
-# piece work, without compensation) isn't a salary that compares with yours.
-_USAJOBS_PER_YEAR = {"PA": 1, "SY": 1, "PH": 2080, "PD": 260, "PW": 52, "BW": 26, "PM": 12}
+# USAJOBS' RateIntervalCode: per annum, school year, hour, day, two weeks, month. Anything else (fee basis, piece work
+# "PW", without compensation) isn't a salary that compares with yours.
+_USAJOBS_PER_YEAR = {"PA": 1, "SY": 1, "PH": 2080, "PD": 260, "BW": 26, "PM": 12}
 
 
 def usajobs_pay(pay: dict) -> tuple[float | None, float | None]:

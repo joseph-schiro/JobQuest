@@ -581,12 +581,15 @@ def remove(account_id: int) -> None:
     _forget_cached(account_id)
     db.forget_tenant(account_id)
     folder = config.DATA_DIR / "people" / str(account_id)
-    shutil.rmtree(folder, ignore_errors=True)
-    if folder.exists():  # something still had a file open: move it aside so it can never be reattached
-        try:
-            folder.rename(folder.with_name(f"removed-{account_id}-{int(time.time())}"))
-        except OSError:
-            log.exception("Couldn't delete or move %s", folder)
+    from .services import backup
+
+    with backup.files_lock:  # never while the daily backup has one of their files open (Windows can't delete it then)
+        shutil.rmtree(folder, ignore_errors=True)
+        if folder.exists():  # something still had a file open: move it aside so it can never be reattached
+            try:
+                folder.rename(folder.with_name(f"removed-{account_id}-{int(time.time())}"))
+            except OSError:
+                log.exception("Couldn't delete or move %s", folder)
     from . import builtin_realm
 
     builtin_realm.forget(account_id)
@@ -612,6 +615,12 @@ def everyone() -> list[Member]:
     with _db() as s:
         rows = s.scalars(select(Account).where(Account.disabled.is_(False)).order_by(Account.role.desc(), Account.id)).all()
         return [_member(r) for r in rows]
+
+
+def account_ids() -> list[int]:
+    """Every account, paused ones too: whose folders under people/ are someone's."""
+    with _db() as s:
+        return list(s.scalars(select(Account.id)).all())
 
 
 def member_ids() -> list[int]:

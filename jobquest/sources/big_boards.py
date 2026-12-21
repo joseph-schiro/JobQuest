@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from lxml import html as lxml_html
 
-from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, parse_salary_text, scans_done, take_turns
+from .base import PER_UNIT, JobPosting, JobSource, SearchQuery, SourceError, html_to_text, jsonld_pay, looks_remote, parse_date, parse_salary_text, scans_done, take_turns
 from .polite import BROWSER_HEADERS, US_STATES, Blocked, check, extract_json_after, json_script, jsonld_job, next_flight_data, pause, us_state
 
 log = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ TERMS_PER_SCAN = 3  # search phrases per board per scan
 PLACES_PER_SCAN = 2  # preferred locations per board per scan (plus one remote search)
 DETAILS_PER_SCAN = 12  # job pages opened per board per scan for full descriptions
 
-_PER_UNIT = {"HOUR": 2080, "DAY": 260, "WEEK": 52, "MONTH": 12, "YEAR": 1}
+_PER_UNIT = PER_UNIT
 _UNIT_LABEL = {"HOUR": "/hr", "DAY": "/day", "WEEK": "/wk", "MONTH": "/mo", "YEAR": "/yr"}
 
 
@@ -364,9 +364,8 @@ class Dice(_BigBoard):
         ld = jsonld_job(resp.text)
         if ld and ld.get("description"):
             posting.description = html_to_text(ld["description"])
-            pay = ld.get("baseSalary") or {}
-            if posting.salary_min is None and isinstance(pay, dict) and pay.get("minValue"):
-                posting.salary_min, posting.salary_max = float(pay["minValue"]), float(pay.get("maxValue") or pay["minValue"])
+            if posting.salary_min is None:
+                posting.salary_min, posting.salary_max = jsonld_pay(ld)  # per hour, week... as the page says
 
 
 # ---------------------------------------------------------------- ClearanceJobs
@@ -518,6 +517,5 @@ class BuiltIn(_BigBoard):
             posting.description = html_to_text(ld["description"])
         posting.posted_at = parse_date(ld.get("datePosted")) or posting.posted_at
         posting.employment_type = (ld.get("employmentType") or "").replace("_", " ").title() or posting.employment_type
-        value = ((ld.get("baseSalary") or {}).get("value") or {}) if isinstance(ld.get("baseSalary"), dict) else {}
-        if posting.salary_min is None and value.get("minValue"):
-            posting.salary_min, posting.salary_max = float(value["minValue"]), float(value.get("maxValue") or value["minValue"])
+        if posting.salary_min is None:
+            posting.salary_min, posting.salary_max = jsonld_pay(ld)  # "25-30 Hourly" cards get their numbers here
