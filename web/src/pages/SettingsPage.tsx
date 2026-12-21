@@ -212,7 +212,7 @@ export function SettingsPage({ onChanged }: { onChanged: () => void }) {
       </details>
 
       {me && !guest && <ShareSettings me={me} />}
-      {me?.host_mode && !guest && <FamilyPanel />}
+      {me?.host_mode && !guest && <FamilyPanel me={me} />}
 
       <DisplaySettings theme={s.theme} onChanged={onChanged} />
 

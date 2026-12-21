@@ -61,6 +61,7 @@ def me() -> dict:
     return {
         "host_mode": True,
         "signed_in": who is not None,
+        "house": hosting.meta("house_name") or "",  # what the owner calls this JobQuest, e.g. "The Schiro house"
         "needs_setup": not hosting.has_owner(),
         "role": who.role if who else None,
         "name": who.display_name if who else None,
@@ -193,6 +194,17 @@ async def password(body: PasswordChange, request: Request) -> dict:
 def people() -> dict:
     _owner()
     return {"people": hosting.people(), "invites": hosting.invites()}
+
+
+class HouseIn(BaseModel):
+    name: str = Field(default="", max_length=40)
+
+
+@host.put("/house")
+def set_house(body: HouseIn) -> dict:
+    _owner()
+    hosting.set_meta("house_name", " ".join(body.name.split())[:40])
+    return {"house": hosting.meta("house_name") or ""}
 
 
 class InviteIn(BaseModel):

@@ -76,7 +76,9 @@ export function SignIn({ me }: { me: Me }) {
         ? 'Pick a new password'
         : mode === 'setup'
           ? 'Make this JobQuest yours'
-          : 'Welcome back'
+          : me.house
+            ? `Welcome back to ${me.house.replace(/^the /i, 'the ')}`
+            : 'Welcome back'
 
   return (
     <div className="signin">
@@ -85,7 +87,7 @@ export function SignIn({ me }: { me: Me }) {
           <img src="/favicon.svg" alt="" />
           <span>JobQuest</span>
         </div>
-        <p className="signin-tag">A job hunt with good company.</p>
+        <p className="signin-tag">{me.house ? `${me.house}. A job hunt with good company.` : 'A job hunt with good company.'}</p>
         <div className="signin-party" aria-hidden="true">
           <WizardSprite size={76} mood="happy" />
           <ScoutSprite size={70} mood="happy" />

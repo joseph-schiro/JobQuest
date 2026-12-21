@@ -22,3 +22,4 @@
 
 .account-password input { flex: 1; min-width: 160px; }
 .sign-out { margin-left: 8px; font-size: 0.8rem; }
+.family-house { max-width: 420px; }

@@ -160,8 +160,9 @@ export function ShareSettings({ me }: { me: Me }) {
 }
 
 /** The owner's list: who uses this JobQuest, and invite links for anyone new. */
-export function FamilyPanel() {
+export function FamilyPanel({ me }: { me: Me }) {
   const [data, setData] = useState<PeopleState | null>(null)
+  const [house, setHouse] = useState(me.house ?? '')
   const [note, setNote] = useState('')
   const [link, setLink] = useState<{ text: string; kind: 'join' | 'reset'; who: string } | null>(null)
   const toast = useToast()
@@ -188,6 +189,18 @@ export function FamilyPanel() {
   return (
     <section className="panel col family">
       <h3>Family and friends</h3>
+      <label className="field family-house">
+        What do you call this JobQuest?
+        <span className="hint">Shown on the sign-in page, like “The Schiro house”. Optional.</span>
+        <input
+          type="text"
+          value={house}
+          maxLength={40}
+          placeholder="The Schiro house"
+          onChange={(e) => setHouse(e.target.value)}
+          onBlur={async () => setMe({ ...me, house: (await api.setHouse(house)).house })}
+        />
+      </label>
       <form className="family-invite" onSubmit={invite}>
         <label className="field">
           Invite someone
@@ -206,8 +219,13 @@ export function FamilyPanel() {
           <div className="row">
             <code>{link.text}</code>
             <button className="btn sm" onClick={() => copy(link.text, toast)}>
-              Copy
+              Copy link
             </button>
+            {link.kind === 'join' && (
+              <button className="btn sm ghost" onClick={() => copy(inviteMessage(link.text, link.who, me), toast)}>
+                Copy a message with it
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -269,6 +287,12 @@ export function FamilyPanel() {
       )}
     </section>
   )
+}
+
+/** A friendly note to send with an invite link. */
+function inviteMessage(link: string, who: string, me: Me) {
+  const hi = who ? `Hi ${who.split(' ')[0]}!` : 'Hi!'
+  return `${hi} I set up JobQuest${me.house ? ` (${me.house})` : ''} for job hunting: it searches the big job boards for you, sorts out the real openings, and helps with resumes, cover letters and interview practice. Your account is private to you.\n\nHere's your invite (it works once, for the next week): ${link}\n\n${me.name ?? ''}`.trim()
 }
 
 /** Signed in to a shared JobQuest: who you are, a new password, and signing out. */

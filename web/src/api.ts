@@ -759,6 +759,7 @@ export type ScoutState = { name: string; ai: boolean; messages: ScoutMessage[]; 
 export type Me = {
   host_mode: boolean
   signed_in: boolean
+  house?: string // what the owner calls their shared JobQuest
   needs_setup: boolean
   role: 'owner' | 'member' | null
   name: string | null
@@ -819,6 +820,7 @@ export const api = {
   removePerson: (id: number) => request<PeopleState>('DELETE', `/api/host/people/${id}`),
   share: () => request<ShareState>('GET', '/api/host/share'),
   restart: () => request<{ ok: boolean }>('POST', '/api/host/restart'),
+  setHouse: (name: string) => request<{ house: string }>('PUT', '/api/host/house', { name }),
   saveShare: (body: { enabled: boolean; public_urls: string[]; owner?: NewAccount }) => request<ShareState>('PUT', '/api/host/share', body),
   status: () => request<Status>('GET', '/api/status'),
   power: () => request<Power>('GET', '/api/power'),

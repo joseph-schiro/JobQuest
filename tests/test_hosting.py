@@ -494,3 +494,12 @@ def test_a_lost_tavern_sign_in_comes_back_by_itself(shared):
         assert settings.get("realm_url") == builtin_realm.base_url()
     status = guest.get("/api/realm/status").json()
     assert status["connected"] and status["builtin"]
+
+
+def test_the_owner_can_name_the_house(shared):
+    owner = owner_client()
+    assert owner.put("/api/host/house", json={"name": "  The   Schiro house "}).json()["house"] == "The Schiro house"
+    assert client().get("/api/auth/me").json()["house"] == "The Schiro house"  # shown before anyone signs in
+    guest = guest_client(owner, "alex_house")
+    assert guest.put("/api/host/house", json={"name": "Mine now"}).status_code == 403
+    owner.put("/api/host/house", json={"name": ""})
