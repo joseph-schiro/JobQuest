@@ -7,6 +7,7 @@ import { AIWizard } from '../components/wizard/AIWizard'
 import { CharacterSheet } from '../components/CharacterSheet'
 import { PreferencesForm } from '../components/PreferencesForm'
 import { useServerEvents } from '../events'
+import { ScoutSprite } from '../components/Scout'
 import { WizardSprite } from '../components/Wizard'
 import { isGuest, kept, useMe } from '../host'
 import './Onboarding.css'
@@ -73,7 +74,11 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
       <Steps step={step} skipAi={guest} />
       {step === 'welcome' && (
         <section className="onboard-card hero">
-          <img src="/favicon.svg" alt="" width={84} height={84} />
+          <div className="onboard-party" aria-hidden="true">
+            <WizardSprite size={84} mood="happy" />
+            <ScoutSprite size={76} mood="happy" />
+            <FrogSprite size={68} mood="idle" />
+          </div>
           <h1>Welcome, adventurer.</h1>
           <p className="muted" style={{ maxWidth: 560 }}>
             Job hunting is a grind. JobQuest does the grinding for you. It reads your resume, builds your character sheet, then

@@ -97,12 +97,18 @@ function Shell({ me }: { me: Me }) {
   const refreshGame = useCallback(() => api.game().then(setGame), [])
   const refreshFeed = useCallback(() => api.jobs('feed').then(setFeed), [])
   const refreshAll = useCallback(() => {
-    refreshStatus()
+    // The game (and today's "you showed up" reward) starts once setup is done, not over the welcome screen.
+    api
+      .status()
+      .then((st) => {
+        setStatus(st)
+        if (st.onboarded) refreshGame()
+      })
+      .catch((e) => setError(e.message))
     refreshProfile()
-    refreshGame()
     refreshFeed()
     setVersion((v) => v + 1)
-  }, [refreshStatus, refreshProfile, refreshGame, refreshFeed])
+  }, [refreshProfile, refreshGame, refreshFeed])
 
   useEffect(() => {
     refreshAll()

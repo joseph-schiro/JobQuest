@@ -29,3 +29,4 @@
 .build-offer p { margin: 2px 0 0; }
 .build-offer .btn { margin-left: auto; white-space: nowrap; }
 @media (max-width: 560px) { .build-offer { flex-wrap: wrap; } .build-offer .btn { margin-left: 0; width: 100%; } }
+.onboard-party { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin-bottom: 4px; }
