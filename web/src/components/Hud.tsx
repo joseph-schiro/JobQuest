@@ -9,7 +9,7 @@ const CLASS_ICONS: [RegExp, string][] = [
   [/ranger|hunter|tracker|scout/i, '🏹'],
   [/rogue|thief|assassin|shadow/i, '🗡️'],
   [/bard|herald|storyteller|minstrel/i, '🎻'],
-  [/cleric|healer|priest|medic/i, '✨'],
+  [/cleric|healer|priest|medic/i, '🕯️'],
   [/druid|shaman|nature/i, '🌿'],
   [/engineer|artificer|tinker|smith|builder|architect/i, '⚙️'],
   [/alchemist|chemist|data|sage|scholar|oracle|seer/i, '🔮'],

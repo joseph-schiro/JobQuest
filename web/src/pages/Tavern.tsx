@@ -20,6 +20,7 @@ import { useToast } from '../components/Toasts'
 import { burst, RARITY_COLORS } from '../game/fx'
 import { sfx } from '../game/sfx'
 import './Tavern.css'
+import { kept } from '../host'
 
 type Tab = 'hall' | 'friends' | 'party' | 'guild' | 'ranks' | 'me'
 /** Open someone's profile card from anywhere in the Tavern. */
@@ -29,7 +30,7 @@ const EMBLEMS = ['🏰', '🔥', '🐉', '🦉', '⚔️', '🛡️', '🌙', '�
 const GOALS: Record<RealmParty['goal_kind'], { label: string; icon: string }> = {
   applications: { label: 'applications sent', icon: '⚔️' },
   hunts: { label: 'Hunt decisions', icon: '🎯' },
-  xp: { label: 'XP earned', icon: '✨' },
+  xp: { label: 'XP earned', icon: '⭐' },
   quests: { label: 'quests completed', icon: '📜' },
 }
 
@@ -191,7 +192,7 @@ function RealmHub({ status, onSignedOut, onStatus }: { status: RealmStatus; onSi
           <div className="realm-chips">
             <span className="hud-stat">Lv {me.level} · {me.title}</span>
             <span className={`hud-stat ${me.streak ? 'lit' : ''}`}>🔥 {me.streak}</span>
-            <span className="hud-stat">✨ {me.week.xp} XP this week</span>
+            <span className="hud-stat">{me.week.xp} XP this week</span>
           </div>
         </div>
         <button
@@ -582,7 +583,7 @@ function PersonRow({ user, children, showWeek, extra }: { user: RealmUser; child
         </div>
         <div className="faint small">
           Lv {user.level} {user.title} · 🔥 {user.streak}
-          {showWeek && ` · ✨ ${user.week.xp} XP · ⚔️ ${user.week.applications} this week`}
+          {showWeek && `, ${user.week.xp} XP and ${user.week.applications} applied this week`}
         </div>
       </div>
       <div className="person-actions">{children}</div>
@@ -832,7 +833,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
                     <div className="person-name">
                       {g.name} <span className="guild-tag">[{g.tag}]</span>
                     </div>
-                    <div className="faint small">{g.description || 'No description'} · {g.members}/{g.max} members · ✨ {g.week_xp} XP this week</div>
+                    <div className="faint small">{g.description || 'No description'} · {g.members}/{g.max} members, {g.week_xp} XP this week</div>
                   </div>
                   <button className="btn sm primary" disabled={g.members >= g.max} onClick={() => act(() => api.realm('POST', `guilds/${g.id}/join`, {}), true)}>
                     Join
@@ -901,7 +902,7 @@ function GuildTab({ me, onChanged }: { me: RealmMe; onChanged: () => void }) {
             <strong>⚔️ Weekly guild quest: earn XP together</strong>
             <span className="faint">· every member gets +40 XP per chest opened</span>
             <span className="spacer" />
-            <span className="gold">✨ {guild.week_xp} XP</span>
+            <span className="gold">{guild.week_xp} XP</span>
           </div>
           <div className="chest-track">
             <div className="chest-fill" style={{ width: `${pct}%` }} />
@@ -967,7 +968,7 @@ function Ranks({ me }: { me: RealmMe }) {
         </div>
         <span className="spacer" />
         <select value={metric} onChange={(e) => setMetric(e.target.value as typeof metric)} style={{ maxWidth: 200 }}>
-          <option value="xp">✨ XP this week</option>
+          <option value="xp">XP this week</option>
           <option value="applications">⚔️ Applications</option>
           <option value="hunts">🎯 Hunt decisions</option>
           <option value="quests">📜 Quests</option>
@@ -1072,7 +1073,7 @@ function ProfileTab({ me, status, onChanged, onStatus, onSignedOut }: { me: Real
         <label className="check">
           <input type="checkbox" checked={status.share_details} onChange={async (e) => onStatus(await api.realmPrefs(e.target.checked))} /> Include job titles and companies in shared milestones
         </label>
-        <div className="info-box small">Your resume, notes, cover letters and job searches always stay on this computer.</div>
+        <div className="info-box small">Your resume, notes, cover letters and job searches always stay {kept('on this computer', 'private to your account')}.</div>
         <BlockedList />
         <div className="faint small">Realm: {status.url}</div>
         <button

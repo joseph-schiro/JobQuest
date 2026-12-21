@@ -8,7 +8,7 @@ import { CharacterSheet } from '../components/CharacterSheet'
 import { PreferencesForm } from '../components/PreferencesForm'
 import { useServerEvents } from '../events'
 import { WizardSprite } from '../components/Wizard'
-import { isGuest, useMe } from '../host'
+import { isGuest, kept, useMe } from '../host'
 import './Onboarding.css'
 
 type Step = 'welcome' | 'ai' | 'resume' | 'analyzing' | 'reveal' | 'prefs'
@@ -77,13 +77,13 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: () =
           <h1>Welcome, adventurer.</h1>
           <p className="muted" style={{ maxWidth: 560 }}>
             Job hunting is a grind. JobQuest does the grinding for you. It reads your resume, builds your character sheet, then
-            quietly scouts job boards from your system tray. Each posting gets checked for fit and for legitimacy, and you only
-            hear about the good ones.
+            quietly scouts the job boards {kept('from your system tray', 'even while this page is closed')}. Each posting gets checked for fit and for
+            legitimacy, and you only hear about the good ones.
           </p>
           <p className="muted small" style={{ maxWidth: 560 }}>
-            Everything stays on this computer. Your resume is only sent to an AI provider you choose.
+            {kept('Everything stays on this computer. Your resume is only sent to an AI provider you choose.', 'Your resume and everything you save are private to your account.')}
           </p>
-          <button className="btn primary" onClick={() => setStep(guest ? 'resume' : 'ai')}>Begin your journey →</button>
+          <button className="btn primary" onClick={() => setStep(guest ? 'resume' : 'ai')}>Begin your journey</button>
         </section>
       )}
 

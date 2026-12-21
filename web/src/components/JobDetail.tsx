@@ -18,6 +18,7 @@ import { boardLabel, legitClass, sourceLabel } from './JobCard'
 import { JobBrief, PostingText } from './JobBrief'
 import './Jobs.css'
 import './JobDetail.css'
+import { kept } from '../host'
 
 type Tab = 'overview' | 'resume' | 'letter' | 'interview' | 'posting' | 'notes'
 
@@ -468,7 +469,7 @@ export function JobDetail({
                 <h3>Your notes</h3>
                 <textarea rows={6} value={notes} placeholder="Recruiter name, what they asked, anything worth remembering…" onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (job.notes ?? '') && api.setNotes(job.id, notes).then(onChanged)} />
                 <div className="row" style={{ marginTop: 6 }}>
-                  <span className="faint small">Saved when you click away. Stays on this computer.</span>
+                  <span className="faint small">Saved when you click away. {kept('Stays on this computer.', 'Only you can see it.')}</span>
                   <span className="spacer" />
                   {waiting && <Raven job={job} quietDays={quietDays} compact onSent={() => (refreshJob(), onChanged())} />}
                 </div>

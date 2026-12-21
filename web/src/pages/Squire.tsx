@@ -140,7 +140,7 @@ function SquireHero({ data, active, ready }: { data: SquireOverview; active: Squ
     <section className={`sq-hero panel ${mood}`}>
       <div className="sq-knight" aria-hidden>
         <span className="sq-body">🤺</span>
-        {mood === 'busy' && <span className="sq-sparks">✨</span>}
+        {mood === 'busy' && <span className="sq-sparks">…</span>}
       </div>
       <div className="col" style={{ gap: 6, flex: 1, minWidth: 0 }}>
         <div className="sq-title">Auto-apply</div>

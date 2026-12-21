@@ -261,7 +261,7 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
                 {status.running ? 'Ollama is ready.' : status.installed ? 'Ollama is installed.' : "JobQuest can install it for you (it'll ask first)."}
               </p>
               <button className="btn primary" disabled={busy} onClick={() => chooseOllama(true)}>
-                ✨ Set it up for me
+                Set it up for me
               </button>
               <button className="btn ghost sm" disabled={busy} onClick={() => chooseOllama(false)}>
                 Let me choose the model
@@ -443,7 +443,7 @@ export function AIWizard({ mode, onDone, onExit }: { mode: Mode; onDone: () => v
             <span className="spacer" />
             {tests?.main?.ok && (
               <button className="btn primary" onClick={finish}>
-                {mode === 'onboarding' ? 'Continue →' : 'Done'}
+                {mode === 'onboarding' ? 'Continue' : 'Done'}
               </button>
             )}
           </div>

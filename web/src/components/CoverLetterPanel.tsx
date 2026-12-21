@@ -16,7 +16,7 @@ import './CoverLetter.css'
 const TONES: { value: LetterTone; label: string; hint: string }[] = [
   { value: 'warm', label: '🤝 Warm & direct', hint: 'Confident and human. The default.' },
   { value: 'formal', label: '🎩 Formal', hint: 'Polished, for government and traditional employers.' },
-  { value: 'enthusiastic', label: '✨ Enthusiastic', hint: 'Upbeat, but still specific.' },
+  { value: 'enthusiastic', label: 'Enthusiastic', hint: 'Upbeat, but still specific.' },
   { value: 'concise', label: '⚙️ Concise & technical', hint: 'Short sentences, concrete specifics.' },
 ]
 const LENGTHS: { value: LetterLength; label: string }[] = [
@@ -217,7 +217,7 @@ export function CoverLetterPanel({
             </select>
             <span className="spacer" />
             <button className="btn sm" onClick={startCompose} disabled={!aiReady || active.status === 'generating' || active.status === 'checking'}>
-              ✨ New version
+              New version
             </button>
             <button className="btn sm ghost danger" onClick={remove} title="Delete this version">
               🗑

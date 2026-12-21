@@ -7,6 +7,7 @@ import { useToast } from './Toasts'
 import { fromLocal, localParts, parseUtc } from './when'
 import { WizardWorking } from './Wizard'
 import './Timeline.css'
+import { kept } from '../host'
 
 const ACTION: Record<string, string> = {
   interview: 'Move it to Interviewing',
@@ -108,7 +109,7 @@ function EmailDialog({ onClose, onChanged }: { onClose: () => void; onChanged: (
           ) : (
             <>
               <p className="muted small" style={{ margin: 0 }}>
-                Paste it here. JobQuest works out which application it’s about and what changed, and asks before updating anything. The email stays on this computer.
+                Paste it here. JobQuest works out which application it’s about and what changed, and asks before updating anything. {kept('The email stays on this computer.', 'The email stays private to your account.')}
               </p>
               <textarea rows={9} value={text} autoFocus placeholder="Paste the whole email, including who it’s from…" onChange={(e) => setText(e.target.value)} />
               {error && <div className="error-box small">{error}</div>}

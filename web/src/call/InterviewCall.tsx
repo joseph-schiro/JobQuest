@@ -5,6 +5,7 @@ import { confetti } from '../game/fx'
 import { blip, listen, listVoices, loadVoices, micLevel, naturalReady, pickVoice, prepareVoices, ringtone, speak, sttSupported, ttsSupported, type Listener, type VoiceOption } from './speech'
 import { DragonScene, type DragonMood } from './Dragon'
 import './InterviewCall.css'
+import { kept } from '../host'
 
 type Who = 'dragon' | 'you'
 type Line = { who: Who; text: string; at: number; kind?: 'question' | 'reaction' | 'answer' | 'followup' | 'chat'; q?: number }
@@ -716,7 +717,7 @@ export function InterviewCall({ job, prep, firstName, onClose, onPrep, onAgain }
           {settingsOpen && (
             <div className="call-settings" role="dialog" aria-label="Call settings">
               {naturalReady() ? (
-                <div className="settings-fine">The dragon speaks with a natural voice made on this computer. Change it in Settings → Voices.</div>
+                <div className="settings-fine">{kept('The dragon speaks with a natural voice made on this computer. Change it in Settings → Voices.', 'The dragon speaks with a natural voice made by JobQuest itself.')}</div>
               ) : (
               <label>
                 Dragon's voice

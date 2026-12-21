@@ -26,3 +26,6 @@ export function useMe(): Me | null {
 /** Signed in to someone else's shared JobQuest: the computer-wide controls belong to its owner. */
 export const isGuest = (me: Me | null) => !!me && me.host_mode && me.role === 'member'
 export const isOwner = (me: Me | null) => !me || me.role === 'owner'
+
+/** Where someone's things are kept, in words: their own computer, or their own account on a shared JobQuest. */
+export const kept = (desktop: string, shared: string) => (current?.host_mode ? shared : desktop) // set before any page renders

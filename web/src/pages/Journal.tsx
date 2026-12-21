@@ -3,6 +3,7 @@ import { api, type JournalEntry, type JournalToday } from '../api'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toasts'
 import './Journal.css'
+import { kept } from '../host'
 
 type Choice = { kind: JournalEntry['kind']; prompt: string; step?: number; label: string }
 
@@ -38,7 +39,7 @@ export function Journal() {
     await api.writeJournal({ text, prompt: current.prompt, kind: current.kind, step: current.step })
     setText('')
     setChoice(null)
-    toast('Saved', 'It stays on this computer, just for you.')
+    toast('Saved', kept('It stays on this computer, just for you.', 'Only you can read it.'))
     setTick((t) => t + 1)
   }
 
@@ -47,7 +48,7 @@ export function Journal() {
       <header className="page-head">
         <div>
           <h1>Journal</h1>
-          <p>A private place to put things down. Nothing here is scored, and nothing leaves this computer.</p>
+          <p>A private place to put things down. Nothing here is scored, and {kept('nothing leaves this computer.', 'only you can read it.')}</p>
         </div>
       </header>
 

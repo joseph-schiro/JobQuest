@@ -62,7 +62,7 @@ export function JobBrief({
           </Box>
         )}
         {nice.length > 0 && (
-          <Box icon="✨" title="Nice to have">
+          <Box icon="+" title="Nice to have">
             <Checklist items={nice} />
           </Box>
         )}
@@ -118,7 +118,7 @@ export function JobBrief({
         {reading ? (
           <WizardWorking task="brief" size={40} note="(filling in these boxes from the whole posting)" />
         ) : brief.source === 'ai' ? (
-          <>✨ Brief written by AI{brief.model ? ` (${brief.model})` : ''} from the full posting. Check the posting for the fine print.</>
+          <>Brief written by AI{brief.model ? ` (${brief.model})` : ''} from the full posting. Check the posting for the fine print.</>
         ) : (
           <>⚡ Quick brief pulled from the posting's own headings.</>
         )}

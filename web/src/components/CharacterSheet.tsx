@@ -1,9 +1,9 @@
 import type { Analysis, GameSummary, Skill } from '../api'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { RadarChart } from './RadarChart'
 import './CharacterSheet.css'
 
-const PERK_ICON: Record<string, string> = { certification: '🎖️', clearance: '🛡️', education: '🎓', language: '🗣️', trait: '✨' }
+const PERK_ICON: Record<string, IconName> = { certification: 'trophy', clearance: 'lock', education: 'scroll', language: 'globe', trait: 'star' }
 const DEMAND_LABEL: Record<string, string> = { high: '🔥 High demand', medium: '◆ Steady demand', low: '· Low demand' }
 
 function powerTier(avg: number): { tier: string; label: string } {
@@ -135,7 +135,9 @@ export function CharacterSheet({ analysis, game }: { analysis: Analysis; game?: 
           <div className="perks">
             {sheet.perks.map((p) => (
               <div className="perk" key={p.name} title={p.description}>
-                <span className="perk-icon">{PERK_ICON[p.kind] ?? '✨'}</span>
+                <span className="perk-icon">
+                  <Icon name={PERK_ICON[p.kind] ?? 'star'} size={18} />
+                </span>
                 <div>
                   <div className="perk-name">{p.name}</div>
                   {p.description && <div className="faint small">{p.description}</div>}

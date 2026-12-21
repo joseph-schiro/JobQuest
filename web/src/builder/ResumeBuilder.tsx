@@ -7,6 +7,7 @@ import { FROG_NAME } from '../game/frog'
 import { FrogScene, FrogSprite, type FrogMood } from './Frog'
 import { ResumePaper } from './ResumePaper'
 import './ResumeBuilder.css'
+import { kept } from '../host'
 
 type Start = 'new' | 'update' | 'continue'
 
@@ -419,7 +420,7 @@ function ContactForm({ contact, busy, onSend }: { contact: Contact; busy: boolea
         {field('phone', 'Phone', '555-555-0100', 'tel')}
       </div>
       <div className="row">
-        <span className="faint small">This stays on your computer. It only goes on the resume.</span>
+        <span className="faint small">{kept('This stays on your computer.', 'This stays private to your account.')} It only goes on the resume.</span>
         <span className="spacer" />
         <button className="btn primary" disabled={busy || !c.name.trim()}>
           That’s me

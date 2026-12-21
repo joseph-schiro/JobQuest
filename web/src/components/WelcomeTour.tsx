@@ -211,11 +211,11 @@ export function WelcomeTour({ onboarded, onClose }: { onboarded: boolean; onClos
           <span className="spacer" />
           {step === 'done' ? (
             <button className="btn primary" onClick={close}>
-              {onboarded ? 'Back to JobQuest' : 'Start the adventure →'}
+              {onboarded ? 'Back to JobQuest' : 'Start the adventure'}
             </button>
           ) : (
             <button className="btn primary" onClick={next}>
-              {step === 'bookmark' && !bookmarked ? 'Skip for now' : 'Next →'}
+              {step === 'bookmark' && !bookmarked ? 'Skip for now' : 'Next'}
             </button>
           )}
         </div>

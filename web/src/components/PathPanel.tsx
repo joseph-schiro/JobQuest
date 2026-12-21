@@ -189,7 +189,7 @@ export function PathPanel({ path, currentClass, onChanged }: { path: CareerPath 
               <label className="path-quest">
                 <input type="checkbox" checked={done.has(i)} onChange={(e) => tick(i, e.target.checked, e.currentTarget)} />
                 <span className="path-quest-icon" aria-hidden>
-                  {KIND_ICON[q.kind] ?? '✨'}
+                  {KIND_ICON[q.kind] ?? '•'}
                 </span>
                 <span className="col" style={{ gap: 2, minWidth: 0 }}>
                   <b>{q.title}</b>

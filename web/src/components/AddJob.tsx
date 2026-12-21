@@ -3,6 +3,7 @@ import { Icon } from './Icon'
 import { api } from '../api'
 import { sfx } from '../game/sfx'
 import './AddJob.css'
+import { kept } from '../host'
 
 /** Bring in a job from anywhere: paste the posting or a recruiter's message, or give a link. */
 export function AddJobButton({ onAdded, className = 'btn sm' }: { onAdded: (id: number) => void; className?: string }) {
@@ -94,7 +95,7 @@ function AddJobModal({ onClose, onAdded }: { onClose: () => void; onAdded: (id: 
         )}
         {error && <div className="error-box small">{error}</div>}
         <div className="row">
-          <span className="faint small">Stays on this computer. Nothing is posted anywhere.</span>
+          <span className="faint small">{kept('Stays on this computer.', 'Private to your account.')} Nothing is posted anywhere.</span>
           <span className="spacer" />
           <button className="btn primary" disabled={busy || (text.trim().length < 120 && !url.trim())}>
             {busy ? <span className="spinner" /> : '🔍'} {busy ? 'Reading…' : 'Check it'}
