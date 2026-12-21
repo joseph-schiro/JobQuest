@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
-from .. import db, llm, prompts
+from .. import db, hosting, llm, prompts
 from ..db import session_scope
 from ..events import bus
 from ..llm import LLMError, LLMProvider
@@ -243,7 +243,7 @@ async def generate(letter_id: int, provider: LLMProvider | None = None) -> None:
         async with priority.interactive():
             provider = provider or llm.get_provider()
             if provider is None:
-                raise LLMError("Cover letters need an AI provider. Set one up in Settings → AI oracle.")
+                raise LLMError(hosting.no_ai("Cover letters need an AI. Turn one on in Settings → Your AI."))
             ok, message = await provider.health()
             if not ok:
                 raise LLMError(message)
@@ -316,7 +316,7 @@ async def recheck(letter_id: int, provider: LLMProvider | None = None) -> None:
         async with priority.interactive():
             provider = provider or llm.get_provider()
             if provider is None:
-                raise LLMError("Fact-checking needs an AI provider. Set one up in Settings → AI oracle.")
+                raise LLMError(hosting.no_ai("Fact-checking needs an AI. Turn one on in Settings → Your AI."))
             ctx = _context(letter_id)
             content = get(letter_id)["content"]
             check = await fact_check(provider, content, ctx)

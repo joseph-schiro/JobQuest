@@ -7,7 +7,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from .. import db, hosting, llm, prompts
+from .. import db, llm, prompts
 from ..db import session_scope
 from ..events import bus
 from ..llm.priority import priority
@@ -109,8 +109,9 @@ async def _run_analysis() -> None:
 
 async def _analyze() -> None:
     provider = llm.get_provider()
-    if provider is None:
-        raise llm.LLMError(hosting.no_ai("No AI provider is configured. Set up Ollama or Claude in Settings first."))
+    if provider is None:  # the AI is off (or not set up yet): read what the resume says, in code
+        _read_plainly()
+        return
     ok, message = await provider.health()
     if not ok:
         raise llm.LLMError(message)
@@ -163,6 +164,23 @@ async def _analyze() -> None:
         analyzed_at=datetime.now(timezone.utc),
     )
     if first_time:
+        game.award("profile_created")
+    bus.publish("profile", {"analysis_status": "done"})
+
+
+def _read_plainly() -> None:
+    """The character sheet without AI (services/plain_read.py): titles, years, skills and certificates from the resume."""
+    from . import plain_read
+
+    profile = get_or_create()
+    _set(analysis_progress="Reading your resume…")
+    sheet, research = plain_read.read(profile.resume_text or "", profile.contact)
+    previous = profile.analysis
+    analysis = {"sheet": sheet.model_dump(), "research": research.model_dump(), "provider": "rules", "model": None}
+    if previous and previous.get("path"):
+        analysis["path"] = previous["path"]
+    _set(analysis=analysis, analysis_status="done", analysis_progress=None, analyzed_at=datetime.now(timezone.utc))
+    if previous is None:
         game.award("profile_created")
     bus.publish("profile", {"analysis_status": "done"})
 

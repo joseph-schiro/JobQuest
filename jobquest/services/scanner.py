@@ -30,6 +30,7 @@ from . import dedupe, experience, game, legitimacy, matching, prefilter, scout, 
 log = logging.getLogger(__name__)
 
 MIN_PREFILTER = 25  # below this a job isn't worth an AI call
+RULES_BUDGET = 60  # jobs per scan the rules judge when the AI is off (an AI judges ai_budget_per_scan, 15 by default)
 FORCED_SCAN_MIN_GAP = timedelta(minutes=10)  # even "Scan now" won't hammer an API faster than this
 GUEST_FORCED_GAP = timedelta(minutes=60)  # a guest's "Search now", per board
 BLOCKED_COOLDOWN = (timedelta(hours=6), timedelta(hours=24))  # after a site pushes back: once, twice in a row
@@ -211,6 +212,8 @@ class Scanner:
         budget = int(cfg["ai_budget_per_scan"])
         if db.tenant().id != 0:
             budget = min(budget, hosting.MEMBER_AI_BUDGET)
+        if llm.get_provider("background") is None:  # the rules cost nothing; the trust check's web lookups still need a limit
+            budget = max(budget, RULES_BUDGET)
         summary["queued"] = _prefilter_and_queue(new_ids, ctx, budget)
         self.last_scan_at = summary["started_at"]
         self.last_summary = summary
@@ -302,7 +305,11 @@ class Scanner:
         if job.stage == "queued_match":
             self._set_current(f"Sizing up: {job.title} @ {job.company}")
             if provider is None:
-                score, detail = round(job.prefilter_score), {"rule_only": True, "why_fits": job.prefilter_notes or []}
+                rules, notes = job.prefilter_score, job.prefilter_notes or []
+                if job.source == "manual":  # queued with a stand-in score to jump the line: score it by the rules now
+                    found = prefilter.score(job, prefilter.ProfileContext.from_profile(analysis, prefs))
+                    rules, notes = found.score, found.notes
+                score, detail = matching.rules_fit(rules), {"rule_only": True, "rules_score": round(rules), "why_fits": notes}
             else:
                 result = await matching.score_match(provider, job, analysis, prefs)
                 score, detail = result.score, result.model_dump()

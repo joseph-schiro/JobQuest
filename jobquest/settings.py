@@ -23,7 +23,7 @@ KEYRING_SERVICE = "JobQuest" if config.USING_DEFAULT_DATA_DIR else f"JobQuest-de
 
 DEFAULTS: dict[str, Any] = {
     # AI
-    "llm_provider": "ollama",  # "ollama" | "claude"
+    "llm_provider": "ollama",  # "ollama" | "claude" | "none" (AI off: JobQuest works on its own rules)
     "ollama_url": os.environ.get("JOBQUEST_OLLAMA_URL", "http://localhost:11434"),  # a server can point at its Ollama container
     "ollama_model": "",
     # Optional lighter model for background job screening ("" = same as ollama_model), so scans

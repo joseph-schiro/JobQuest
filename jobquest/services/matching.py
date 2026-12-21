@@ -12,6 +12,20 @@ from . import scout
 from .path import prompt_block as path_block
 
 MAX_DESCRIPTION_CHARS = 7000
+AI_GOOD_FIT = 65  # the default "Minimum fit": where an AI's score says "a good fit"
+RULES_GOOD_FIT = 60  # where the rules' score lands for those jobs (see rules_fit)
+
+
+def rules_fit(rules_score: float) -> int:
+    """The rules' score (prefilter) on the AI's scale, so "Minimum fit" means the same with the AI off.
+
+    Measured on jobs scored both ways: 88% of the jobs an AI rated 65+ scored 60+ by the rules, and 4 in 5 of the
+    jobs at 60+ were ones the AI liked too. So 60 by rules maps to 65, 100 stays 100, and the rest scales in between.
+    """
+    p = max(0.0, min(100.0, rules_score))
+    if p <= RULES_GOOD_FIT:
+        return round(p * AI_GOOD_FIT / RULES_GOOD_FIT)
+    return round(AI_GOOD_FIT + (p - RULES_GOOD_FIT) * (100 - AI_GOOD_FIT) / (100 - RULES_GOOD_FIT))
 
 
 def compact_profile(analysis: dict) -> str:

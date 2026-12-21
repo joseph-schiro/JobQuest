@@ -19,6 +19,8 @@ def get_provider(purpose: Literal["interactive", "background"] = "interactive") 
     model than the one that writes letters and analyzes the resume.
     """
     cfg = settings.get_all()
+    if cfg["llm_provider"] == "none":  # the AI is off: JobQuest's rules do the work
+        return None
     if cfg["llm_provider"] == "claude":
         key = settings.get_secret("claude_api_key")
         if not key:

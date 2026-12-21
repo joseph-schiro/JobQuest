@@ -226,4 +226,4 @@ async def test_generation_without_ai_fails_with_a_clear_message():
     letter_id = letters.create(_seed_job(), LetterOptions())
     await letters.generate(letter_id)  # the test settings have no AI configured
     letter = letters.get(letter_id)
-    assert letter["status"] == "error" and "AI provider" in letter["error"]
+    assert letter["status"] == "error" and "need an AI" in letter["error"]
