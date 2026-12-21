@@ -53,6 +53,8 @@
     drawer shows which of the asked-for tools you have.
   - Postings from the last three days are flagged and rise a little, and Matches can show only those:
     early applicants hear back more often.
+  - Hourly pay is read as hourly: USAJOBS wage-grade jobs and Lever's hourly ranges used to come through
+    as about $29 a year, and were screened out as below the minimum salary of anyone who set one.
   - JobQuest learns from what you keep and pass on (and why), a little at a time, and says so ("You've
     passed on 5 call center roles").
   - Cards say when you know someone at the company: a referral is the biggest lift there is.
@@ -61,9 +63,9 @@
 - **Faster to open, especially on a phone**: pages and the app itself are sent compressed (about a fifth
   of the size), and the browser keeps the app's files between visits, while an update still shows up the
   next time the page loads.
-- Fixes: reading a pasted email without an AI picks the job only when the email names the company or the
-  exact title, so a rejection can't land on the wrong application; the power panel answers at once when
-  Ollama isn't running.
+- Fixes: reading a pasted email without an AI picks the job only when the email names its company (as a
+  whole word: "Unity" isn't in "opportunity") and one job clearly leads, so a rejection can't land on the
+  wrong application; the power panel answers at once when Ollama isn't running.
 
 ## 0.13.0: Out of your way
 
