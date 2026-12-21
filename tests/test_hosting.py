@@ -366,3 +366,90 @@ def test_the_shared_site_sends_browser_protections(shared):
     assert r.headers["x-frame-options"] == "DENY"
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
+
+
+
+def test_a_name_that_switches_to_a_private_address_is_still_refused(shared, monkeypatch):
+    """DNS rebinding: the name looks public when checked, then connects somewhere private."""
+    import httpx
+
+    from jobquest import netguard
+
+    owner = owner_client()
+    guest_client(owner, "alex_rebind")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_rebind")
+    monkeypatch.setattr(netguard, "public_host", lambda host: host != "127.0.0.1")  # "rebind.example" passes the first check
+
+    class Stream:
+        def get_extra_info(self, name):
+            return ("127.0.0.1", 11434) if name == "server_addr" else None
+
+    def handler(request):
+        return httpx.Response(200, text="private stuff", extensions={"network_stream": Stream()})
+
+    async def fetch():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), **netguard.client_options()) as c:
+            return await c.get("http://rebind.example/")
+
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        with pytest.raises(httpx.ConnectError, match="private network"):
+            asyncio.run(fetch())
+
+
+def test_ids_are_never_reused_after_someone_is_removed(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_first")
+    first = next(p for p in hosting.people() if p["username"] == "alex_first")
+    assert owner.delete(f"/api/host/people/{first['id']}").status_code == 200
+    guest_client(owner, "alex_second")
+    second = next(p for p in hosting.people() if p["username"] == "alex_second")
+    assert second["id"] > first["id"]  # a newcomer never gets the removed person's id, folder or realm account
+    assert hosting.meta(f"realm:{first['id']}") is None
+
+
+def test_a_new_password_signs_out_everywhere_else(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_pw")
+    a, b = client(), client()
+    for c in (a, b):
+        assert c.post("/api/auth/login", json={"username": "alex_pw", "password": "guest password 1"}).status_code == 200
+    assert a.post("/api/auth/password", json={"old": "guest password 1", "new": "a newer password"}).status_code == 200
+    assert a.get("/api/status").status_code == 200  # the device that changed it stays in
+    assert b.get("/api/status").status_code == 401  # every other sign-in ends
+
+
+def test_a_reset_link_cant_undo_a_pause(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_resetpause")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_resetpause")
+    code = owner.post(f"/api/host/people/{alex['id']}/reset").json()["link"].rsplit("/", 1)[1]
+    owner.put(f"/api/host/people/{alex['id']}", json={"disabled": True})
+    assert client().post("/api/auth/reset", json={"code": code, "password": "sneaky password"}).status_code == 400
+    assert next(p for p in hosting.people() if p["username"] == "alex_resetpause")["disabled"]
+
+
+def test_the_visitor_address_is_the_one_the_tunnel_added():
+    headers = {"x-forwarded-for": "6.6.6.6, 203.0.113.9", "cf-connecting-ip": "1.2.3.4"}
+    assert hosting.client_ip("127.0.0.1", headers) == "203.0.113.9"  # not the visitor-supplied entries
+    assert hosting.client_ip("8.8.4.4", headers) == "8.8.4.4"  # straight from the internet: headers ignored
+
+
+def test_a_broken_cookie_from_another_site_doesnt_sign_anyone_out():
+    from jobquest import gate
+
+    assert gate._cookie('prefs={"a":[1]}; bad name=1; jq_session=tok123') == "tok123"
+
+
+def test_the_rate_limiter_forgets_old_keys():
+    limiter = hosting.RateLimiter()
+    limiter.MAX_KEYS = 10
+    for i in range(30):
+        assert limiter.allow(f"k{i}", 5, 60)
+    assert len(limiter._hits) <= 31
+    import time
+
+    limiter._next_prune = 0
+    for v in limiter._hits.values():
+        v[-1] = time.monotonic() - 7200  # long ago
+    limiter.allow("fresh", 5, 60)
+    assert len(limiter._hits) <= 2

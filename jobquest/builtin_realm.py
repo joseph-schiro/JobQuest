@@ -83,6 +83,29 @@ def connect(account_id: int, username: str, display_name: str) -> None:
     settings.update({"realm_url": base_url(), "realm_user": realm_user, "realm_synced": {}})
 
 
+def forget(account_id: int) -> None:
+    """Someone was removed from the host: their realm account is closed and nobody can be linked to it again."""
+    from . import hosting
+
+    key = f"realm:{account_id}"
+    name = hosting.meta(key)
+    if name is None:
+        return
+    hosting.set_meta(key, None)
+    if not _mounted:
+        return
+    from sqlalchemy import delete, select
+
+    from realm.models import Session_, User
+    from realm.models import db as realm_db
+
+    with realm_db() as s:
+        user = s.scalar(select(User).where(User.username == name))
+        if user is not None:
+            user.banned = True
+            s.execute(delete(Session_).where(Session_.user_id == user.id))
+
+
 def connect_everyone() -> None:
     """At start: everyone on the host (the owner too) gets their realm account, if they don't use another realm."""
     if not _mounted:

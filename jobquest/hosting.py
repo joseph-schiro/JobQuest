@@ -59,6 +59,7 @@ class HostBase(DeclarativeBase):
 
 class Account(HostBase):
     __tablename__ = "accounts"
+    __table_args__ = {"sqlite_autoincrement": True}  # ids are never reused: nobody inherits a removed person's data or realm account
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     username: Mapped[str] = mapped_column(String(24), unique=True)
@@ -172,22 +173,32 @@ def _code() -> str:
 class RateLimiter:
     """Sliding-window limiter kept in memory, keyed by e.g. address or account."""
 
+    MAX_KEYS = 20_000
+    LONGEST_WINDOW = 3600  # no caller counts over more than an hour
+
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._next_prune = 0.0
 
     def allow(self, key: str, limit: int, per_seconds: float) -> bool:
         now = time.monotonic()
         with self._lock:
+            if len(self._hits) > self.MAX_KEYS and now >= self._next_prune:
+                self._prune(now)
             hits = self._hits[key]
             while hits and now - hits[0] > per_seconds:
                 hits.popleft()
             if len(hits) >= limit:
                 return False
             hits.append(now)
-            if len(self._hits) > 20_000:  # bounded memory under abuse
-                self._hits = defaultdict(deque, {k: v for k, v in self._hits.items() if v})
             return True
+
+    def _prune(self, now: float) -> None:
+        """Forget keys with no hit inside the longest window; if a flood still leaves too many, start over."""
+        kept = {k: v for k, v in self._hits.items() if v and now - v[-1] <= self.LONGEST_WINDOW}
+        self._hits = defaultdict(deque, kept if len(kept) <= self.MAX_KEYS else {})
+        self._next_prune = now + 60
 
 
 limiter = RateLimiter()
@@ -201,7 +212,10 @@ def client_ip(peer: str | None, headers: dict[str, str]) -> str:
     except ValueError:
         trusted = False
     if trusted:
-        forwarded = headers.get("cf-connecting-ip") or headers.get("x-forwarded-for", "").split(",")[0].strip()
+        # The last X-Forwarded-For entry is the one the tunnel added: Tailscale Funnel replaces the header with the
+        # real address, and cloudflared appends the real address to whatever the visitor sent. Anything earlier
+        # in the list, and headers like CF-Connecting-IP, could come from the visitor themselves.
+        forwarded = headers.get("x-forwarded-for", "").split(",")[-1].strip()
         if forwarded:
             return forwarded[:64]
     return peer or "?"
@@ -256,11 +270,24 @@ def tenant_for(who: Member) -> db.Tenant:
 
 _cache: dict[str, tuple[float, Member | None]] = {}  # token hash -> (looked up at, who)
 _cache_lock = threading.Lock()
+_cache_gen = [0]  # bumped whenever entries are forgotten, so an in-flight lookup doesn't put an old answer back
 CACHE_SECONDS = 30
+
+
+def cached_member(token: str | None) -> tuple[bool, Member | None]:
+    """(found in the cache, who): lets the gate skip a database trip for the common case."""
+    if not token or len(token) > 200:
+        return True, None
+    with _cache_lock:
+        hit = _cache.get(_token_hash(token))
+        if hit is not None and time.monotonic() - hit[0] < CACHE_SECONDS:
+            return True, hit[1]
+    return False, None
 
 
 def _forget_cached(account_id: int | None = None) -> None:
     with _cache_lock:
+        _cache_gen[0] += 1
         if account_id is None:
             _cache.clear()
         else:
@@ -278,6 +305,7 @@ def member_for_token(token: str | None) -> Member | None:
         hit = _cache.get(key)
         if hit is not None and now - hit[0] < CACHE_SECONDS:
             return hit[1]
+        generation = _cache_gen[0]
     found: Member | None = None
     with _db() as s:
         sess = s.get(LoginSession, key)
@@ -292,7 +320,8 @@ def member_for_token(token: str | None) -> Member | None:
     with _cache_lock:
         if len(_cache) > 5000:
             _cache.clear()
-        _cache[key] = (now, found)
+        if _cache_gen[0] == generation:  # nobody was paused or signed out meanwhile
+            _cache[key] = (now, found)
     return found
 
 
@@ -390,14 +419,18 @@ def sign_out(token: str | None) -> None:
         _cache.pop(key, None)
 
 
-def change_password(account_id: int, old: str, new: str) -> None:
+def change_password(account_id: int, old: str, new: str, keep_token: str | None = None) -> None:
+    """New password; every other sign-in ends (if the old one leaked, so does whoever used it)."""
     if len(new) < 8:
         raise AccountError("Passwords need at least 8 characters.")
+    keep = _token_hash(keep_token) if keep_token else ""
     with _db() as s:
         row = s.get(Account, account_id)
         if row is None or not verify_password(old, row.password_hash):
             raise AccountError("Your current password isn't right.")
         row.password_hash = hash_password(new)
+        s.query(LoginSession).filter(LoginSession.account_id == account_id, LoginSession.token_hash != keep).delete()
+    _forget_cached(account_id)
 
 
 def create_invite(created_by: int, note: str = "", days: int = INVITE_DAYS, *, kind: str = "join", account_id: int | None = None) -> str:
@@ -472,9 +505,10 @@ def reset_password(code: str, password: str) -> Member:
         row = s.get(Account, invite.account_id)
         if row is None:
             raise AccountError("That account no longer exists.")
+        if row.disabled:
+            raise AccountError("This account is paused. Ask the person who runs this JobQuest.")
         _claim(s, invite)
         row.password_hash = hashed
-        row.disabled = False
         s.query(LoginSession).filter(LoginSession.account_id == row.id).delete()  # signed out everywhere
         made = _member(row)
     _forget_cached(made.id)
@@ -529,6 +563,7 @@ def set_disabled(account_id: int, disabled: bool) -> None:
         row.disabled = disabled
         if disabled:
             s.query(LoginSession).filter(LoginSession.account_id == account_id).delete()
+            s.query(Invite).filter(Invite.account_id == account_id, Invite.used_at.is_(None)).delete()  # open reset links too
     _forget_cached(account_id)
 
 
@@ -545,7 +580,16 @@ def remove(account_id: int) -> None:
         s.delete(row)
     _forget_cached(account_id)
     db.forget_tenant(account_id)
-    shutil.rmtree(config.DATA_DIR / "people" / str(account_id), ignore_errors=True)
+    folder = config.DATA_DIR / "people" / str(account_id)
+    shutil.rmtree(folder, ignore_errors=True)
+    if folder.exists():  # something still had a file open: move it aside so it can never be reattached
+        try:
+            folder.rename(folder.with_name(f"removed-{account_id}-{int(time.time())}"))
+        except OSError:
+            log.exception("Couldn't delete or move %s", folder)
+    from . import builtin_realm
+
+    builtin_realm.forget(account_id)
 
 
 def meta(key: str) -> Any:

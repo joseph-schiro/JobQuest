@@ -51,10 +51,24 @@ async def _check(request: httpx.Request) -> None:
         raise httpx.ConnectError(f"{request.url.host} is on a private network, which JobQuest won't visit for you.", request=request)
 
 
+async def _check_peer(response: httpx.Response) -> None:
+    """After connecting: the address actually reached. A name can be made to point somewhere public for the check
+    above and somewhere private a moment later (DNS rebinding); the answer from a private address is thrown away
+    before anyone reads it."""
+    if _own_realm(response.request.url):
+        return
+    stream = response.extensions.get("network_stream")
+    peer = stream.get_extra_info("server_addr") if stream is not None else None
+    if peer and not public_host(str(peer[0])):
+        await response.aclose()
+        raise httpx.ConnectError(f"{response.request.url.host} led to a private network, which JobQuest won't visit for you.", request=response.request)
+
+
 def guarded() -> bool:
     return config.HOST_MODE and db.tenant().id != 0
 
 
 def client_options() -> dict[str, Any]:
-    """Extra httpx.AsyncClient arguments: on a shared host, every request a guest causes (redirects too) is checked."""
-    return {"event_hooks": {"request": [_check]}} if guarded() else {}
+    """Extra httpx.AsyncClient arguments: on a shared host, every request a guest causes (redirects too) is checked,
+    before it's sent and against the address it actually reached."""
+    return {"event_hooks": {"request": [_check], "response": [_check_peer]}} if guarded() else {}

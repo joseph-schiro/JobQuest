@@ -7,9 +7,11 @@ the computer-wide controls (AI models, power, updates, invites, the Squire's bro
 
 from __future__ import annotations
 
+import asyncio
 import json
-from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
+
+from starlette.requests import cookie_parser
 
 from . import builtin_realm, config, db, hosting
 
@@ -36,15 +38,8 @@ GUEST_AI = (60, 600)
 
 
 def _cookie(header: str) -> str | None:
-    if not header:
-        return None
-    jar = SimpleCookie()
-    try:
-        jar.load(header)
-    except Exception:
-        return None
-    morsel = jar.get(COOKIE)
-    return morsel.value if morsel else None
+    """Our session cookie, even if another cookie on the same site is malformed (the strict parser would stop there)."""
+    return cookie_parser(header).get(COOKIE) if header else None
 
 
 def same_site(origin: str, headers: dict[str, str]) -> bool:
@@ -83,7 +78,10 @@ class HostGate:
         if path.startswith(builtin_realm.CLOSED_PATHS):  # realm accounts are only made inside, for people on the host
             await _reply(send, 404, "Not found")
             return
-        who = hosting.member_for_token(_cookie(headers.get("cookie", "")))
+        token = _cookie(headers.get("cookie", ""))
+        cached, who = hosting.cached_member(token)
+        if not cached:  # a database trip: keep it off the event loop
+            who = await asyncio.to_thread(hosting.member_for_token, token)
         if path.startswith("/api/") and not path.startswith(OPEN_PATHS):
             if who is None:
                 await _reply(send, 401, "Please sign in.", signin=True)

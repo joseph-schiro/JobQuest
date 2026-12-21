@@ -107,6 +107,8 @@ async def setup(body: NewAccount, request: Request, response: Response) -> dict:
     if not config.HOST_MODE:
         raise HTTPException(404, "Not a shared JobQuest.")
     _limit(request, "setup", 10, 900)
+    if not hosting.limiter.allow("setup:everyone", 60, 3600):  # the code can't be guessed from many addresses either
+        raise HTTPException(429, "Too many tries. Wait a while and try again.")
     try:
         await asyncio.to_thread(hosting.create_owner, body.username, body.password, body.display_name, body.code)
     except hosting.AccountError as exc:
@@ -177,7 +179,7 @@ async def password(body: PasswordChange, request: Request) -> dict:
     who = _signed_in()
     _limit(request, "password", 10, 900)
     try:
-        await asyncio.to_thread(hosting.change_password, who.id, body.old, body.new)
+        await asyncio.to_thread(hosting.change_password, who.id, body.old, body.new, request.cookies.get(COOKIE))
     except hosting.AccountError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"ok": True}
@@ -239,8 +241,7 @@ async def change_person(account_id: int, body: PersonChange) -> dict:
 @host.delete("/people/{account_id}")
 async def remove_person(account_id: int) -> dict:
     _owner()
-    if account_id in hosting.member_ids() or any(p["id"] == account_id and p["role"] != "owner" for p in hosting.people()):
-        await background.stop(account_id)
+    await background.stop(account_id)  # returns at once if nothing was running for them
     try:
         await asyncio.to_thread(hosting.remove, account_id)
     except hosting.AccountError as exc:
