@@ -23,11 +23,12 @@ FRESH_HALF_LIFE_DAYS = 7
 FRESH_HOURS = 72  # "apply early": the window the research says matters most
 
 # (pattern, level, clear): only clear words can rule a job out; the rest just nudge the score. First match wins.
+_LEVEL_WORD = re.compile(r"\b(senior|sr|junior|jr|lead|principal|staff|intern|entry|mid)\b")
 _TITLE_LEVELS: list[tuple[re.Pattern[str], int, bool]] = [
     (re.compile(r"\b(shift|crew) lead(er)?\b|\bassistant (store )?manager\b"), 2, False),
     (re.compile(r"\bassociate director\b|\bsenior manager\b"), 5, False),
     (re.compile(r"\b(vice president|vp|svp|evp|chief|cto|cio|ciso|cfo|coo|ceo|head of|director)\b"), 6, True),
-    (re.compile(r"\b(principal|distinguished|fellow)\b"), 5, True),
+    (re.compile(r"\b(principal|distinguished)\b|\b(technical|senior|distinguished|research) fellow\b"), 5, True),  # a plain "Fellow" is a training program
     (re.compile(r"\bstaff (software |data |machine learning |ml |platform |site reliability |security |product )?(engineer|developer|scientist|designer|architect)\b"), 4, True),
     (re.compile(r"\blead\b(?!\s*gen)|\barchitect\b"), 4, False),  # not "Lead Generation"
     (re.compile(r"\b(intern|internship|co-?op|apprentice(ship)?|trainee)\b"), 0, True),
@@ -43,7 +44,7 @@ _TITLE_LEVELS: list[tuple[re.Pattern[str], int, bool]] = [
 
 def job_level(title: str) -> tuple[int | None, bool]:
     """(level, clear) from a job title; (None, False) when it doesn't say."""
-    lowered = re.sub(r"[(\[].*?[)\]]", " ", title.lower()).replace(".", " ")
+    lowered = re.sub(r"[(\[](.*?)[)\]]", lambda m: f" {m.group(1)} " if _LEVEL_WORD.search(m.group(1)) else " ", title.lower()).replace(".", " ")
     for pattern, level, clear in _TITLE_LEVELS:
         if pattern.search(lowered):
             return level, clear

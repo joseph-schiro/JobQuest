@@ -365,15 +365,21 @@ _STATE_NAMES = {v: k for k, v in US_STATES.items()}
 
 
 def _place_match(job_location: str, place: str) -> bool:
-    """'TX' matches 'Austin, Texas'; 'Raleigh, NC' matches anything in NC."""
+    """'TX' matches 'Austin, Texas'; 'Raleigh, NC' matches anything in NC. A two-letter state code only matches the
+    job's state (its part after the comma, or the full state name), so 'IN' doesn't match 'hybrid in Dallas, TX'."""
+    job_state = eligibility.state_in(job_location, loose=True)
     for part in (p.strip() for p in place.lower().split(",")):
         if not part:
             continue
+        if part in US_STATES:  # a state code
+            if job_state == part.upper():
+                return True
+            continue
         variants = {part}
-        if part in US_STATES:
-            variants.add(US_STATES[part])
         if part in _STATE_NAMES:
             variants.add(_STATE_NAMES[part])
-        if any(contains_phrase(job_location, v) for v in variants):
+            if job_state == _STATE_NAMES[part].upper():
+                return True
+        if any(contains_phrase(job_location, v) for v in variants if len(v) > 2):
             return True
     return False

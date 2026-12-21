@@ -361,3 +361,17 @@ def test_a_us_remote_job_located_by_state_isnt_restricted_for_an_american():
                                                {"target_roles": ["Data Analyst"], "work_modes": ["remote"], "country": "USA"})  # fmt: skip
     ok, note = prefilter._location_fit(Job(title="Data Analyst", company="A", location="Austin, TX", remote=True), ctx)
     assert ok, note
+
+
+
+def test_levels_and_places_read_carefully():
+    from jobquest.services import experience, prefilter
+
+    assert experience.job_level("Coding Fellow")[0] is None  # a fellowship is a training program
+    assert experience.job_level("Distinguished Engineer")[0] == 5
+    assert experience.job_level("Software Engineer (Senior)") == (3, True)  # a level in brackets counts
+    assert experience.job_level("Software Engineer (Remote)")[0] is None
+    assert not prefilter._place_match("hybrid in dallas, tx", "Indianapolis, IN")  # "in" isn't Indiana
+    assert prefilter._place_match("Carmel, IN", "Indianapolis, IN")
+    assert prefilter._place_match("austin, texas", "TX")
+    assert prefilter._place_match("raleigh, nc", "Raleigh, NC")
