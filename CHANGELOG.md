@@ -18,6 +18,11 @@
 - **Restart now**: switching sharing on or off restarts JobQuest with one click.
 - People using a shared JobQuest from a browser get **browser notifications** for new finds and
   reminders while the tab is in the background.
+- **Built for the open internet**: salted scrypt passwords, rate-limited sign-in that a visitor can't
+  dodge by faking their address, sign-in cookies other sites can't use, a content security policy and no
+  framing by other sites, a new password signs you out everywhere else, and links people paste are never
+  fetched from the host's home network (even if a web address switches to a private one mid-request).
+  Guests can't see what the host computer's owner is doing on it.
 - **A new look: the Field Kit.** JobQuest's own style instead of a generic one: parchment pages, a
   pine-green cover down the side (the tab bar on a phone), moss for actions, gold only for rewards,
   Rubik headings and the very readable Atkinson Hyperlegible for text, buttons with a hard edge that
