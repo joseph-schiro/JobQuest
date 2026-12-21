@@ -17,7 +17,7 @@
   guild, with no realm server to set up. Nobody from outside can sign up to it.
 - **Restart now**: switching sharing on or off restarts JobQuest with one click.
 - **Daily backups**: a shared JobQuest copies everyone's data once a day and keeps the last week, safely
-  even while people are using it. The Family panel shows when the newest one was made, and HOSTING.md
+  even while people are using it (the downloaded voices stay out: they come back on their own). The Family panel shows when the newest one was made, and HOSTING.md
   covers copying them to another drive and restoring one.
 - **Make it yours**: give your shared JobQuest a name ("Joseph saved you a seat at the Schiro house"), and
   each invite link comes with a friendly message to copy and send. When several people ask the AI for things
@@ -54,8 +54,9 @@
     drawer shows which of the asked-for tools you have.
   - Postings from the last three days are flagged and rise a little, and Matches can show only those:
     early applicants hear back more often.
-  - Hourly pay is read as hourly: USAJOBS wage-grade jobs and Lever's hourly ranges used to come through
-    as about $29 a year, and were screened out as below the minimum salary of anyone who set one.
+  - Pay is read in the period it's quoted in: USAJOBS wage-grade jobs, Lever and Himalayas ranges, and pay
+    from Built In and Dice job pages used to come through as about $29 a year when quoted by the hour, and
+    were screened out as below the minimum salary of anyone who set one.
   - JobQuest learns from what you keep and pass on (and why), a little at a time, and says so ("You've
     passed on 5 call center roles").
   - Cards say when you know someone at the company: a referral is the biggest lift there is.
@@ -65,7 +66,8 @@
   of the size), and the browser keeps the app's files between visits, while an update still shows up the
   next time the page loads.
 - Fixes: reading a pasted email without an AI picks the job only when the email names its company (as a
-  whole word: "Unity" isn't in "opportunity") and one job clearly leads, so a rejection can't land on the
+  whole word: "Unity" isn't in "opportunity", while "AT&T" and "Microsoft" for "Microsoft Corporation" are
+  found) and one job clearly leads, so a rejection can't land on the
   wrong application; the power panel answers at once when Ollama isn't running.
 
 ## 0.13.0: Out of your way
