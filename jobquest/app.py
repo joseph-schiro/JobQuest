@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 
 import mimetypes
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -94,6 +95,12 @@ def create_app() -> FastAPI:
     if config.HOST_MODE:
         # Shared: reached through a tunnel, so everyone signs in and works on their own data (gate.py).
         app.add_middleware(HostGate)
+
+        @app.exception_handler(HTTPException)
+        async def guests_ask_the_owner(request: Request, exc: HTTPException):  # type: ignore[no-untyped-def]
+            if isinstance(exc.detail, str) and exc.detail.startswith("Set up an AI"):
+                exc = HTTPException(exc.status_code, hosting.no_ai(exc.detail), headers=exc.headers)
+            return await http_exception_handler(request, exc)
     else:
         # Only this machine, only our own pages: blocks DNS-rebinding and cross-site requests from other tabs.
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])

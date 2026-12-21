@@ -238,6 +238,14 @@ def is_guest() -> bool:
     return config.HOST_MODE and who is not None and not who.is_owner
 
 
+GUEST_NO_AI = "The person who runs this JobQuest hasn't set up its AI yet. Let them know, and try again later."
+
+
+def no_ai(message: str) -> str:
+    """'Set up an AI in Settings' is advice only the owner can take: guests hear who to ask instead."""
+    return GUEST_NO_AI if is_guest() else message
+
+
 def _member(row: Account) -> Member:
     return Member(row.id, row.username, row.display_name, row.role)
 

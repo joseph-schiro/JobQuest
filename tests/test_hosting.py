@@ -343,3 +343,18 @@ def test_everyone_on_a_shared_jobquest_gets_the_tavern_built_in(shared):
         settings.update({"realm_url": ""})
         builtin_realm.connect(alex["id"], "alex.tavern", "Alex T")
         assert settings.get("realm_user") == "alex_tavern"
+
+
+
+def test_guests_are_told_who_can_set_up_the_ai(shared):
+    owner = owner_client()
+    guest = guest_client(owner, "alex_noai")
+    settings.update({"ollama_model": "", "llm_provider": "ollama"})
+    alex = next(p for p in hosting.people() if p["username"] == "alex_noai")
+    with db.acting_for(db.tenant_by_id(alex["id"])), db.session_scope() as s:
+        job = Job(source="manual", external_id="noai", title="Analyst", company="Acme", url="https://acme.example/j/2", dedupe_key="acme|analyst")
+        s.add(job)
+        s.flush()
+        job_id = job.id
+    r = guest.post(f"/api/jobs/{job_id}/brief")
+    assert r.status_code == 409 and "runs this JobQuest" in r.json()["detail"]  # who can fix it, not "Settings"

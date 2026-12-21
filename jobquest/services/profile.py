@@ -7,7 +7,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from .. import db, llm, prompts
+from .. import db, hosting, llm, prompts
 from ..db import session_scope
 from ..events import bus
 from ..llm.priority import priority
@@ -110,7 +110,7 @@ async def _run_analysis() -> None:
 async def _analyze() -> None:
     provider = llm.get_provider()
     if provider is None:
-        raise llm.LLMError("No AI provider is configured. Set up Ollama or Claude in Settings first.")
+        raise llm.LLMError(hosting.no_ai("No AI provider is configured. Set up Ollama or Claude in Settings first."))
     ok, message = await provider.health()
     if not ok:
         raise llm.LLMError(message)
