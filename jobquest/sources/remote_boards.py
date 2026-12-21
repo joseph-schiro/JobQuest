@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 
 import httpx
 
-from .base import JobPosting, JobSource, SearchQuery, html_to_text, parse_date, parse_salary_text
+from .base import JobPosting, JobSource, SearchQuery, html_to_text, parse_date, parse_salary_text, phrases
 from .textmatch import relevant
 
 
@@ -21,7 +21,7 @@ class Remotive(JobSource):
 
     async def fetch(self, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
         out: list[JobPosting] = []
-        for term in query.terms[:4]:
+        for term in phrases(query, 4, self.key):
             resp = await client.get("https://remotive.com/api/remote-jobs", params={"search": term, "limit": 50})
             resp.raise_for_status()
             for j in resp.json().get("jobs", []):
@@ -93,7 +93,7 @@ class Himalayas(JobSource):
 
     async def fetch(self, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
         out = []
-        for term in query.terms[:5]:
+        for term in phrases(query, 5, self.key):
             for page in (1, 2):
                 resp = await client.get("https://himalayas.app/jobs/api/search", params={"q": term, "page": page})
                 resp.raise_for_status()
@@ -132,7 +132,7 @@ class Jobicy(JobSource):
 
     async def fetch(self, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
         out = []
-        for term in query.terms[:3]:
+        for term in phrases(query, 3, self.key):
             resp = await client.get("https://jobicy.com/api/jobs", params={"count": 50, "tag": term})
             resp.raise_for_status()
             for j in resp.json().get("jobs", []):

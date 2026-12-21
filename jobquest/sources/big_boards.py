@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from lxml import html as lxml_html
 
-from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, parse_salary_text
+from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, parse_salary_text, scans_done, take_turns
 from .polite import BROWSER_HEADERS, US_STATES, Blocked, check, extract_json_after, json_script, jsonld_job, next_flight_data, pause, us_state
 from .textmatch import relevant
 
@@ -30,12 +30,15 @@ _PER_UNIT = {"HOUR": 2080, "DAY": 260, "WEEK": 52, "MONTH": 12, "YEAR": 1}
 _UNIT_LABEL = {"HOUR": "/hr", "DAY": "/day", "WEEK": "/wk", "MONTH": "/mo", "YEAR": "/yr"}
 
 
-def searches(query: SearchQuery) -> list[tuple[str, str | None]]:
-    """(phrase, place) pairs to run; place None means a remote search."""
+def searches(query: SearchQuery, turn: int = 0) -> list[tuple[str, str | None]]:
+    """(phrase, place) pairs to run; place None means a remote search.
+
+    Only a few phrases fit in one polite scan, so with more than that the first (the role they want most) is
+    always searched and the rest take turns, scan by scan: nobody's fifth target role goes unsearched."""
     places: list[str | None] = list(query.locations[:PLACES_PER_SCAN]) if query.onsite_ok else []
     if query.remote_ok or not places:
         places.append(None)
-    return [(term, place) for term in query.terms[:TERMS_PER_SCAN] for place in places]
+    return [(term, place) for term in take_turns(query.terms, TERMS_PER_SCAN, turn) for place in places]
 
 
 def already_seen(source: str, external_ids: list[str]) -> set[str]:
@@ -70,7 +73,7 @@ class _BigBoard(JobSource):
         found: dict[str, JobPosting] = {}
         errors: list[str] = []
         first = True
-        for term, place in searches(query):
+        for term, place in searches(query, scans_done(self.key)):
             if not first:
                 await pause()
             first = False

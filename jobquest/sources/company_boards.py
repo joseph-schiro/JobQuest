@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .base import JobPosting, JobSource, SearchQuery, html_to_text, looks_remote, parse_date
+from .base import JobPosting, JobSource, SearchQuery, html_to_text, looks_remote, parse_date, phrases
 from .textmatch import relevant
 
 log = logging.getLogger(__name__)
@@ -235,7 +235,7 @@ class SmartRecruiters(_BoardSource):
     async def _board(self, slug: str, query: SearchQuery, client: httpx.AsyncClient) -> list[JobPosting]:
         base = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
         rows: dict[str, dict] = {}
-        for term in query.terms[:3]:
+        for term in phrases(query, 3, self.key):
             resp = await client.get(base, params={"q": term, "limit": 50})
             resp.raise_for_status()
             for j in resp.json().get("content") or []:
@@ -327,7 +327,7 @@ class Workday(JobSource):
             api = f"https://{host}/wday/cxs/{tenant}/{board}"
             found: dict[str, JobPosting] = {}
             try:
-                for term in query.terms[:3]:
+                for term in phrases(query, 3, self.key):
                     resp = await client.post(f"{api}/jobs", json={"appliedFacets": {}, "limit": self.per_company, "offset": 0, "searchText": term}, headers=headers)
                     resp.raise_for_status()
                     for j in resp.json().get("jobPostings") or []:

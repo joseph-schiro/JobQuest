@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 
 from .. import settings
-from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date
+from .base import JobPosting, JobSource, SearchQuery, SourceError, html_to_text, looks_remote, parse_date, phrases
 from .base import parse_salary_text
 
 
@@ -30,7 +30,7 @@ class USAJobs(JobSource):
             raise SourceError("USAJOBS needs an API key and the email you registered with.")
         headers = {"Host": "data.usajobs.gov", "User-Agent": email, "Authorization-Key": key}
         out = []
-        for term in query.terms[:4]:
+        for term in phrases(query, 4, self.key):
             for where in _where(query):
                 params: dict = {"Keyword": term, "ResultsPerPage": 50}
                 if where:
@@ -84,7 +84,7 @@ class Adzuna(JobSource):
             raise SourceError("Adzuna needs an app ID and app key.")
         country = settings.get("adzuna_country") or "us"
         out = []
-        for term in query.terms[:4]:
+        for term in phrases(query, 4, self.key):
             for where in _where(query):
                 params: dict = {
                     "app_id": app_id,
@@ -133,7 +133,7 @@ class Jooble(JobSource):
         if not key:
             raise SourceError("Jooble needs an API key.")
         out = []
-        for term in query.terms[:3]:
+        for term in phrases(query, 3, self.key):
             for where in _where(query):
                 body = {"keywords": term + (" remote" if query.remote_ok and not query.onsite_ok else "")}
                 if where:

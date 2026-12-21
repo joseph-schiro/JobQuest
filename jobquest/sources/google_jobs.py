@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import httpx
 
 from .. import settings
-from .base import JobPosting, JobSource, SearchQuery, SourceError, looks_remote, parse_salary_text
+from .base import JobPosting, JobSource, SearchQuery, SourceError, looks_remote, parse_salary_text, phrases
 
 ENDPOINT = "https://serpapi.com/search.json"
 SEARCHES_PER_RUN = 3
@@ -119,7 +119,7 @@ class GoogleJobs(JobSource):
             raise SourceError("Google Jobs needs a SerpApi key.")
         limit = int(settings.get("google_jobs_monthly") or 250)
         searches: list[tuple[str, str | None]] = []
-        for term in query.terms[:2]:
+        for term in phrases(query, 2, self.key):
             if query.onsite_ok and query.locations:
                 searches.append((term, query.locations[0]))
             if query.remote_ok:

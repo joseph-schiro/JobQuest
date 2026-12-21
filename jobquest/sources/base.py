@@ -129,3 +129,28 @@ def looks_remote(*texts: str | None) -> bool | None:
 def matches_any(text: str, terms: list[str]) -> bool:
     lowered = text.lower()
     return any(t.lower() in lowered for t in terms if t)
+
+
+def take_turns(terms: list[str], n: int, turn: int) -> list[str]:
+    """n search phrases for this scan: the first (the role they want most) every time, the rest in turn, so a
+    person with more target roles than a polite scan can hold still gets every one of them searched."""
+    if len(terms) <= n:
+        return list(terms)
+    rest, slots = terms[1:], n - 1
+    start = (turn * slots) % len(rest)
+    return [terms[0], *[rest[(start + i) % len(rest)] for i in range(slots)]]
+
+
+def scans_done(source: str) -> int:
+    """How many times this source has been searched for this person (whose turn it is among the phrases)."""
+    from sqlalchemy import func, select
+
+    from ..db import session_scope
+    from ..models import ScanLog
+
+    with session_scope() as s:
+        return int(s.scalar(select(func.count()).select_from(ScanLog).where(ScanLog.source == source)) or 0)
+
+
+def phrases(query: "SearchQuery", n: int, source: str) -> list[str]:
+    return take_turns(query.terms, n, scans_done(source))

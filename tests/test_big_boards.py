@@ -190,3 +190,16 @@ async def test_unofficial_sources_wait_for_opt_in(monkeypatch):
     await scanner_mod.scanner._scan(forced=True)
     assert ran == ["indeed"]
     settings.update({"scrapers_ok": False, "sources": settings.DEFAULTS["sources"]})
+
+
+
+def test_more_roles_than_a_scan_holds_take_turns():
+    from jobquest.sources import SearchQuery
+
+    q = SearchQuery(terms=["A", "B", "C", "D", "E"], keywords=[], remote_ok=True, onsite_ok=False, locations=[], country="United States", watchlist={})
+    seen = set()
+    for turn in range(4):
+        phrases = [t for t, _ in searches(q, turn)]
+        assert phrases[0] == "A" and len(phrases) == 3  # the role they want most, every time
+        seen |= set(phrases)
+    assert seen == {"A", "B", "C", "D", "E"}  # and every other role gets its turn
