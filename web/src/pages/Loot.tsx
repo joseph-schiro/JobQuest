@@ -17,6 +17,7 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
   const [sort, setSort] = useState<Sort>('fit')
   const [remoteOnly, setRemoteOnly] = useState(false)
   const [payOnly, setPayOnly] = useState(false)
+  const [freshOnly, setFreshOnly] = useState(false) // posted in the last 3 days: apply early
   const [query, setQuery] = useState('')
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
     let list = view === 'feed' ? feed : other
     if (remoteOnly) list = list.filter((j) => j.remote || j.glance?.work_mode === 'remote')
     if (payOnly) list = list.filter((j) => j.glance?.pay?.min || j.glance?.pay?.max || j.salary_min || j.salary_max)
+    if (freshOnly) list = list.filter((j) => j.fresh)
     if (query.trim()) {
       const q = query.toLowerCase()
       list = list.filter((j) => `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q))
@@ -36,7 +38,7 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
     if (sort === 'legit') sorted.sort((a, b) => (b.legit_score ?? 0) - (a.legit_score ?? 0))
     if (sort === 'new') sorted.sort((a, b) => (b.ready_at ?? b.found_at).localeCompare(a.ready_at ?? a.found_at))
     return sorted
-  }, [view, feed, other, remoteOnly, payOnly, query, sort])
+  }, [view, feed, other, remoteOnly, payOnly, freshOnly, query, sort])
 
   return (
     <div className="matches">
@@ -67,6 +69,9 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
         <button className={`chip toggle ${payOnly ? 'on' : ''}`} onClick={() => setPayOnly(!payOnly)} aria-pressed={payOnly}>
           Pay listed
         </button>
+        <button className={`chip toggle ${freshOnly ? 'on' : ''}`} onClick={() => setFreshOnly(!freshOnly)} aria-pressed={freshOnly} title="Early applicants hear back more often">
+          Posted in the last 3 days
+        </button>
         <span className="spacer" />
         <div className="seg" role="tablist" aria-label="Which jobs">
           {(['feed', 'rejected', 'hidden'] as View[]).map((v) => (
@@ -85,11 +90,11 @@ export function Loot({ feed, onOpenJob, version }: { feed: Job[]; onOpenJob: (id
       )}
       {jobs.length === 0 ? (
         <div className="empty-scene">
-          <ScoutSprite mood={query || remoteOnly || payOnly ? 'thinking' : 'sniffing'} size={86} />
+          <ScoutSprite mood={query || remoteOnly || payOnly || freshOnly ? 'thinking' : 'sniffing'} size={86} />
           <div>
-            <h3>{query || remoteOnly || payOnly ? 'Nothing matches those filters' : view === 'feed' ? 'No matches yet' : view === 'rejected' ? 'Nothing screened out' : 'Nothing hidden'}</h3>
+            <h3>{query || remoteOnly || payOnly || freshOnly ? 'Nothing matches those filters' : view === 'feed' ? 'No matches yet' : view === 'rejected' ? 'Nothing screened out' : 'Nothing hidden'}</h3>
             <p className="muted">
-              {query || remoteOnly || payOnly
+              {query || remoteOnly || payOnly || freshOnly
                 ? 'Try fewer filters, or a different word.'
                 : view === 'feed'
                   ? `${SCOUT_NAME} is on the trail. Jobs that pass the fit and legitimacy checks show up here, and in New jobs one at a time.`
