@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
-from .. import llm, prompts
+from .. import db, llm, prompts
 from ..db import session_scope
 from ..events import bus
 from ..llm import LLMError, LLMProvider
@@ -47,7 +47,7 @@ MAX_POSTING_CHARS = 5_000
 MAX_ISSUES = 8
 BUSY = ("generating", "checking")
 
-_tasks: dict[int, asyncio.Task] = {}
+_tasks: dict[tuple[int, int], asyncio.Task] = {}  # (whose, letter id): ids repeat across people's databases
 
 
 class LetterBusy(Exception):
@@ -121,7 +121,7 @@ def start(job_id: int, options: LetterOptions) -> dict:
     """Begin drafting in the background. Must be called from the running event loop."""
     letter_id = create(job_id, options)
     _publish(letter_id)
-    _tasks[letter_id] = asyncio.create_task(generate(letter_id))
+    _tasks[(db.tenant().id, letter_id)] = asyncio.create_task(generate(letter_id))
     return get(letter_id)
 
 
@@ -150,12 +150,12 @@ def start_check(letter_id: int) -> dict:
             raise LetterBusy("This letter is already being checked.")
         letter.status, letter.progress, letter.error = "checking", "Fact-checking your letter…", None
     _publish(letter_id)
-    _tasks[letter_id] = asyncio.create_task(recheck(letter_id))
+    _tasks[(db.tenant().id, letter_id)] = asyncio.create_task(recheck(letter_id))
     return get(letter_id)
 
 
 def delete(letter_id: int) -> None:
-    task = _tasks.pop(letter_id, None)
+    task = _tasks.pop((db.tenant().id, letter_id), None)
     if task:
         task.cancel()
     with session_scope() as s:
@@ -293,7 +293,7 @@ async def generate(letter_id: int, provider: LLMProvider | None = None) -> None:
         log.exception("Cover letter %s failed", letter_id)
         _save(letter_id, status="error", progress=None, error=str(exc))
     finally:
-        _tasks.pop(letter_id, None)
+        _tasks.pop((db.tenant().id, letter_id), None)
 
 
 MIN_BODY_WORDS = 60
@@ -327,7 +327,7 @@ async def recheck(letter_id: int, provider: LLMProvider | None = None) -> None:
         log.exception("Fact check for letter %s failed", letter_id)
         _save(letter_id, status="ready", progress=None, error=f"Fact check failed: {exc}")
     finally:
-        _tasks.pop(letter_id, None)
+        _tasks.pop((db.tenant().id, letter_id), None)
 
 
 async def fact_check(provider: LLMProvider, content: str, ctx: _Context) -> dict:

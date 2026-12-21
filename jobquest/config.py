@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,6 +18,9 @@ VERSION = "0.13.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("JOBQUEST_PORT", "8765"))
 BASE_URL = f"http://{HOST}:{PORT}"
+# The address the server listens on. Always this computer only, unless a container needs 0.0.0.0
+# (the container itself is then the boundary).
+BIND = os.environ.get("JOBQUEST_BIND", HOST)
 
 
 def _package_dir() -> Path:
@@ -38,7 +42,23 @@ LEGACY_DATA_DIR = _LOCAL_APPDATA / "JobBot"  # where data lived before the renam
 DB_PATH = DATA_DIR / "jobquest.db"
 UPLOAD_DIR = DATA_DIR / "uploads"
 LOG_PATH = DATA_DIR / "jobquest.log"
+HOST_FILE = DATA_DIR / "host.json"  # sharing settings, written from Settings -> Share
 
+
+def _host_file() -> dict:
+    try:
+        data = json.loads(HOST_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+# Sharing one JobQuest with family and friends (hosting.py): everyone signs in, and each person's data
+# is kept apart. Off for the ordinary desktop app.
+_HOST = _host_file()
+HOST_MODE = os.environ.get("JOBQUEST_HOST_MODE", "") == "1" or _HOST.get("enabled") is True
+# The web addresses people use to reach a shared JobQuest (e.g. https://jobquest.example.ts.net).
+PUBLIC_URLS = [u.strip().rstrip("/") for u in (os.environ.get("JOBQUEST_PUBLIC_URLS") or ",".join(_HOST.get("public_urls") or [])).split(",") if u.strip()]
 
 
 def ensure_dirs() -> None:

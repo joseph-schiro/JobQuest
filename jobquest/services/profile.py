@@ -7,7 +7,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from .. import llm, prompts
+from .. import db, llm, prompts
 from ..db import session_scope
 from ..events import bus
 from ..llm.priority import priority
@@ -17,7 +17,7 @@ from . import game, resume, timeline
 
 log = logging.getLogger(__name__)
 
-_analysis_task: asyncio.Task | None = None
+_analysis_tasks: dict[int, asyncio.Task] = {}  # whose resume is being read
 
 
 def get_or_create() -> Profile:
@@ -91,11 +91,11 @@ def recover_interrupted() -> None:
 
 
 def start_analysis() -> None:
-    global _analysis_task
-    if _analysis_task and not _analysis_task.done():
+    running = _analysis_tasks.get(db.tenant().id)
+    if running and not running.done():
         return
     _set(analysis_status="running", analysis_progress="Summoning the oracle…", analysis_error=None)
-    _analysis_task = asyncio.create_task(_run_analysis())
+    _analysis_tasks[db.tenant().id] = asyncio.create_task(_run_analysis())
 
 
 async def _run_analysis() -> None:

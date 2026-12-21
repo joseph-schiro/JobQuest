@@ -1,9 +1,18 @@
-"""SQLAlchemy engine, session helpers, and schema creation."""
+"""SQLAlchemy engines, session helpers, and schema creation.
+
+Each person's data is its own SQLite database. The desktop app has one person, whose database is
+DB_PATH. A shared host (see hosting.py) keeps everyone else under DATA_DIR/people/<id>/, and the
+signed-in person, or the person a background job works for, decides which one `session_scope()` opens.
+"""
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -15,25 +24,79 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_engine(
-    f"sqlite:///{config.DB_PATH}",
-    connect_args={"check_same_thread": False, "timeout": 30},
-)
-
-
-@event.listens_for(engine, "connect")
 def _sqlite_pragmas(dbapi_conn, _record) -> None:  # type: ignore[no-untyped-def]
     cur = dbapi_conn.cursor()
     cur.execute("PRAGMA foreign_keys=ON")
     cur.close()
 
 
+def make_engine(path: Path) -> Engine:
+    made = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False, "timeout": 30})
+    event.listen(made, "connect", _sqlite_pragmas)
+    return made
+
+
+engine = make_engine(config.DB_PATH)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
+
+
+@dataclass(eq=False)
+class Tenant:
+    """Whose data: 0 is the desktop app's person, who is also a shared host's owner."""
+
+    id: int
+    folder: Path
+    engine: Engine
+    factory: sessionmaker
+
+
+OWNER = Tenant(0, config.DATA_DIR, engine, SessionLocal)
+_current: ContextVar[Tenant | None] = ContextVar("jobquest_tenant", default=None)
+_tenants: dict[int, Tenant] = {0: OWNER}
+_tenants_lock = threading.Lock()
+
+
+def tenant() -> Tenant:
+    """Who the current request or background job is working for (the owner unless set)."""
+    return _current.get() or OWNER
+
+
+def tenant_by_id(tenant_id: int) -> Tenant:
+    """Someone's own database on a shared host, created and brought up to date on first use."""
+    if tenant_id == 0:
+        return OWNER
+    with _tenants_lock:
+        found = _tenants.get(tenant_id)
+        if found is None:
+            folder = config.DATA_DIR / "people" / str(tenant_id)
+            folder.mkdir(parents=True, exist_ok=True)
+            made = make_engine(folder / config.DB_PATH.name)
+            prepare(made)
+            found = _tenants[tenant_id] = Tenant(tenant_id, folder, made, sessionmaker(made, expire_on_commit=False))
+        return found
+
+
+@contextmanager
+def acting_for(who: Tenant) -> Iterator[Tenant]:
+    """Run the block (and any asyncio task it starts) against `who`'s data."""
+    token = _current.set(who)
+    try:
+        yield who
+    finally:
+        _current.reset(token)
+
+
+def forget_tenant(tenant_id: int) -> None:
+    """Close someone's database (before their folder is deleted)."""
+    with _tenants_lock:
+        gone = _tenants.pop(tenant_id, None) if tenant_id else None
+    if gone is not None:
+        gone.engine.dispose()
 
 
 @contextmanager
 def session_scope() -> Iterator[Session]:
-    session = SessionLocal()
+    session = tenant().factory()
     try:
         yield session
         session.commit()
@@ -68,20 +131,25 @@ def add_missing_columns(target: Engine) -> list[str]:
     return added
 
 
-def init_db() -> None:
+def prepare(target: Engine) -> None:
+    """Create a person's tables (or add what's new since their database was made)."""
     from . import models  # noqa: F401  (register tables)
     from .services import builder, forge, interview, journal, people, scout, tracker  # noqa: F401  (their tables)
     from .services.squire import store as _squire_store  # noqa: F401
 
-    config.ensure_dirs()
     # WAL is stored in the database file, so set it once here rather than on every connection
     # (switching journal mode needs exclusive access and can fail while anything else is open).
-    raw = engine.raw_connection()
+    raw = target.raw_connection()
     try:
         cur = raw.cursor()
         cur.execute("PRAGMA journal_mode=WAL")
         cur.close()
     finally:
         raw.close()
-    Base.metadata.create_all(engine)
-    add_missing_columns(engine)
+    Base.metadata.create_all(target)
+    add_missing_columns(target)
+
+
+def init_db() -> None:
+    config.ensure_dirs()
+    prepare(engine)

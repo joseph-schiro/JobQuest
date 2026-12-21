@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from ... import settings
+from ... import db, settings
 from ...db import session_scope
 from ...models import Job
 from .ats import target_for
@@ -75,6 +75,8 @@ def list_applications(limit: int = 60) -> list[dict]:
 
 def autopilot_offer(job_id: int, match: int | None, legit: int | None) -> bool:
     """Called when a scan finds a good job: queue it if the user turned on autopilot."""
+    if db.tenant().id != 0:  # the Squire drives a browser on this computer: only for its own person
+        return False
     cfg = settings.get_all()
     if not cfg["squire_autopilot"] or (match or 0) < int(cfg["squire_autopilot_min_fit"]) or (legit or 0) < int(cfg["min_legit"]):
         return False

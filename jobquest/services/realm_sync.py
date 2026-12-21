@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 
 from .. import config, settings
 from ..db import session_scope
+from ..tenancy import PerTenant
 from ..events import bus, notifier
 from ..models import Achievement, Job, Profile, XPEvent
 from . import game
@@ -226,4 +227,4 @@ class RealmSync:
         return self.last_result
 
 
-realm_sync = RealmSync()
+realm_sync: RealmSync = PerTenant(RealmSync)  # type: ignore[assignment]  # each person's own realm account

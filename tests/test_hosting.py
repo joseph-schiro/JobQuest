@@ -1,0 +1,242 @@
+"""A shared JobQuest: everyone signs in, each person's data stays their own, and the owner keeps the controls."""
+
+import asyncio
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from jobquest import config, db, hosting, settings
+from jobquest.app import create_app
+from jobquest.events import EventBus
+from jobquest.models import Job
+
+SITE = "https://jobquest.example"
+OWNER = {"username": "joseph", "password": "correct horse battery", "display_name": "Joseph"}
+
+
+@pytest.fixture
+def shared(monkeypatch):
+    monkeypatch.setattr(config, "HOST_MODE", True)
+    monkeypatch.setattr(config, "PUBLIC_URLS", [SITE])
+    hosting.limiter._hits.clear()
+    yield
+    hosting.limiter._hits.clear()
+
+
+def client() -> TestClient:
+    return TestClient(create_app(), base_url=SITE)
+
+
+def owner_client() -> TestClient:
+    c = client()
+    if not hosting.has_owner():
+        code = hosting.setup_code()
+        assert c.post("/api/auth/setup", json={**OWNER, "code": code}).status_code == 200
+    else:
+        assert c.post("/api/auth/login", json={"username": OWNER["username"], "password": OWNER["password"]}).status_code == 200
+    return c
+
+
+def guest_client(owner: TestClient, username: str, name: str = "Alex") -> TestClient:
+    link = owner.post("/api/host/invites", json={"note": name}).json()["link"]
+    assert link.startswith(f"{SITE}/join/")
+    code = link.rsplit("/", 1)[1]
+    g = client()
+    info = g.get(f"/api/auth/invite/{code}").json()
+    assert info["kind"] == "join" and info["from"] == "Joseph"
+    r = g.post("/api/auth/join", json={"code": code, "username": username, "password": "guest password 1", "display_name": name})
+    assert r.status_code == 200, r.text
+    return g
+
+
+def test_the_desktop_app_needs_no_sign_in():
+    c = TestClient(create_app(), base_url="http://127.0.0.1:8765")
+    assert c.get("/api/auth/me").json()["host_mode"] is False
+    assert c.get("/api/status").status_code == 200
+
+
+def test_a_shared_host_asks_everyone_to_sign_in(shared):
+    c = client()
+    r = c.get("/api/status")
+    assert r.status_code == 401 and r.json()["signin"] is True
+    assert c.get("/api/health").status_code == 200  # the tunnel's health check
+    assert c.get("/").status_code == 200  # the page itself loads, to show the sign-in screen
+    me = c.get("/api/auth/me").json()
+    assert me["host_mode"] is True and me["signed_in"] is False
+
+
+def test_the_first_owner_needs_the_setup_code(shared):
+    if hosting.has_owner():
+        pytest.skip("owner made by an earlier test")
+    hosting.setup_code()
+    c = client()
+    r = c.post("/api/auth/setup", json={**OWNER, "code": "WRONG123"})
+    assert r.status_code == 400 and "setup code" in r.json()["detail"]
+    c = owner_client()
+    me = c.get("/api/auth/me").json()
+    assert me["signed_in"] and me["role"] == "owner" and me["name"] == "Joseph"
+    assert client().post("/api/auth/setup", json={**OWNER, "username": "second", "code": "X"}).status_code == 400  # only one owner
+
+
+def test_each_person_keeps_their_own_data(shared):
+    owner = owner_client()
+    guest = guest_client(owner, "alex_data")
+    assert guest.get("/api/auth/me").json()["role"] == "member"
+
+    assert guest.put("/api/settings", json={"min_match": 51}).status_code == 200
+    assert guest.get("/api/settings").json()["settings"]["min_match"] == 51
+    assert owner.get("/api/settings").json()["settings"]["min_match"] != 51
+
+    alex = next(p for p in owner.get("/api/host/people").json()["people"] if p["username"] == "alex_data")
+    with db.acting_for(db.tenant_by_id(alex["id"])), db.session_scope() as s:
+        s.add(Job(source="manual", external_id="x1", title="Alex's secret job", company="Acme", url="https://acme.example/j/1", dedupe_key="acme|secret"))
+    with db.session_scope() as s:  # the owner's database
+        assert s.query(Job).filter(Job.title == "Alex's secret job").count() == 0
+    assert (config.DATA_DIR / "people" / str(alex["id"]) / "jobquest.db").is_file()
+
+
+def test_guests_get_the_owners_ai_and_leave_its_controls_alone(shared):
+    owner = owner_client()
+    guest = guest_client(owner, "alex_controls")
+    assert owner.put("/api/settings", json={"ollama_model": "gemma4:12b"}).status_code == 200
+    try:
+        assert guest.get("/api/settings").json()["settings"]["ollama_model"] == "gemma4:12b"
+    finally:
+        settings.update({"ollama_model": ""})  # other tests expect no AI set up
+
+    assert guest.put("/api/settings", json={"ollama_model": "tiny"}).status_code == 403
+    assert guest.put("/api/settings", json={"squire_autopilot": True}).status_code == 403
+    assert guest.put("/api/settings/secret", json={"name": "claude_api_key", "value": "sk-x"}).status_code == 403
+    for path in ("/api/ollama/status", "/api/updates", "/api/host/people", "/api/squire", "/api/desktop"):
+        assert guest.get(path).status_code == 403, path
+    assert guest.put("/api/power", json={"mode": "full"}).status_code == 403
+    assert guest.get("/api/power").status_code == 200  # may see whether the host computer is busy
+
+
+def test_a_guests_keys_stay_in_their_own_folder(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_keys")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_keys")
+    who = db.tenant_by_id(alex["id"])
+    with db.acting_for(who):
+        settings.set_secret("serpapi_api_key", "guest-key")
+        assert settings.get_secret("serpapi_api_key") == "guest-key"
+        assert settings.secrets_status()["serpapi_api_key"] is True
+    from jobquest.models import Setting
+
+    with db.session_scope() as s:  # nothing in the owner's database
+        assert s.get(Setting, "secret:serpapi_api_key") is None
+
+
+def test_other_sites_cant_act_for_a_signed_in_person(shared):
+    owner = owner_client()
+    r = owner.put("/api/settings", json={"min_match": 70}, headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+    assert owner.put("/api/settings", json={"min_match": 70}, headers={"Origin": SITE}).status_code == 200
+
+
+def test_invites_work_once(shared):
+    owner = owner_client()
+    code = owner.post("/api/host/invites", json={"note": "Sam"}).json()["link"].rsplit("/", 1)[1]
+    body = {"code": code, "username": "sam_once", "password": "sam password 1", "display_name": "Sam"}
+    assert client().post("/api/auth/join", json=body).status_code == 200
+    again = client().post("/api/auth/join", json={**body, "username": "sam_twice"})
+    assert again.status_code == 400 and "expired or was already used" in again.json()["detail"]
+    assert client().get(f"/api/auth/invite/{code}").status_code == 404
+
+
+def test_wrong_passwords_are_slowed_down(shared):
+    owner_client()
+    hosting.limiter._hits.clear()  # the owner's own sign-in above counts too
+    c = client()
+    codes = [c.post("/api/auth/login", json={"username": "joseph", "password": "nope nope"}).status_code for _ in range(11)]
+    assert codes[:10] == [401] * 10 and codes[10] == 429
+
+
+def test_signing_out_and_pausing_someone(shared):
+    owner = owner_client()
+    guest = guest_client(owner, "alex_pause")
+    alex = next(p for p in owner.get("/api/host/people").json()["people"] if p["username"] == "alex_pause")
+    assert owner.put(f"/api/host/people/{alex['id']}", json={"disabled": True}).status_code == 200
+    assert guest.get("/api/status").status_code == 401  # signed out at once
+    assert client().post("/api/auth/login", json={"username": "alex_pause", "password": "guest password 1"}).status_code == 401
+    assert owner.put(f"/api/host/people/{alex['id']}", json={"disabled": False}).status_code == 200
+    g2 = client()
+    assert g2.post("/api/auth/login", json={"username": "alex_pause", "password": "guest password 1"}).status_code == 200
+    assert g2.post("/api/auth/logout").status_code == 200
+    assert g2.get("/api/status").status_code == 401
+
+
+def test_a_reset_link_sets_a_new_password(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_reset")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_reset")
+    link = owner.post(f"/api/host/people/{alex['id']}/reset").json()["link"]
+    code = link.rsplit("/", 1)[1]
+    c = client()
+    assert c.get(f"/api/auth/invite/{code}").json()["username"] == "alex_reset"
+    assert c.post("/api/auth/reset", json={"code": code, "password": "brand new pass"}).status_code == 200
+    assert c.get("/api/auth/me").json()["username"] == "alex_reset"
+
+
+def test_removing_someone_deletes_everything_they_kept(shared):
+    owner = owner_client()
+    guest_client(owner, "alex_gone")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_gone")
+    folder = config.DATA_DIR / "people" / str(alex["id"])
+    assert folder.is_dir()
+    assert owner.delete(f"/api/host/people/{alex['id']}").status_code == 200
+    assert not folder.exists()
+    assert all(p["username"] != "alex_gone" for p in hosting.people())
+
+
+def test_the_owner_cant_be_removed(shared):
+    owner = owner_client()
+    me = next(p for p in hosting.people() if p["role"] == "owner")
+    assert owner.delete(f"/api/host/people/{me['id']}").status_code == 400
+
+
+def test_live_updates_go_only_to_the_person_they_are_about():
+    async def run() -> tuple[list[str], list[str]]:
+        bus = EventBus()
+        bus.bind_loop(asyncio.get_running_loop())
+        mine, theirs = bus.subscribe(0), bus.subscribe(42)
+        with db.acting_for(db.Tenant(42, config.DATA_DIR, db.engine, db.SessionLocal)):
+            bus.publish("job_found", {"line": "a great job"})
+        await asyncio.sleep(0)
+        drain = lambda q: [q.get_nowait() for _ in range(q.qsize())]  # noqa: E731
+        return drain(mine), drain(theirs)
+
+    mine, theirs = asyncio.run(run())
+    assert mine == [] and json.loads(theirs[0])["data"]["line"] == "a great job"
+
+
+def test_guests_searches_are_spaced_out(shared):
+    from datetime import datetime, timezone
+
+    from jobquest.services.scanner import Scanner
+
+    owner = owner_client()
+    guest_client(owner, "alex_scans")
+    alex = next(p for p in hosting.people() if p["username"] == "alex_scans")
+    with db.acting_for(db.tenant_by_id(alex["id"])):
+        settings.update({"scan_interval_minutes": 15})
+        s = Scanner()
+        s.last_scan_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        assert (s.next_scan_at() - s.last_scan_at).total_seconds() == hosting.MEMBER_SCAN_FLOOR * 60
+
+
+def test_switching_sharing_on_from_the_desktop_app(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "HOST_FILE", tmp_path / "host.json")
+    c = TestClient(create_app(), base_url="http://127.0.0.1:8765")
+    state = c.get("/api/host/share").json()
+    assert state["running"] is False and state["enabled"] is False
+    bad = c.put("/api/host/share", json={"enabled": True, "public_urls": ["http://plain.example"]})
+    assert bad.status_code == 400
+    body = {"enabled": True, "public_urls": ["https://jobquest.example.ts.net/"]}
+    if not hosting.has_owner():
+        body["owner"] = OWNER
+    state = c.put("/api/host/share", json=body).json()
+    assert state["enabled"] and state["restart_needed"] and state["public_urls"] == ["https://jobquest.example.ts.net"]
+    assert json.loads((tmp_path / "host.json").read_text())["enabled"] is True

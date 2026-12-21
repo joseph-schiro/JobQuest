@@ -10,7 +10,7 @@ from typing import Any
 import keyring
 from keyring.errors import KeyringError
 
-from . import config
+from . import config, db
 from .db import session_scope
 from .models import Setting
 
@@ -115,17 +115,41 @@ DEFAULTS: dict[str, Any] = {
 SECRET_NAMES = {"claude_api_key", "adzuna_app_key", "usajobs_api_key", "jooble_api_key", "serpapi_api_key", "realm_token"}
 _DICT_KEYS = {"sources", "watchlist", "applicant", "voices"}
 
+# On a shared host these belong to the computer, not to each person: the owner picks the AI model and
+# the power level, and everyone else sees the owner's choice (see hosting.py).
+HOST_KEYS = {
+    "llm_provider", "ollama_url", "ollama_model", "ollama_background_model", "ollama_measured_gb", "ollama_num_ctx",
+    "claude_model", "claude_web_research", "scrapers_ok", "power_mode", "power_away_full", "power_away_minutes",
+    "power_battery_low", "power_pause_fullscreen", "power_pause_gpu", "power_snooze_until", "power_explained",
+    "voice_engine", "update_check", "update_seen",
+}  # fmt: skip
+HOST_SECRETS = {"claude_api_key"}
 
-def get_all() -> dict[str, Any]:
-    result = copy.deepcopy(DEFAULTS)
+
+def _shared() -> bool:
+    """True while working for someone other than the owner, on a shared host."""
+    return config.HOST_MODE and db.tenant().id != 0
+
+
+def _read_rows(result: dict[str, Any], keys: set[str] | None = None) -> None:
     with session_scope() as s:
         for row in s.query(Setting).all():
-            if row.key not in DEFAULTS:
+            if row.key not in DEFAULTS or (keys is not None and row.key not in keys):
                 continue
             if row.key in _DICT_KEYS and isinstance(row.value, dict):
                 result[row.key].update(row.value)
             else:
                 result[row.key] = row.value
+
+
+def get_all() -> dict[str, Any]:
+    result = copy.deepcopy(DEFAULTS)
+    if _shared():
+        _read_rows(result, set(DEFAULTS) - HOST_KEYS)
+        with db.acting_for(db.OWNER):
+            _read_rows(result, HOST_KEYS)
+    else:
+        _read_rows(result)
     return result
 
 
@@ -141,10 +165,7 @@ def on_change(callback: Callable[[dict[str, Any]], None]) -> None:
     _listeners.append(callback)
 
 
-def update(changes: dict[str, Any]) -> dict[str, Any]:
-    unknown = set(changes) - set(DEFAULTS)
-    if unknown:
-        raise ValueError(f"Unknown settings: {', '.join(sorted(unknown))}")
+def _write(changes: dict[str, Any]) -> None:
     with session_scope() as s:
         for key, value in changes.items():
             row = s.get(Setting, key)
@@ -152,6 +173,24 @@ def update(changes: dict[str, Any]) -> dict[str, Any]:
                 s.add(Setting(key=key, value=value))
             else:
                 row.value = value
+
+
+def update(changes: dict[str, Any]) -> dict[str, Any]:
+    """Save settings. On a shared host the computer-wide ones go to the owner's settings (the API decides
+    who may change them; JobQuest itself may, e.g. to remember how much memory a model used)."""
+    unknown = set(changes) - set(DEFAULTS)
+    if unknown:
+        raise ValueError(f"Unknown settings: {', '.join(sorted(unknown))}")
+    if _shared():
+        own = {k: v for k, v in changes.items() if k not in HOST_KEYS}
+        host = {k: v for k, v in changes.items() if k in HOST_KEYS}
+        if own:
+            _write(own)
+        if host:
+            with db.acting_for(db.OWNER):
+                _write(host)
+    else:
+        _write(changes)
     for callback in list(_listeners):
         try:
             callback(changes)
@@ -171,12 +210,45 @@ def migrate_look() -> None:
     update({"ui_version": 8, **({"theme": "auto"} if moved else {})})
 
 
+# Where a secret lives: the owner's in the OS keychain (Windows Credential Manager). On a shared host,
+# everyone else's stay in their own data folder, so removing someone removes their keys too; so does a
+# computer without a keychain (a Linux server), where the data folder is the only place there is.
+_NO_KEYRING: list[bool] = []
+
+
+def _folder_secret(name: str, value: str | None = None, *, write: bool = False) -> str | None:
+    key = f"secret:{name}"
+    with session_scope() as s:
+        row = s.get(Setting, key)
+        if not write:
+            return row.value if row is not None and isinstance(row.value, str) else None
+        if row is not None:
+            s.delete(row)
+        if value:
+            s.add(Setting(key=key, value=value))
+    return None
+
+
+def _no_keyring(exc: KeyringError) -> bool:
+    if type(exc).__name__ == "NoKeyringError":
+        _NO_KEYRING.append(True)
+        return True
+    return False
+
+
 def get_secret(name: str) -> str | None:
     if name not in SECRET_NAMES:
         raise ValueError(f"Unknown secret {name}")
+    if _shared() and name in HOST_SECRETS:  # the owner's (e.g. a Claude key everyone's AI runs on)
+        with db.acting_for(db.OWNER):
+            return get_secret(name)
+    if _shared() or _NO_KEYRING:
+        return _folder_secret(name)
     try:
         return keyring.get_password(KEYRING_SERVICE, name)
-    except KeyringError:
+    except KeyringError as exc:
+        if _no_keyring(exc):
+            return _folder_secret(name)
         log.exception("Keyring read failed for %s", name)
         return None
 
@@ -184,13 +256,26 @@ def get_secret(name: str) -> str | None:
 def set_secret(name: str, value: str | None) -> None:
     if name not in SECRET_NAMES:
         raise ValueError(f"Unknown secret {name}")
-    if value:
-        keyring.set_password(KEYRING_SERVICE, name, value)
-    else:
-        try:
-            keyring.delete_password(KEYRING_SERVICE, name)
-        except KeyringError:
-            pass
+    if _shared() and name in HOST_SECRETS:
+        with db.acting_for(db.OWNER):
+            set_secret(name, value)
+        return
+    if _shared() or _NO_KEYRING:
+        _folder_secret(name, value, write=True)
+        return
+    try:
+        if value:
+            keyring.set_password(KEYRING_SERVICE, name, value)
+        else:
+            try:
+                keyring.delete_password(KEYRING_SERVICE, name)
+            except KeyringError as exc:
+                if type(exc).__name__ == "NoKeyringError":
+                    raise
+    except KeyringError as exc:
+        if not _no_keyring(exc):
+            raise
+        _folder_secret(name, value, write=True)
 
 
 def secrets_status() -> dict[str, bool]:

@@ -15,9 +15,10 @@ from datetime import datetime, timedelta, timezone
 import httpx
 from sqlalchemy import func, or_, select
 
-from .. import config, llm, settings
+from .. import config, db, hosting, llm, settings
 from ..db import session_scope
 from ..events import bus, notifier
+from ..tenancy import PerTenant
 from ..llm.priority import priority
 from . import power
 from ..models import Job, Profile, ScanLog
@@ -31,6 +32,11 @@ log = logging.getLogger(__name__)
 MIN_PREFILTER = 25  # below this a job isn't worth an AI call
 FORCED_SCAN_MIN_GAP = timedelta(minutes=10)  # even "Scan now" won't hammer an API faster than this
 BLOCKED_COOLDOWN = (timedelta(hours=6), timedelta(hours=24))  # after a site pushes back: once, twice in a row
+
+# Shared by everyone on this computer (one person on the desktop app; several on a shared host):
+_ai_turn = asyncio.Lock()  # one background AI job at a time, taking turns in order
+_source_locks: dict[str, asyncio.Lock] = {}  # one search at a time per job board, so a site never sees a burst
+_site_blocked: dict[str, datetime] = {}  # a site that pushed back rests for everyone on this computer
 
 
 def rarity(match: int | None) -> str:
@@ -76,14 +82,17 @@ class Scanner:
         self._signal(self._wake_worker)
 
     def _signal(self, event: asyncio.Event) -> None:
-        if self._loop is not None:
+        if self._loop is not None and not self._loop.is_closed():
             self._loop.call_soon_threadsafe(event.set)
 
     def next_scan_at(self) -> datetime | None:
         if self.last_scan_at is None:
             return None
         last = self.last_scan_at if self.last_scan_at.tzinfo else self.last_scan_at.replace(tzinfo=timezone.utc)
-        return last + timedelta(minutes=int(settings.get("scan_interval_minutes")))
+        minutes = int(settings.get("scan_interval_minutes"))
+        if db.tenant().id != 0:  # a guest on a shared host: searches are spaced out so everyone's fit
+            minutes = max(minutes, hosting.MEMBER_SCAN_FLOOR)
+        return last + timedelta(minutes=minutes)
 
     def status(self) -> dict:
         with session_scope() as s:
@@ -114,12 +123,15 @@ class Scanner:
                 self._scan_requested.clear()
                 due = self.next_scan_at() is None or datetime.now(timezone.utc) >= self.next_scan_at()  # type: ignore[operator]
                 quiet = not power.searching_allowed()  # a game is up, or JobQuest is paused: the search waits
-                if (forced or (due and not settings.get("paused") and not quiet)) and _profile_ready():
+                owner = db.tenant().id == 0
+                wanted = owner or hosting.wants_background(db.tenant().id)  # guests who stopped coming get no searches
+                if (forced or (due and wanted and not settings.get("paused") and not quiet)) and _profile_ready():
                     await self.run_scan(forced=forced)
                 if not power.current().app:  # no pop-ups over a full-screen game or video; they wait
                     notifier.flush()
                     tracker.send_reminders()
-                await asyncio.to_thread(updates.loop_check)
+                if owner:
+                    await asyncio.to_thread(updates.loop_check)
             except Exception:
                 log.exception("Scan loop error")
             try:
@@ -172,8 +184,13 @@ class Scanner:
                     continue
                 self._set_current(f"Searching {source.label}…")
                 entry = ScanLog(source=key, fetched=0, new=0)
+                lock = _source_locks.setdefault(key, asyncio.Lock())
                 try:
-                    postings = await source.fetch(query, client)
+                    async with lock:
+                        if (until := blocked_until(key)) is not None:  # the site pushed back while this search waited its turn
+                            summary["sources"][key] = {"skipped": f"backing off until {until:%H:%M}"}
+                            continue
+                        postings = await source.fetch(query, client)
                     ids = _store(postings)
                     entry.fetched, entry.new = len(postings), len(ids)
                     new_ids.extend(ids)
@@ -182,6 +199,7 @@ class Scanner:
                     log.warning("Source %s pushed back: %s", key, exc)
                     entry.error = f"Blocked: {exc}"[:500]
                     summary["sources"][key] = {"error": str(exc)[:500], "blocked": True}
+                    _site_blocked.setdefault(key, datetime.now(timezone.utc) + BLOCKED_COOLDOWN[0])
                 except Exception as exc:
                     log.warning("Source %s failed: %s", key, exc)
                     entry.error = str(exc)[:500]
@@ -192,7 +210,10 @@ class Scanner:
                 summary["new"] += entry.new
 
         self._set_current("Sorting new jobs…")
-        summary["queued"] = _prefilter_and_queue(new_ids, ctx, int(cfg["ai_budget_per_scan"]))
+        budget = int(cfg["ai_budget_per_scan"])
+        if db.tenant().id != 0:
+            budget = min(budget, hosting.MEMBER_AI_BUDGET)
+        summary["queued"] = _prefilter_and_queue(new_ids, ctx, budget)
         self.last_scan_at = summary["started_at"]
         self.last_summary = summary
         return summary
@@ -212,22 +233,23 @@ class Scanner:
                 except TimeoutError:
                     pass
                 continue
-            await priority.wait_until_idle()  # the user's own requests go first
-            await power.pacer.turn()  # then the power level's rest, and no work over a full-screen game
-            started = time.monotonic()
-            try:
-                await self._process(job_id)
-            except Exception as exc:
-                log.exception("Processing job %s failed", job_id)
-                with session_scope() as s:
-                    job = s.get(Job, job_id)
-                    if job:
-                        job.stage, job.stage_error = "error", str(exc)[:1000]
-                await asyncio.sleep(5)
-            finally:
-                power.pacer.done(time.monotonic() - started)
-                if not self.scanning:
-                    self._set_current(None)
+            async with _ai_turn:  # on a shared host, everyone's background jobs take turns
+                await priority.wait_until_idle()  # the user's own requests go first
+                await power.pacer.turn()  # then the power level's rest, and no work over a full-screen game
+                started = time.monotonic()
+                try:
+                    await self._process(job_id)
+                except Exception as exc:
+                    log.exception("Processing job %s failed", job_id)
+                    with session_scope() as s:
+                        job = s.get(Job, job_id)
+                        if job:
+                            job.stage, job.stage_error = "error", str(exc)[:1000]
+                    await asyncio.sleep(5)
+                finally:
+                    power.pacer.done(time.monotonic() - started)
+                    if not self.scanning:
+                        self._set_current(None)
             notifier.flush()
 
     async def _backfill_brief(self) -> bool:
@@ -248,24 +270,25 @@ class Scanner:
             if job is None:
                 return False
             s.expunge(job)
-        await priority.wait_until_idle()
-        await power.pacer.turn()
-        self._set_current(f"Reading the fine print: {job.title}")
-        started = time.monotonic()
-        try:
-            brief = await briefs.ai_brief(provider, job)
-        except Exception as exc:
-            log.warning("AI brief for job %s failed: %s", job.id, exc)
-            with session_scope() as s:
-                row = s.get(Job, job.id)
-                if row is not None:
-                    row.brief = {**briefs.brief_for(row), "ai_failed": True}
-            await asyncio.sleep(5)
-            return True
-        finally:
-            power.pacer.done(time.monotonic() - started)
-            if not self.scanning:
-                self._set_current(None)
+        async with _ai_turn:
+            await priority.wait_until_idle()
+            await power.pacer.turn()
+            self._set_current(f"Reading the fine print: {job.title}")
+            started = time.monotonic()
+            try:
+                brief = await briefs.ai_brief(provider, job)
+            except Exception as exc:
+                log.warning("AI brief for job %s failed: %s", job.id, exc)
+                with session_scope() as s:
+                    row = s.get(Job, job.id)
+                    if row is not None:
+                        row.brief = {**briefs.brief_for(row), "ai_failed": True}
+                await asyncio.sleep(5)
+                return True
+            finally:
+                power.pacer.done(time.monotonic() - started)
+                if not self.scanning:
+                    self._set_current(None)
         _update(job.id, brief=brief)
         bus.publish("job_brief", {"id": job.id})
         return True
@@ -340,6 +363,11 @@ def _source_due(key: str, min_minutes: int, forced: bool) -> bool:
 
 def blocked_until(key: str) -> datetime | None:
     """When a site last refused us, the time until which JobQuest leaves it alone (else None)."""
+    shared = _site_blocked.get(key)
+    if shared is not None:
+        if shared > datetime.now(timezone.utc):
+            return shared
+        _site_blocked.pop(key, None)
     with session_scope() as s:
         recent = s.execute(
             select(ScanLog.started_at, ScanLog.error).where(ScanLog.source == key).order_by(ScanLog.id.desc()).limit(2)
@@ -450,4 +478,4 @@ def apply_thresholds() -> None:
     scanner.wake_worker()
 
 
-scanner = Scanner()
+scanner: Scanner = PerTenant(Scanner)  # type: ignore[assignment]  # each person's own search and queue

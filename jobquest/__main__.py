@@ -93,7 +93,7 @@ def _make_server() -> Any:
     return uvicorn.Server(
         uvicorn.Config(
             create_app(),
-            host=config.HOST,
+            host=config.BIND,
             port=config.PORT,
             log_level="warning",
             log_config=None,

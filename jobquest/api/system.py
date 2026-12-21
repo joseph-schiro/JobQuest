@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import autostart, config, llm, settings
+from .. import autostart, config, hosting, llm, settings
 from ..events import bus, notifier
 from ..llm.ollama import OllamaProvider
 from ..services.model_advisor import pretty_name
@@ -127,8 +127,16 @@ def get_settings() -> dict:
     }
 
 
+# On a shared host, guests keep their hands off the computer-wide settings and the Squire (it drives a browser
+# on the host computer, which they can't see).
+GUEST_LOCKED = settings.HOST_KEYS | {"squire_mode", "squire_daily_cap", "squire_tailor", "squire_cover_letter", "squire_autopilot",
+                                     "squire_autopilot_min_fit", "tour_done"}  # fmt: skip
+
+
 @router.put("/settings")
 def put_settings(changes: dict[str, Any]) -> dict:
+    if hosting.is_guest() and set(changes) & GUEST_LOCKED:
+        raise HTTPException(403, "Only the person who runs this JobQuest can change that.")
     try:
         updated = settings.update(changes)
     except ValueError as exc:
@@ -148,6 +156,8 @@ class SecretBody(BaseModel):
 
 @router.put("/settings/secret")
 def put_secret(body: SecretBody) -> dict:
+    if hosting.is_guest() and body.name in settings.HOST_SECRETS:
+        raise HTTPException(403, "Only the person who runs this JobQuest can change the AI's key.")
     try:
         settings.set_secret(body.name, (body.value or "").strip() or None)
     except ValueError as exc:
