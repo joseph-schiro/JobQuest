@@ -35,6 +35,28 @@ def compact_profile(analysis: dict) -> str:
     )
 
 
+def checked_facts(job: Job) -> str:
+    """What the screening already worked out in code (services/prefilter.py). Small local models miscount years
+    and miss tools in long postings; these lines are reliable, so the AI weighs them instead of guessing."""
+    fit = job.fit or {}
+    lines = []
+    years = fit.get("years") or {}
+    if years.get("asks") is not None and years.get("have") is not None:
+        have = round(float(years["have"]), 1)
+        lines.append(f"Experience asked: {years['asks']}+ years{' (or equivalent)' if years.get('equivalent') else ''}; "
+                     f"the candidate has about {int(have) if have == int(have) else have}.")  # fmt: skip
+    tools = fit.get("tools") or {}
+    if tools.get("asked"):
+        lines.append(f"Tools the posting asks for: {', '.join(tools['asked'][:10])}. The candidate has: {', '.join(tools.get('have', [])[:10]) or 'none of them'}. "
+                     f"Missing: {', '.join(tools.get('missing', [])[:10]) or 'none'}.")  # fmt: skip
+    if fit.get("level"):
+        lines.append(f"Level, from the title: {fit['level']}.")
+    asks = fit.get("asks") or {}
+    if asks:
+        lines.append("Who may apply: " + "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in list(asks.items())[:6]) + ".")
+    return "\n".join(lines) or "Nothing beyond the posting itself."
+
+
 def salary_label(job: Job) -> str:
     if job.salary_min or job.salary_max:
         lo = f"${job.salary_min:,.0f}" if job.salary_min else "?"
@@ -60,5 +82,6 @@ async def score_match(provider: LLMProvider, job: Job, analysis: dict, prefs: di
         employment_type=job.employment_type or "unspecified",
         description=(job.description or "")[:MAX_DESCRIPTION_CHARS],
         goal=path_block(analysis.get("path")),
+        checked=checked_facts(job),
     )
     return await provider.complete_json(prompts.system("match_job"), prompt, MatchResult, max_tokens=1500)

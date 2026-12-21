@@ -303,3 +303,18 @@ def test_a_title_from_another_line_of_work_drops():
                                                 {"target_roles": ["Sales Engineer"], "work_modes": ["remote"], "country": "United States"})  # fmt: skip
     sales = prefilter.score(Job(title="Sales Engineer", company="C", description="remote", remote=True), ctx2)
     assert not any("different line of work" in n for n in sales.notes)
+
+
+
+def test_the_ai_gets_the_facts_the_screening_already_checked():
+    from jobquest.models import Job
+    from jobquest.services import matching
+
+    job = Job(title="Systems Engineer", company="A", description="", fit={
+        "years": {"asks": 5, "have": 3.0, "equivalent": True},
+        "tools": {"asked": ["Azure", "Terraform", "PowerShell"], "have": ["PowerShell"], "missing": ["Azure", "Terraform"], "plus_missing": []},
+        "level": "mid"})  # fmt: skip
+    facts = matching.checked_facts(job)
+    assert "5+ years (or equivalent); the candidate has about 3." in facts
+    assert "Missing: Azure, Terraform." in facts and "Level, from the title: mid." in facts
+    assert matching.checked_facts(Job(title="X", company="B", description="")) == "Nothing beyond the posting itself."
